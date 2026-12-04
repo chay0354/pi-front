@@ -77,6 +77,7 @@ import {
   SecretCodeRecoverySentScreen,
   FavoritesScreen,
   FeedbackSuggestionScreen,
+  SupportChatScreen,
   TermsOfUseScreen,
   AccessibilityStatementScreen,
   AccessibilityMenuScreen,
@@ -216,6 +217,7 @@ const screenName = {
   secretCodeRecoverySent: 'secretCodeRecoverySent',
   favorites: 'favorites',
   feedbackSuggestion: 'feedbackSuggestion',
+  supportChat: 'supportChat',
   termsOfUse: 'termsOfUse',
   accessibilityMenu: 'accessibilityMenu',
   accessibilityStatement: 'accessibilityStatement',
@@ -2824,6 +2826,7 @@ function App() {
                   }
                   setCurrentScreen(screenName.feedbackSuggestion);
                 }}
+                onOpenSupportChat={() => setCurrentScreen(screenName.supportChat)}
                 onOpenTermsOfUse={() => setCurrentScreen(screenName.termsOfUse)}
                 onOpenAccessibilityMenu={() =>
                   setCurrentScreen(screenName.accessibilityMenu)
@@ -2889,6 +2892,9 @@ function App() {
                   )
                 }
               />
+            )}
+            {currentScreen === screenName.supportChat && (
+              <SupportChatScreen onClose={() => setCurrentScreen(screenName.settings)} />
             )}
             {currentScreen === screenName.feedbackSuggestion && (
               <FeedbackSuggestionScreen
