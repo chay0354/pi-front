@@ -235,7 +235,10 @@ const resolveOtherPartyEmail = conv => {
   if (fromApi) return fromApi.toLowerCase();
   const fromId = conv.id != null ? String(conv.id).trim().toLowerCase() : '';
   if (!fromId || fromId === '1' || fromId === 'profile') return null;
-  if (fromId.includes('@') || CHAT_PEER_UUID_RE.test(fromId)) return fromId;
+  if (fromId.includes('@')) return fromId;
+  // A UUID that is the thread's own conversation id is not a person.
+  const convId = conv.conversationId != null ? String(conv.conversationId).trim().toLowerCase() : '';
+  if (CHAT_PEER_UUID_RE.test(fromId) && fromId !== convId) return fromId;
   return null;
 };
 
@@ -396,9 +399,12 @@ export default function ChatScreen({
     const fromProp = conversation?.conversationId != null ? String(conversation.conversationId).trim() : '';
     if (fromProp) return fromProp;
     const rawId = conversation?.id != null ? String(conversation.id).trim() : '';
+    // An id that names the peer (a subscription id) is not a conversation id.
+    const peer = conversation?.otherUserEmail != null ? String(conversation.otherUserEmail).trim().toLowerCase() : '';
+    if (rawId && peer && rawId.toLowerCase() === peer) return null;
     if (rawId && CHAT_PEER_UUID_RE.test(rawId) && !rawId.includes('@')) return rawId;
     return null;
-  }, [isGroupThread, conversation?.conversationId, conversation?.id]);
+  }, [isGroupThread, conversation?.conversationId, conversation?.id, conversation?.otherUserEmail]);
   const isDirectPeer =
     isProfessionalUpdatesThread ||
     (isUser && !isWelcome && !isGroupThread && (!!otherUserEmail || !!directConversationId));
@@ -781,10 +787,7 @@ export default function ChatScreen({
           setExclusiveOfferMeta(null);
         })
         .catch(() => {
-          setMessages([]);
-          setGroupDetail(null);
-          setGroupMembersList([]);
-          setExclusiveOfferMeta(null);
+          // Keep the thread on screen when a refresh fails.
         });
       return;
     }
@@ -815,8 +818,7 @@ export default function ChatScreen({
         }
       })
       .catch(() => {
-        setMessages([]);
-        setExclusiveOfferMeta(null);
+        // A failed refresh keeps what is on screen; clearing it made sent messages vanish.
       });
   }, [isGroupThread, groupConversationId, isDirectPeer, myEmail, otherUserEmail, directConversationId]);
 
@@ -1336,10 +1338,13 @@ export default function ChatScreen({
         if (res.message) {
           const nm = normalizeChatMessage(res.message);
           setMessages(prev => [...prev, {...nm, id: nm.id || Date.now()}]);
-          applyConversationIdFromSend(res);
-          onMessageSent?.();
-          if (firstInThread) setAppNudge(true);
+        } else {
+          fetchMessagesRef.current();
         }
+        applyConversationIdFromSend(res);
+        onMessageSent?.();
+        if (firstInThread) setAppNudge(true);
+        scrollMessagesToEnd();
       } catch (e) {
         setInputText(text);
         window.alert(e?.message || 'שליחת ההודעה נכשלה');
@@ -1348,20 +1353,31 @@ export default function ChatScreen({
       }
       return;
     }
-    if (!otherUserEmail) return;
+    // The thread may be open by conversation id only: take the peer from a message they sent.
+    const peerFromMessages = messages
+      .map(m => (m?.isMe === false && m?.senderId != null ? String(m.senderId).trim().toLowerCase() : ''))
+      .find(sid => sid && sid !== myEmail);
+    const receiver = otherUserEmail || peerFromMessages || null;
+    if (!receiver) {
+      window.alert('לא ניתן לשלוח הודעה בשיחה הזו');
+      return;
+    }
     setSending(true);
     setInputText('');
     try {
       const {receiverDisplay, senderDisplay} = getChatDisplays();
       const listingForSend = contextListingId && messages.length === 0 ? contextListingId : null;
-      const res = await sendChatMessage(myEmail, otherUserEmail, text, receiverDisplay, senderDisplay, null, listingForSend);
+      const res = await sendChatMessage(myEmail, receiver, text, receiverDisplay, senderDisplay, null, listingForSend);
       if (res.message) {
         const nm = normalizeChatMessage(res.message);
         setMessages(prev => [...prev, {...nm, id: nm.id || Date.now()}]);
-        applyConversationIdFromSend(res);
-        onMessageSent?.();
-        if (firstInThread) setAppNudge(true);
+      } else {
+        fetchMessagesRef.current();
       }
+      applyConversationIdFromSend(res);
+      onMessageSent?.();
+      if (firstInThread) setAppNudge(true);
+      scrollMessagesToEnd();
     } catch (e) {
       setInputText(text);
       window.alert(e?.message || 'שליחת ההודעה נכשלה');
@@ -2862,6 +2878,12 @@ export default function ChatScreen({
                     placeholder="כתוב הודעה"
                     value={inputText}
                     onChange={e => setInputText(e.target.value)}
+                    onKeyDown={e => {
+                      // Enter sends, Shift+Enter adds a line; ignore Enter while an IME is composing.
+                      if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || e.keyCode === 229) return;
+                      e.preventDefault();
+                      if (canSubmitMessage) handleSend();
+                    }}
                     maxLength={2000}
                     disabled={!composerActive}
                     rows={1}

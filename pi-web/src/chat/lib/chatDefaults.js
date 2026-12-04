@@ -41,13 +41,19 @@ export function normalizeConversationForOpen(conv) {
   const rawConvId = conv.conversationId != null ? String(conv.conversationId).trim() : '';
   const idIsEmail = rawId.includes('@');
   const idIsUuid = !idIsEmail && CHAT_PEER_UUID_RE.test(rawId);
-  const conversationId = rawConvId || (idIsUuid ? rawId : '') || null;
   const fromApi = conv.otherUserEmail != null ? String(conv.otherUserEmail).trim() : '';
+  /**
+   * A UUID id is either a conversation id or a peer's subscription id. When the caller names the peer
+   * (otherUserEmail) the id is that peer, not a conversation: treating a subscription id as a
+   * conversation id makes the server answer "Not a participant" and the thread loses its messages.
+   */
+  const idIsPeer = !!fromApi && fromApi.toLowerCase() === rawId.toLowerCase();
+  const conversationId = rawConvId || (idIsUuid && !idIsPeer ? rawId : '') || null;
   const otherUserEmail = fromApi
     ? fromApi.toLowerCase()
     : idIsEmail
       ? rawId.toLowerCase()
-      : idIsUuid
+      : idIsUuid && rawId !== conversationId
         ? rawId.toLowerCase()
         : null;
   const listId = otherUserEmail || conversationId || rawId || conv.id;
