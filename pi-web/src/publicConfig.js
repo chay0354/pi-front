@@ -17,3 +17,6 @@ export const SUPABASE_URL = (
 export const SUPABASE_ANON_KEY =
   trim(import.meta.env.VITE_SUPABASE_ANON_KEY) ||
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9weGVydWFzb3dvYXliY2Vza3lwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk1MDYyMzcsImV4cCI6MjA4NTA4MjIzN30.pJAaMued3jpnmS9D1pt6zmpNytcvzkhBVBk-TBQFs8w';
+
+/** Tidio project public key for the support chat ("עזרה בצ׳אט"). Empty until the project is set up. */
+export const TIDIO_PUBLIC_KEY = trim(import.meta.env.VITE_TIDIO_PUBLIC_KEY);

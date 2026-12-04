@@ -70,6 +70,7 @@ const SettingsScreen = ({
   onOpenSecretCodeRecovery,
   onOpenFavorites,
   onOpenFeedback,
+  onOpenSupportChat,
   onOpenTermsOfUse,
   onOpenAccessibilityStatement,
   onOpenAccessibilityMenu,
@@ -559,6 +560,15 @@ const SettingsScreen = ({
               </View>
             </TouchableOpacity>
           ) : null}
+          <TouchableOpacity
+            style={[styles.cardItem, styles.cardItemDivider]}
+            onPress={() => onOpenSupportChat && onOpenSupportChat()}>
+            {renderChevron()}
+            <View style={styles.cardItemTextWrap}>
+              <Text style={styles.cardItemText}>עזרה בצ׳אט</Text>
+              {renderMenuIcon('contact')}
+            </View>
+          </TouchableOpacity>
           <TouchableOpacity
             style={[styles.cardItem, styles.cardItemDivider]}
             onPress={() => onOpenFeedback && onOpenFeedback()}>

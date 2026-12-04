@@ -33,6 +33,7 @@ import iconUpdates from '../assets/menu/updates.png';
 import iconCompanySmall from '../assets/menu/subscription-company-icon.png';
 import iconBrokerSmall from '../assets/menu/subscription-broker-icon.png';
 import pencilIcon from '../assets/menu/pencil-icon.png';
+import {isSupportChatConfigured, openSupportChat} from '../support/tidio';
 import logo from '../assets/menu/logo.png';
 import slogan from '../assets/menu/its-just-simple.png';
 import PropertyAlertsDialog from './PropertyAlertsDialog';
@@ -261,6 +262,16 @@ export default function SideMenu({
     window.location.href = `mailto:${email}`;
   };
 
+  const openHelpChat = async () => {
+    if (!isSupportChatConfigured()) {
+      showAlert('עזרה בצ׳אט', 'צ׳אט התמיכה יהיה זמין בקרוב.');
+      return;
+    }
+    onClose?.();
+    const opened = await openSupportChat(currentUser);
+    if (!opened) showAlert('עזרה בצ׳אט', 'לא ניתן לפתוח את צ׳אט התמיכה כרגע. נסו שוב בעוד כמה דקות.');
+  };
+
   const displayName = currentUser ? resolveProfileDisplayName(currentUser) : '';
   const photoUrl = currentUser ? getUserProfileImageUrl(currentUser) : null;
   const companyLogoUrl = currentUser ? getUserCompanyLogoUrl(currentUser) : null;
@@ -305,6 +316,7 @@ export default function SideMenu({
     currentUser &&
       currentUser.email &&
       isLoggedB2B && {label: 'שכחתי סיסמה', icon: 'secret', onPress: () => onOpenSecretCodeRecovery?.()},
+    {label: 'עזרה בצ׳אט', icon: 'contact', onPress: openHelpChat},
     {label: 'הצעות לשיפור', icon: 'feedback', onPress: () => onOpenFeedback?.()},
     {
       label: 'תנאי שימוש',
