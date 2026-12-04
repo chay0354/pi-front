@@ -10,7 +10,7 @@ import {
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {LinearGradient} from 'expo-linear-gradient';
-import {TERMS_OF_USE_HEBREW} from './termsOfUseContent';
+import {TERMS_OF_USE_HEADINGS, TERMS_OF_USE_HEBREW} from './termsOfUseContent';
 import {hasAcceptedTerms} from '../utils/onboardingStorage';
 
 /** Figma 280:9201 — gold gradient pill (top→bottom). */
@@ -41,6 +41,20 @@ function buildTermsSegments() {
 }
 
 const TERMS_SEGMENTS = buildTermsSegments();
+const HEADINGS = new Set(TERMS_OF_USE_HEADINGS);
+
+/** The text with its heading lines in bold (nested Text keeps one flowing block). */
+function withHeadings(text, keyPrefix) {
+  return text.split(/(\r?\n)/).map((part, i) =>
+    part.trim() && HEADINGS.has(part.trim()) ? (
+      <Text key={`${keyPrefix}-${i}`} style={styles.heading}>
+        {part}
+      </Text>
+    ) : (
+      part
+    ),
+  );
+}
 
 /**
  * Full terms of use — black text on white, RTL Hebrew.
@@ -103,13 +117,13 @@ const TermsOfUseScreen = ({onClose, mode = 'view', onAccept}) => {
         </View>
 
         <Text style={styles.body}>
-          {TERMS_SEGMENTS.beforeLink}
+          {withHeadings(TERMS_SEGMENTS.beforeLink, 'before')}
           {TERMS_SEGMENTS.link ? (
             <Text style={styles.link} onPress={scrollToPrivacy}>
               {TERMS_SEGMENTS.link}
             </Text>
           ) : null}
-          {TERMS_SEGMENTS.afterLink}
+          {withHeadings(TERMS_SEGMENTS.afterLink, 'after')}
         </Text>
 
         {TERMS_SEGMENTS.privacySection ? (
@@ -117,7 +131,7 @@ const TermsOfUseScreen = ({onClose, mode = 'view', onAccept}) => {
             onLayout={e => {
               privacyYRef.current = e.nativeEvent.layout.y;
             }}>
-            <Text style={styles.body}>{TERMS_SEGMENTS.privacySection}</Text>
+            <Text style={styles.body}>{withHeadings(TERMS_SEGMENTS.privacySection, 'privacy')}</Text>
           </View>
         ) : null}
       </ScrollView>
@@ -214,6 +228,9 @@ const styles = StyleSheet.create({
     textAlign: 'left',
     writingDirection: 'rtl',
     backgroundColor: '#ffffff',
+  },
+  heading: {
+    fontWeight: '700',
   },
   link: {
     color: '#2D7DF0',

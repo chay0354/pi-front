@@ -41,6 +41,10 @@
   white-space: pre-wrap;
 }
 
+.heading {
+  font-weight: 700;
+}
+
 .link {
   display: inline;
   padding: 0;
