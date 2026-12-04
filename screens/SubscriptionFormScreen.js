@@ -59,18 +59,31 @@ const SubscriptionFormScreen = ({
   /** משווק פרויקטים reuses the company form, with marketer wording. */
   const isProjectMarketerFlow =
     subscriptionType === subscriptionTypes.projectMarketer;
+  const isBusinessFlow = subscriptionType === subscriptionTypes.business;
   const isCompanyFlow =
-    subscriptionType === subscriptionTypes.company || isProjectMarketerFlow;
+    subscriptionType === subscriptionTypes.company ||
+    isBusinessFlow ||
+    isProjectMarketerFlow;
   /** Same horizontal directory crop as edit profile — brokers and professionals only. */
   const canEditHorizontalDisplay =
     subscriptionType === subscriptionTypes.broker ||
     subscriptionType === subscriptionTypes.professional;
-  const orgNameLabel = isProjectMarketerFlow ? 'שם המשווק' : 'שם החברה';
-  const orgLogoLabel = isProjectMarketerFlow ? 'משווק' : 'חברה';
+  const orgNameLabel = isProjectMarketerFlow
+    ? 'שם המשווק'
+    : isBusinessFlow
+      ? 'שם העסק'
+      : 'שם החברה';
+  const orgLogoLabel = isProjectMarketerFlow
+    ? 'משווק'
+    : isBusinessFlow
+      ? 'עסק'
+      : 'חברה';
   const companyLogoLabel = `לוגו ${orgLogoLabel}`;
   const orgWebsiteLabel = isProjectMarketerFlow
     ? 'כתובת אתר המשווק'
-    : 'כתובת אתר החברה';
+    : isBusinessFlow
+      ? 'כתובת אתר העסק'
+      : 'כתובת אתר החברה';
   /** Which uploader the pill track shows — both stay filled when you switch. */
   const [activeTab, setActiveTab] = useState('images'); // 'images' or 'video'
   const [selectedTypes, setSelectedTypes] = useState([]);

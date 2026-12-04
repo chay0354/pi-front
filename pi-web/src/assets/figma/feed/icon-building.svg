@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="icons">
+<path id="Building" d="M5 26V5C5 3.89543 5.89543 3 7 3H15C16.1046 3 17 3.89543 17 5V26M17 26H5M17 12H21C22.1046 12 23 12.8954 23 14V26M23 26H17M5 26H3M23 26H25" stroke="#FFC40A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="Windows" d="M9 8H13M9 13H13M9 18H13" stroke="url(#paint0_linear_building)" stroke-width="1.5" stroke-linecap="round"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_building" x1="9" y1="8" x2="13" y2="18" gradientUnits="userSpaceOnUse">
+<stop stop-color="#34F3E0"/>
+<stop offset="1" stop-color="#04CFE1"/>
+</linearGradient>
+</defs>
+</svg>

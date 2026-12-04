@@ -63,7 +63,7 @@ function RatingMark({value}) {
   return <img className={styles.stars} src={getPiRatingCompositeSource(n)} alt="" />;
 }
 
-export default function UserSearchPanel({query, onQueryChange, onClose, currentUser, onOpenPost}) {
+export default function UserSearchPanel({query, onQueryChange, onClose, currentUser, onOpenPost, embedded = false}) {
   const nav = useProfileNav();
   const [listings, setListings] = useState([]);
   const [recent, setRecent] = useState([]);
@@ -259,8 +259,13 @@ export default function UserSearchPanel({query, onQueryChange, onClose, currentU
 
   return (
     <>
-      <div className={styles.backdrop} onClick={onClose} />
-      <section className={styles.panel} role="dialog" aria-label="חיפוש משתמשים או האשטאגים">
+      {embedded ? null : <div className={styles.backdrop} onClick={onClose} />}
+      <section
+        className={embedded ? styles.embedded : styles.panel}
+        role={embedded ? 'region' : 'dialog'}
+        aria-label="חיפוש משתמשים או האשטאגים"
+        id={embedded ? 'pi-user-search-results' : undefined}>
+        {embedded ? null : (
         <div className={styles.field}>
           <input
             className={styles.input}
@@ -274,6 +279,7 @@ export default function UserSearchPanel({query, onQueryChange, onClose, currentU
             <MdiIcon path={mdiClose} size={23} color="#fff" />
           </button>
         </div>
+        )}
 
         {tag ? (
           <div className={styles.explore}>
@@ -348,7 +354,7 @@ export default function UserSearchPanel({query, onQueryChange, onClose, currentU
                         </span>
                         <span className={styles.tagCount}>{item.count} פוסטים</span>
                       </span>
-                      <MdiIcon path={mdiChevronLeft} size={31} color="#8C8A99" />
+                      <MdiIcon path={mdiChevronLeft} size={embedded ? 18 : 31} color="#8C8A99" />
                     </button>
                   );
                 }
@@ -361,7 +367,7 @@ export default function UserSearchPanel({query, onQueryChange, onClose, currentU
                     <button type="button" className={styles.userMain} onClick={() => openUser(item)}>
                       <ProfileAvatar
                         uri={item.avatar || null}
-                        size={78}
+                        size={embedded ? 44 : 78}
                         subscriptionType={listing}
                         forceGoldRing={shouldForceGoldRingForListing(item.listing)}
                       />
@@ -384,7 +390,7 @@ export default function UserSearchPanel({query, onQueryChange, onClose, currentU
                       className={styles.dismiss}
                       aria-label="הסר מהרשימה"
                       onClick={() => setHidden(prev => new Set(prev).add(item.key))}>
-                      <MdiIcon path={mdiClose} size={31} color="#fff" />
+                      <MdiIcon path={mdiClose} size={embedded ? 16 : 31} color="#fff" />
                     </button>
                   </div>
                 );

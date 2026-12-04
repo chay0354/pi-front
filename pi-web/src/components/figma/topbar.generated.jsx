@@ -408,6 +408,19 @@ export function Layer1({ className }) {
   );
 }
 
+// English category caption. Figma locks the cap-to-baseline box to 8px on the
+// same baseline as the Pi mark. SVG text keeps that baseline under stage scale;
+// CSS line-height 0 + text-box-trim drifts at some resolutions.
+function CategoryWord({ text }) {
+  return (
+    <svg width="66" height="8" viewBox="0 0 66 8" aria-hidden="true" style={{display: 'block', overflow: 'visible', flexShrink: 0}}>
+      <text x="0" y="8" fill="#fff" fontFamily="Mirza, sans-serif" fontWeight="600" fontSize="11.939" textRendering="geometricPrecision">
+        {text}
+      </text>
+    </svg>
+  );
+}
+
 export function Component5({ className, category = "rbnb" }) {
   const isBrooklyn = category === "brooklyn";
   const isBrooklynOrGlobal = ["brooklyn", "global"].includes(category);
@@ -1663,46 +1676,27 @@ export function Rectangle1({ className, property1 = "Variant20", selected = fals
         <div style={tw(`content-stretch flex gap-[2px] h-[16px] items-end pl-[9px] relative shrink-0 w-[88px] ${isVariant13 ? "mb-[-1px]" : ""}`)}>
           <Layer1 className="h-[16px] relative shrink-0 w-[22px]" />
           <div style={tw("h-[8px] relative shrink-0 w-[66px]")}>
-            <p
-              style={tw(
-                `[text-box-edge:cap_alphabetic] [text-box-trim:trim-both] [word-break:break-word] absolute capitalize font-['Mirza:SemiBold'] ${
-                  isVariant12
-                    ? "inset-[0_34.85%_0_0]"
-                    : isVariant13
-                      ? "inset-[0_15.15%_0_0]"
-                      : isVariant14
-                        ? "inset-[0_57.58%_0_0]"
-                        : isVariant15
-                          ? "inset-[0_34.85%_0_0]"
-                          : isVariant16
-                            ? "inset-[0_69.7%_0_0]"
-                            : isVariant17
-                              ? "inset-[0_54.55%_0_0]"
-                              : isVariant18
-                                ? "inset-[0_39.39%_0_0]"
-                                : isVariant19
-                                  ? "inset-[0_57.58%_0_0]"
-                                  : "inset-[0_68.18%_0_0]"
-                } leading-[0px] not-italic text-[11.939px] text-white whitespace-nowrap`,
-              )}>
-              {isVariant12
-                ? "Exclusive"
-                : isVariant13
-                  ? "Commercial"
-                  : isVariant14
-                    ? "Lands"
-                    : isVariant15
-                      ? "Brooklyn"
-                      : isVariant16
-                        ? "BNB"
-                        : isVariant17
-                          ? "Global"
-                          : isVariant18
-                            ? "Partners"
-                            : isVariant19
-                              ? "Office"
-                              : "New"}
-            </p>
+            <CategoryWord
+              text={
+                isVariant12
+                  ? "Exclusive"
+                  : isVariant13
+                    ? "Commercial"
+                    : isVariant14
+                      ? "Lands"
+                      : isVariant15
+                        ? "Brooklyn"
+                        : isVariant16
+                          ? "BNB"
+                          : isVariant17
+                            ? "Global"
+                            : isVariant18
+                              ? "Partners"
+                              : isVariant19
+                                ? "Office"
+                                : "New"
+              }
+            />
           </div>
         </div>
         {["Variant20", "Variant19", "Variant18", "Variant17", "Variant15", "Variant14"].includes(property1) && <Component5 category={isVariant14 ? "lands" : isVariant15 ? "brooklyn" : isVariant17 ? "global" : isVariant18 ? "partners" : isVariant19 ? "office" : "new"} className={`relative shrink-0 w-[88px] ${isVariant17 ? "h-[65px]" : "h-[64px]"}`} />}
@@ -2280,9 +2274,7 @@ export function ApartmentsTile({ selected = true }) {
             <div style={tw("content-stretch flex gap-[2px] h-[16px] items-end pl-[9px] relative shrink-0 w-[88px]")}>
               <Layer1 className="h-[16px] relative shrink-0 w-[22px]" />
               <div style={tw("h-[8px] relative shrink-0 w-[66px]")}>
-                <p style={tw("[text-box-edge:cap_alphabetic] [text-box-trim:trim-both] [word-break:break-word] absolute capitalize font-['Mirza:SemiBold'] inset-[0_15.15%_0_0] leading-[0px] not-italic text-[11.939px] text-white whitespace-nowrap")}>
-                  Apartments
-                </p>
+                <CategoryWord text="Apartments" />
               </div>
             </div>
             <div style={tw("h-[64px] relative shrink-0 w-[88px]")}>

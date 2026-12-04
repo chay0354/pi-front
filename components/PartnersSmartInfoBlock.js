@@ -95,11 +95,13 @@ export default function PartnersSmartInfoBlock({adAddress = ''}) {
         nativeID="partnersSmartInfoTextEntry"
         style={styles.textEntry}
         value={smartInfoText}
-        onChangeText={setSmartInfoText}
         placeholder=""
         placeholderTextColor="rgba(255,255,255,0.4)"
         multiline
         textAlign="right"
+        editable={false}
+        showSoftInputOnFocus={false}
+        caretHidden
       />
     </View>
   );

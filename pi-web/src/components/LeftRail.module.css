@@ -119,6 +119,19 @@
   height: 32px;
 }
 
+.kindIcon {
+  display: block;
+  width: 28px;
+  height: 28px;
+  background: var(--white-100);
+  /* Luminance: donam.png is opaque (white strokes on #1E1D27), the others are white on transparent. */
+  mask: var(--icon) center / contain no-repeat luminance;
+}
+
+.selected .kindIcon {
+  background: #fc0;
+}
+
 .checkboxEmpty {
   display: block;
   width: 24px;

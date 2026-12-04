@@ -7,6 +7,7 @@ import {getProfessionalSpecializationsForTypes} from '../account/constants';
 import {PiRatingBadge, ProfileAvatar} from '../profile/ProfileParts';
 import {isHlsUri, muxThumbnailUri, resolveAdVideoUri} from '../profile/lib/videoPlayback';
 import FeedArrows from '../components/FeedArrows';
+import AiProfessionalCard from './AiProfessionalCard';
 import styles from './ProfessionalsDirectoryScreen.module.css';
 
 const FEED_SCROLL_PAD = 24;
@@ -111,12 +112,12 @@ const ratingValue = value => {
   return Number.isFinite(num) && num > 0 ? num : 5;
 };
 
-function TagRow({tags, list = false}) {
+function TagRow({tags}) {
   if (!tags.length) return null;
   return (
-    <div className={list ? styles.listTags : styles.tags}>
+    <div className={styles.tags}>
       {tags.map(tag => (
-        <span key={tag} className={list ? styles.listChip : styles.chip}>
+        <span key={tag} className={styles.chip}>
           {tag}
         </span>
       ))}
@@ -215,57 +216,10 @@ function ProfessionalCard({item, active, muted, onToggleMute, onOpen}) {
   );
 }
 
-/** Small view: the 3-per-row grid card from the feed's grid mode. */
-function ProfessionalGridCard({item, onOpen}) {
-  const videoUri = resolveVideoUri(item);
-  const poster = proPoster(item, videoUri);
-  const title = proTitle(item);
-  const address = String(item?.address || '').trim();
-  const types = collectTypes(item);
-  const tags = [...collectTags(item), ...collectRegionTags(item)].slice(0, 3);
-  return (
-    <article
-      className={styles.gridCard}
-      role="button"
-      tabIndex={0}
-      aria-label={title}
-      onClick={onOpen}
-      onKeyDown={e => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        e.preventDefault();
-        onOpen?.();
-      }}>
-      <div className={styles.gridMedia}>
-        {poster ? <img className={styles.gridPhoto} src={poster} alt="" loading="lazy" /> : <span className={styles.feedNoMedia} />}
-        <span className={styles.gridShade} aria-hidden />
-        <span className={styles.gridAvatar}>
-          <ProfileAvatar uri={item.profile_image_url} name={title} size={54} subscriptionType={isBroker(item) ? 'broker' : 'professional'} />
-        </span>
-        {videoUri ? <span className={styles.gridPlay} aria-hidden /> : null}
-      </div>
-      <div className={styles.gridContent}>
-        <div className={styles.gridTopRow}>
-          <span className={styles.gridRating}>
-            <PiRatingBadge rating={ratingValue(item.average_rating)} variant="listing" />
-          </span>
-          {types[0] ? <span className={styles.gridType}>{types[0]}</span> : null}
-        </div>
-        <p className={styles.gridTitle}>{title}</p>
-        {address && !isBroker(item) ? (
-          <p className={styles.gridAddress}>
-            <span>{address}</span>
-            <img src={locationIcon} alt="" />
-          </p>
-        ) : null}
-        <TagRow tags={tags} list />
-      </div>
-    </article>
-  );
-}
-
 export default function ProfessionalsDirectoryScreen({
   onClose,
   onOpenProfessional,
+  onMessage,
   initialTypes = [],
 }) {
   const [loading, setLoading] = useState(true);
@@ -460,7 +414,12 @@ export default function ProfessionalsDirectoryScreen({
             {statusRow}
             <div className={styles.grid}>
               {filtered.map(item => (
-                <ProfessionalGridCard key={item.id} item={item} onOpen={() => onOpenProfessional?.(item)} />
+                <AiProfessionalCard
+                  key={item.id}
+                  item={item}
+                  onOpen={() => onOpenProfessional?.(item)}
+                  onMessage={onMessage}
+                />
               ))}
             </div>
           </div>

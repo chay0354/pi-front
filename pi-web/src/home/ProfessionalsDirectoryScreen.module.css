@@ -182,21 +182,23 @@
   translate: 0 -50%;
 }
 
-/* Small view — the feed grid: 3 × 400px cards, 24px gaps. */
+/* Small view — the same 334×529 cards as the Pi AI professional results, five across. */
 .gridColumn {
   flex: 1;
   min-height: 0;
   padding: 28px 0 40px;
+  overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: none;
 }
 
 .grid {
-  direction: rtl;
+  direction: ltr;
   display: grid;
-  grid-template-columns: repeat(3, 400px);
+  grid-template-columns: repeat(5, 334px);
   justify-content: center;
-  gap: 24px;
+  align-items: stretch;
+  gap: 23px;
 }
 
 .feedCard {
@@ -317,156 +319,6 @@
   color: inherit;
   text-align: right;
   cursor: pointer;
-}
-
-.gridCard {
-  direction: rtl;
-  display: flex;
-  flex-direction: column;
-  width: 400px;
-  height: 380px;
-  overflow: clip;
-  border-radius: 14.293px;
-  background: #2b2a39;
-  cursor: pointer;
-  transition: transform 0.2s;
-}
-
-.gridCard:hover {
-  transform: translateY(-3px);
-}
-
-.gridCard:focus-visible {
-  outline: 2px solid #ffc40a;
-  outline-offset: 2px;
-}
-
-.gridMedia {
-  position: relative;
-  flex-shrink: 0;
-  height: 225px;
-  overflow: clip;
-  background: #33324a;
-}
-
-.gridPhoto {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.gridShade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.3));
-  pointer-events: none;
-}
-
-.gridAvatar {
-  position: absolute;
-  top: 9px;
-  right: 9px;
-}
-
-.gridPlay {
-  position: absolute;
-  bottom: 10px;
-  left: 12px;
-  width: 0;
-  height: 0;
-  border-top: 9px solid transparent;
-  border-bottom: 9px solid transparent;
-  border-left: 15px solid rgba(255, 255, 255, 0.9);
-}
-
-.gridContent {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 8px;
-  flex: 1 0 0;
-  min-height: 0;
-  padding: 12px 16px;
-}
-
-.gridTopRow {
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 72px;
-}
-
-.gridRating {
-  display: flex;
-  align-items: center;
-}
-
-.gridType {
-  display: flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: #fff;
-  color: #1e1d27;
-  font-size: 12.5px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.gridTitle {
-  width: 100%;
-  margin: 0;
-  overflow: hidden;
-  color: #f7f3e6;
-  font-size: 24px;
-  font-weight: 500;
-  line-height: 31px;
-  text-align: right;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.gridAddress {
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  margin: 0;
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 14px;
-}
-
-.gridAddress span {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.gridAddress img {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
-}
-
-.gridContent .listTags {
-  flex-wrap: nowrap;
-  max-width: 100%;
-  overflow: hidden;
-}
-
-.gridContent .listChip {
-  flex-shrink: 0;
-  height: 26px;
-  padding: 0 9px;
-  font-size: 14px;
-  cursor: default;
 }
 
 .status {

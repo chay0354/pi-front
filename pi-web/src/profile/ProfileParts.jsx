@@ -285,14 +285,15 @@ export function SmartInfoBlock({address = '', variant = 'main'}) {
           </button>
         ))}
       </div>
-      <textarea
+      <div
         ref={textRef}
         className={styles.smartText}
-        value={text}
-        onChange={e => setText(e.target.value)}
         dir="rtl"
+        role="region"
         aria-label="מידע חכם"
-      />
+        aria-readonly="true">
+        {text}
+      </div>
     </div>
   );
 }

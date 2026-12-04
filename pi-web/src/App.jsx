@@ -8,7 +8,7 @@ import RightDrawer from './components/RightDrawer';
 import DesktopOnlyNotice, {useIsPhone} from './components/DesktopOnlyNotice';
 import {DEFAULT_CATEGORY_ID} from './feed/categories';
 import {FeedActionsContext} from './feed/feedActions';
-import {ProfileNavContext} from './profile/navigation';
+import {ProfileNavContext, resolveChatPeerProfile} from './profile/navigation';
 import {useSession} from './auth/session';
 import AccountFlow, {subscriptionEntry} from './account/AccountFlow';
 import {getChatUnreadCount} from './api/chat';
@@ -33,22 +33,43 @@ function piWelcomeReadKey(user) {
 }
 
 const DESIGN_WIDTH = 1920;
+const DESIGN_HEIGHT = 1080;
 
-/** Screens are authored at 1920px wide; scale the whole stage to fit the window width. */
-function useStageScale() {
-  const read = () => Math.min(1, window.innerWidth / DESIGN_WIDTH);
-  const [scale, setScale] = useState(read);
+/** Past this stage width (≈ 32:9 at 1080p) extra width is centered instead of stretched. */
+const MAX_STAGE_WIDTH = 3840;
+
+/**
+ * Screens are authored at 1920×1080. Scale to the smaller of the window's
+ * width and height, and never above 1, so a wide short window cannot crop
+ * the frame. A window wider than 16:9 does not leave empty side margins:
+ * the stage itself grows to the window's width (in design pixels) and the
+ * screens stretch their flexible areas into it.
+ */
+function useStageFrame() {
+  const read = () => {
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const scale = Math.min(1, width / DESIGN_WIDTH, height / DESIGN_HEIGHT);
+    const stageWidth = Math.min(MAX_STAGE_WIDTH, Math.max(DESIGN_WIDTH, width / scale));
+    return {
+      scale,
+      stageWidth,
+      offsetX: Math.max(0, (width - stageWidth * scale) / 2),
+      height: height / scale,
+    };
+  };
+  const [frame, setFrame] = useState(read);
   useLayoutEffect(() => {
-    const onResize = () => setScale(read());
+    const onResize = () => setFrame(read());
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
-  return scale;
+  return frame;
 }
 
 export default function App() {
   const phone = useIsPhone();
-  const scale = useStageScale();
+  const {scale, offsetX, stageWidth, height: stageHeight} = useStageFrame();
   const [route, setRoute] = useState({screen: 'home'});
   const [profiles, setProfiles] = useState([]);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -155,8 +176,20 @@ export default function App() {
     }
     refreshUnreadChatCount();
     const id = setInterval(refreshUnreadChatCount, 25000);
-    return () => clearInterval(id);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refreshUnreadChatCount();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [currentUser?.email, refreshUnreadChatCount, chatRefreshKey]);
+
+  const chatOpen = Boolean(chat);
+  useEffect(() => {
+    if (!chatOpen) refreshUnreadChatCount();
+  }, [chatOpen, refreshUnreadChatCount]);
 
   const openChat = (peer = null) => {
     try {
@@ -164,9 +197,8 @@ export default function App() {
       localStorage.setItem(CHAT_LAST_OPENED_KEY, now);
       lastOpenedChatAtRef.current = now;
     } catch {
-      /* badge still clears locally */
+      /* ignore */
     }
-    setUnreadChatCount(0);
     setChatRefreshKey(k => k + 1);
     setMenuOpen(false);
     const target = peer && typeof peer === 'object' && !peer.nativeEvent && !peer.target ? peer : null;
@@ -200,9 +232,9 @@ export default function App() {
         style={{
           position: 'relative',
           direction: 'rtl',
-          width: DESIGN_WIDTH,
-          height: `calc(100vh / ${scale})`,
-          transform: `scale(${scale})`,
+          width: stageWidth,
+          height: stageHeight,
+          transform: `translate(${offsetX}px, 0) scale(${scale})`,
           transformOrigin: '0 0',
         }}>
         <FeedActionsContext.Provider
@@ -282,7 +314,7 @@ export default function App() {
                   }
                   openChat(target || undefined);
                 }}
-                unreadChatCount={currentUser ? unreadChatCount + (piWelcomeRead ? 0 : 1) : 0}
+                unreadChatCount={currentUser ? unreadChatCount : 0}
               />
             )}
           </div>
@@ -298,7 +330,7 @@ export default function App() {
                 setMenuOpen(false);
                 setPublish({key: Date.now(), screen: 'editPublish'});
               })}
-              unreadChatCount={currentUser ? unreadChatCount + (piWelcomeRead ? 0 : 1) : 0}
+              unreadChatCount={currentUser ? unreadChatCount : 0}
               onOpenChat={requireUser(() => openChat())}
               onOpenSubscription={openSubscription}
               onLogout={() => {}}
@@ -353,7 +385,15 @@ export default function App() {
                   const category = Number(listing?.category);
                   openFeed({category: Number.isFinite(category) ? category : DEFAULT_CATEGORY_ID});
                 }}
-                onOpenPeerProfile={payload => openProfile(payload, {overChat: true})}
+                onOpenPeerProfile={payload => {
+                  resolveChatPeerProfile(payload).then(user => {
+                    if (!user) {
+                      window.alert('לא ניתן לפתוח פרופיל');
+                      return;
+                    }
+                    openProfile(user, {overChat: true});
+                  });
+                }}
                 onNeedLogin={() => openAccount('userRegistration')}
                 initialPeer={chat.peer}
               />

@@ -22,6 +22,7 @@ function conversationFromPeer(peer) {
     otherUserEmail: id,
     profileImageUrl: peer.profileImageUrl || null,
     listingId: peer.listingId || null,
+    subscriptionId: peer.subscriptionId || null,
     subscriptionType: peer.subscriptionType || null,
     subscription_type: peer.subscriptionType || null,
   });

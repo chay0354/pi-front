@@ -4,43 +4,59 @@ import {AppraisalIcon, ArchitectIcon, BrokerIcon, InteriorIcon, LawyerIcon} from
 import {isReduceMotion} from '../a11y/prefs';
 import styles from '../screens/HomeScreen.module.css';
 
-const ROTATE_MS = 4000;
-const FADE_MS = 280;
+const ROTATE_MS = 4600;
+const LEAVE_MS = 420;
+const ENTER_MS = 560;
 
 const SLIDES = [
   {type: 'יועץ משכנתאות', question: 'מחפשים יועצי משכנתאות?', Icon: MortgageIcon},
   {type: 'אדריכלות', question: 'מחפשים אדריכלים?', Icon: ArchitectIcon},
   {type: 'תיווך', question: 'מחפשים מתווכים?', Icon: BrokerIcon},
-  {type: 'עיצוב פנים', question: 'מחפשים מעצבי פנים לבית שלכם?', Icon: InteriorIcon},
+  {type: 'עיצוב פנים', question: 'מחפשים מעצבי פנים?', Icon: InteriorIcon},
   {type: 'שמאות', question: 'מחפשים שמאי מקרקעין?', Icon: AppraisalIcon},
-  {type: 'עורך דין', question: 'מחפשים עורך דין בתחום הנדל״ן?', Icon: LawyerIcon},
+  {type: 'עורך דין', question: 'מחפשים עורך דין?', Icon: LawyerIcon},
 ];
 
 /** Cycles the six professional cards; click opens the directory filtered to the one on screen. */
 export default function ProPromo({onOpen}) {
   const [index, setIndex] = useState(0);
-  const [fading, setFading] = useState(false);
+  const [phase, setPhase] = useState('shown');
   const paused = useRef(false);
+  const phaseRef = useRef('shown');
 
   useEffect(() => {
+    let leaveTimer = 0;
+    let enterTimer = 0;
     const tick = () => {
-      if (paused.current) return;
+      if (paused.current || phaseRef.current !== 'shown') return;
       if (isReduceMotion()) {
         setIndex(i => (i + 1) % SLIDES.length);
         return;
       }
-      setFading(true);
-      window.setTimeout(() => {
+      phaseRef.current = 'leave';
+      setPhase('leave');
+      leaveTimer = window.setTimeout(() => {
         setIndex(i => (i + 1) % SLIDES.length);
-        setFading(false);
-      }, FADE_MS);
+        phaseRef.current = 'enter';
+        setPhase('enter');
+        enterTimer = window.setTimeout(() => {
+          phaseRef.current = 'shown';
+          setPhase('shown');
+        }, ENTER_MS);
+      }, LEAVE_MS);
     };
     const id = window.setInterval(tick, ROTATE_MS);
-    return () => window.clearInterval(id);
+    return () => {
+      window.clearInterval(id);
+      window.clearTimeout(leaveTimer);
+      window.clearTimeout(enterTimer);
+    };
   }, []);
 
   const slide = SLIDES[index];
   const Icon = slide.Icon;
+  const motionClass =
+    phase === 'leave' ? styles.mortgageLeave : phase === 'enter' ? styles.mortgageEnter : '';
 
   return (
     <button
@@ -54,7 +70,7 @@ export default function ProPromo({onOpen}) {
         paused.current = false;
       }}
       onClick={() => onOpen?.(slide.type)}>
-      <span className={`${styles.mortgageInner} ${fading ? styles.mortgageFade : ''}`}>
+      <span key={slide.type} className={`${styles.mortgageInner} ${motionClass}`}>
         <Icon />
         <p className={styles.mortgageText} dir="auto">
           {slide.question}

@@ -24,7 +24,8 @@ export function directContactPhones(source) {
   const type = String(
     source.subscription_type || source.creator_subscription_type || '',
   ).toLowerCase();
-  const mobileFirst = type === 'company' || type === 'project_marketer';
+  const mobileFirst =
+    type === 'company' || type === 'business' || type === 'project_marketer';
   const privateNumber =
     (mobileFirst
       ? cleanPhone(source.mobile_phone) || cleanPhone(source.phone)

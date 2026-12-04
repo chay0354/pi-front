@@ -17,7 +17,19 @@ import filterRoomsSelected from '../assets/figma/feed/filter-rooms-selected.svg'
 import filterPrice from '../assets/figma/feed/filter-price.svg';
 import filterPriceSelected from '../assets/figma/feed/filter-price-selected.svg';
 import postPlus from '../assets/figma/feed/post-plus.svg';
+import {mobileAsset} from '../publish/lib/publishRules';
 import styles from './LeftRail.module.css';
+
+/** Mobile FeedBottomBar icons for the per-category slots (tinted single-color PNGs). */
+const SLOT_KIND_ICONS = {
+  preferences: mobileAsset('tiktok/prefrences.png'),
+  type: mobileAsset('tiktok/kind-new.png'),
+  office: mobileAsset('tiktok/kind-new.png'),
+  meter: mobileAsset('tiktok/meter-new.png'),
+  donam: mobileAsset('donam.png'),
+};
+
+export const slotKindIcon = kind => SLOT_KIND_ICONS[kind] || null;
 
 const VIEW_MODES = [
   {id: 'feed', label: 'פיד', icon: navFeed, selectedIcon: navFeedSelected},
@@ -28,7 +40,7 @@ const VIEW_MODES = [
 
 export const FILTER_PANELS = [
   {id: 'city', label: 'עיר', icon: filterCity, selectedIcon: filterCitySelected, iconSize: 28},
-  {id: 'home', label: 'בית', icon: filterHome, selectedIcon: filterHomeSelected, iconSize: 32},
+  {id: 'home', label: 'סוג דירה', icon: filterHome, selectedIcon: filterHomeSelected, iconSize: 32},
   {id: 'rooms', label: 'חדרים', icon: filterRooms, selectedIcon: filterRoomsSelected, iconSize: 32},
   {id: 'price', label: 'מחיר', icon: filterPrice, selectedIcon: filterPriceSelected, iconSize: 32},
 ];
@@ -52,6 +64,7 @@ export default function LeftRail({
   searchActive = false,
   onOpenFilter,
   panelLabels = {},
+  panelKinds = {},
   activePanels = {},
   openPanel = null,
   onPublish,
@@ -113,6 +126,7 @@ export default function LeftRail({
 
           {FILTER_PANELS.map(panel => {
             const selected = Boolean(activePanels[panel.id]);
+            const kindIcon = slotKindIcon(panelKinds[panel.id]);
             return (
               <button
                 key={panel.id}
@@ -123,12 +137,16 @@ export default function LeftRail({
                 onClick={() => onOpenFilter(panel.id)}>
                 <span className={styles.pillLabel}>{panelLabels[panel.id] || panel.label}</span>
                 <span className={styles.pillIcon}>
-                  <img
-                    src={selected ? panel.selectedIcon : panel.icon}
-                    alt=""
-                    width={panel.iconSize}
-                    height={panel.iconSize}
-                  />
+                  {kindIcon ? (
+                    <span className={styles.kindIcon} style={{'--icon': `url("${kindIcon}")`}} aria-hidden />
+                  ) : (
+                    <img
+                      src={selected ? panel.selectedIcon : panel.icon}
+                      alt=""
+                      width={panel.iconSize}
+                      height={panel.iconSize}
+                    />
+                  )}
                 </span>
               </button>
             );

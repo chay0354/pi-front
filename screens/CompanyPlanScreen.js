@@ -43,7 +43,7 @@ const PLAN_OPTIONS = [
   },
 ];
 
-const CompanyPlanScreen = ({onClose, onSelectPlan}) => {
+const CompanyPlanScreen = ({onClose, onSelectPlan, title = 'מנוי לחברות'}) => {
   const insets = useSafeAreaInsets();
   const topPad = Math.max(insets.top, Platform.OS === 'web' ? 12 : 8);
 
@@ -78,7 +78,7 @@ const CompanyPlanScreen = ({onClose, onSelectPlan}) => {
                 color={Colors.white100}
               />
             </TouchableOpacity>
-            <Text style={styles.headerTitle}>מנוי לחברות</Text>
+            <Text style={styles.headerTitle}>{title}</Text>
             <View style={styles.headerSpacer} />
           </View>
 

@@ -1,4 +1,5 @@
 import {createContext, useContext} from 'react';
+import {getCurrentUser, getSubscription, toSubscriptionId} from '../api/client';
 import {enrichListingForUserProfile} from './lib/enrichListingForUserProfile';
 import {isAdsListingRecord} from './lib/listingShape';
 import {getUserProfileImageUrl} from './lib/userProfileImage';
@@ -59,6 +60,64 @@ export function featuredProjectProfilePayload(listing, base = null) {
     base,
     extras: {_fromTikTokPost: true, _fromHomeFeatureProject: true, _forceListingAdProfile: true},
   });
+}
+
+/**
+ * Pi Chat header → the person's account (mobile openUserProfileFromChatPeer).
+ * A company chat started from a post must open the company profile, not the post.
+ */
+export async function resolveChatPeerProfile(peer = {}) {
+  const refRaw = peer?.userRef != null ? String(peer.userRef).trim() : '';
+  const emailRaw =
+    peer?.email != null && String(peer.email).trim()
+      ? String(peer.email).trim().toLowerCase()
+      : refRaw.includes('@')
+        ? refRaw.toLowerCase()
+        : '';
+  let sid = toSubscriptionId(peer?.subscriptionId) || toSubscriptionId(refRaw);
+  if (!sid && emailRaw) {
+    try {
+      const res = await getCurrentUser(emailRaw);
+      sid = toSubscriptionId(res?.subscription?.id);
+    } catch {
+      sid = null;
+    }
+  }
+  if (!sid) return null;
+  let subscription = null;
+  try {
+    const subRes = await getSubscription(sid);
+    subscription = subRes?.subscription || null;
+  } catch {
+    subscription = null;
+  }
+  const imageUrl =
+    peer?.profileImageUrl ||
+    subscription?.profile_picture_url ||
+    subscription?.company_logo_url ||
+    null;
+  return {
+    ...(subscription || {}),
+    id: sid,
+    subscription_id: sid,
+    owner_id: sid,
+    name: subscription?.name || peer?.name || null,
+    business_name: subscription?.business_name || peer?.name || null,
+    contact_person_name: subscription?.contact_person_name || null,
+    creator_name: peer?.name || subscription?.business_name || subscription?.name || null,
+    creator_profile_image_url: imageUrl,
+    profile_picture_url: imageUrl,
+    profileImageUrl: imageUrl,
+    company_logo_url: subscription?.company_logo_url || null,
+    subscription_type: subscription?.subscription_type || peer?.subscriptionType || null,
+    email: subscription?.email || emailRaw || null,
+    _fromChatProfile: true,
+    _forceListingAdProfile: false,
+    _fromHomeFeatureProject: false,
+    _fromCompanyProjects: false,
+    _fromTikTokPost: false,
+    _fromProfessionalsDirectory: false,
+  };
 }
 
 /** בעלי מקצוע directory row (mobile ProfessionalsDirectoryScreen → onOpenProfessional). */

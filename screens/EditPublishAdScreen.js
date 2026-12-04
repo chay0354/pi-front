@@ -727,8 +727,11 @@ const EditPublishAdScreen = ({
       ),
     [currentUser?.subscription_type, selectedListingCategoryId],
   );
-  // בית פתוח: broker, company, project marketer (same as `canCreateOpenHousePost`).
-  const showOpenHouseCreateInSheet = canCreateOpenHousePost(currentUser);
+  // בית פתוח: broker, company, project marketer. Brokers: post only in שותפים and BNB.
+  const showOpenHouseCreateInSheet = canCreateOpenHousePost(
+    currentUser,
+    selectedListingCategoryId,
+  );
   const filteredListings = useMemo(() => {
     if (publishCategoriesStrip.length === 0) {
       return mergedListings;

@@ -104,6 +104,7 @@ import {
   DEFAULT_POST_DESCRIPTION,
   OPEN_HOUSE_POST_DESCRIPTION,
   OPEN_HOUSE_POST_KIND,
+  canCreateOpenHousePost,
   isOpenHouseListing,
   isOpenHousePostDescription,
   tikTokPostsSidebarFilterForCategory,
@@ -157,21 +158,29 @@ const screenName = {
   /** חברות — plan picker, then the existing company subscription flow. */
   companyPlan: 'companyPlan',
   subscriptionCompany: 'subscriptionCompany',
+  /** מנוי לעסקים — same flow as company, own icons and copy. */
+  businessPlan: 'businessPlan',
+  subscriptionBusiness: 'subscriptionBusiness',
   subscriptionProfessional: 'subscriptionProfessional',
   subscriptionForm: 'subscriptionForm',
   subscriptionFormCompany: 'subscriptionFormCompany',
+  subscriptionFormBusiness: 'subscriptionFormBusiness',
   subscriptionFormProfessional: 'subscriptionFormProfessional',
   verification: 'verification',
   verificationCompany: 'verificationCompany',
+  verificationBusiness: 'verificationBusiness',
   verificationProfessional: 'verificationProfessional',
   verificationCode: 'verificationCode',
   verificationCodeCompany: 'verificationCodeCompany',
+  verificationCodeBusiness: 'verificationCodeBusiness',
   verificationCodeProfessional: 'verificationCodeProfessional',
   ratingIntro: 'ratingIntro',
   ratingIntroCompany: 'ratingIntroCompany',
+  ratingIntroBusiness: 'ratingIntroBusiness',
   ratingIntroProfessional: 'ratingIntroProfessional',
   success: 'success',
   successCompany: 'successCompany',
+  successBusiness: 'successBusiness',
   successProfessional: 'successProfessional',
   /** משווק פרויקטים — plan picker, then the company-style subscription flow. */
   projectMarketerPlan: 'projectMarketerPlan',
@@ -748,9 +757,10 @@ function App() {
           returnScreen: screenName.tikTokFeed,
           listingCategoryId: listingCat,
           editingListing: null,
-          postDescriptionLabel: intent.openHouse
-            ? OPEN_HOUSE_POST_DESCRIPTION
-            : DEFAULT_POST_DESCRIPTION,
+          postDescriptionLabel:
+            intent.openHouse && canCreateOpenHousePost(cleanUser, listingCat)
+              ? OPEN_HOUSE_POST_DESCRIPTION
+              : DEFAULT_POST_DESCRIPTION,
         });
         setCurrentScreen(screenName.postEditor);
         return;
@@ -1655,9 +1665,10 @@ function App() {
                       returnScreen: screenName.tikTokFeed,
                       listingCategoryId: listingCat,
                       editingListing: null,
-                      postDescriptionLabel: openHouse
-                        ? OPEN_HOUSE_POST_DESCRIPTION
-                        : DEFAULT_POST_DESCRIPTION,
+                      postDescriptionLabel:
+                        openHouse && canCreateOpenHousePost(currentUser, listingCat)
+                          ? OPEN_HOUSE_POST_DESCRIPTION
+                          : DEFAULT_POST_DESCRIPTION,
                     });
                     setCurrentScreen(screenName.postEditor);
                   }}
@@ -2754,6 +2765,9 @@ function App() {
                   if (type === subscriptionTypes.company) {
                     setCompanyPlan(null);
                     setCurrentScreen(screenName.companyPlan);
+                  } else if (type === subscriptionTypes.business) {
+                    setCompanyPlan(null);
+                    setCurrentScreen(screenName.businessPlan);
                   } else if (type === subscriptionTypes.professional) {
                     setCurrentScreen(screenName.subscriptionProfessional);
                   } else if (type === subscriptionTypes.projectMarketer) {
@@ -3054,9 +3068,10 @@ function App() {
                     returnScreen: screenName.editPublishAd,
                     listingCategoryId: listingCat,
                     editingListing: null,
-                    postDescriptionLabel: opts?.openHouse
-                      ? OPEN_HOUSE_POST_DESCRIPTION
-                      : DEFAULT_POST_DESCRIPTION,
+                    postDescriptionLabel:
+                      opts?.openHouse && canCreateOpenHousePost(currentUser, listingCat)
+                        ? OPEN_HOUSE_POST_DESCRIPTION
+                        : DEFAULT_POST_DESCRIPTION,
                   });
                   setCurrentScreen(screenName.postEditor);
                 }}
@@ -3295,6 +3310,26 @@ function App() {
                 currentUser={currentUser}
               />
             )}
+            {currentScreen === screenName.businessPlan && (
+              <CompanyPlanScreen
+                title="מנוי לעסקים"
+                onClose={() => setCurrentScreen(screenName.settings)}
+                onSelectPlan={plan => {
+                  setCompanyPlan(plan);
+                  setCurrentScreen(screenName.subscriptionBusiness);
+                }}
+              />
+            )}
+            {currentScreen === screenName.subscriptionBusiness && (
+              <SubscriptionScreen
+                onClose={() => setCurrentScreen(screenName.businessPlan)}
+                onStart={() =>
+                  setCurrentScreen(screenName.subscriptionFormBusiness)
+                }
+                subscriptionType={subscriptionTypes.business}
+                currentUser={currentUser}
+              />
+            )}
             {currentScreen === screenName.subscriptionProfessional && (
               <SubscriptionScreen
                 onClose={() => setCurrentScreen(screenName.settings)}
@@ -3323,6 +3358,17 @@ function App() {
                   setCurrentScreen(screenName.verificationCompany);
                 }}
                 subscriptionType={subscriptionTypes.company}
+                companyPlan={companyPlan}
+              />
+            )}
+            {currentScreen === screenName.subscriptionFormBusiness && (
+              <SubscriptionFormScreen
+                onClose={() => setCurrentScreen(screenName.subscriptionBusiness)}
+                onNext={draft => {
+                  setSubscriptionData(draft);
+                  setCurrentScreen(screenName.verificationBusiness);
+                }}
+                subscriptionType={subscriptionTypes.business}
                 companyPlan={companyPlan}
               />
             )}
@@ -3376,6 +3422,26 @@ function App() {
                 localProfileImage={subscriptionData?.localProfileImage}
               />
             )}
+            {currentScreen === screenName.verificationBusiness && (
+              <VerificationScreen
+                onClose={() =>
+                  setCurrentScreen(screenName.subscriptionFormBusiness)
+                }
+                onVerified={subscription => {
+                  setSubscriptionData(prev => ({...prev, subscription}));
+                  setCurrentScreen(screenName.ratingIntroBusiness);
+                }}
+                onSkipVerifiedTest={subscription => {
+                  setSubscriptionData(prev => ({...prev, subscription}));
+                  setCurrentScreen(screenName.ratingIntroBusiness);
+                }}
+                subscriptionType={subscriptionTypes.business}
+                email={subscriptionData?.email}
+                subscriptionId={subscriptionData?.subscriptionId}
+                pendingSubmit={subscriptionData?.pendingSubmit}
+                localProfileImage={subscriptionData?.localProfileImage}
+              />
+            )}
             {currentScreen === screenName.verificationProfessional && (
               <VerificationScreen
                 onClose={() =>
@@ -3420,6 +3486,18 @@ function App() {
                 subscriptionId={subscriptionData?.subscriptionId}
               />
             )}
+            {currentScreen === screenName.verificationCodeBusiness && (
+              <VerificationCodeScreen
+                onClose={() => setCurrentScreen(screenName.verificationBusiness)}
+                onNext={subscription => {
+                  setSubscriptionData(prev => ({...prev, subscription}));
+                  setCurrentScreen(screenName.ratingIntroBusiness);
+                }}
+                subscriptionType={subscriptionTypes.business}
+                email={subscriptionData?.email}
+                subscriptionId={subscriptionData?.subscriptionId}
+              />
+            )}
             {currentScreen === screenName.verificationCodeProfessional && (
               <VerificationCodeScreen
                 onClose={() =>
@@ -3448,6 +3526,15 @@ function App() {
                 }
                 onContinue={() => setCurrentScreen(screenName.successCompany)}
                 subscriptionType={subscriptionTypes.company}
+              />
+            )}
+            {currentScreen === screenName.ratingIntroBusiness && (
+              <SubscriptionRatingIntroScreen
+                onClose={() =>
+                  setCurrentScreen(screenName.verificationCodeBusiness)
+                }
+                onContinue={() => setCurrentScreen(screenName.successBusiness)}
+                subscriptionType={subscriptionTypes.business}
               />
             )}
             {currentScreen === screenName.ratingIntroProfessional && (
@@ -3503,6 +3590,30 @@ function App() {
                   setCurrentScreen(screenName.home);
                 }}
                 subscriptionType={subscriptionTypes.company}
+                subscription={subscriptionData?.subscription}
+                localProfileImage={subscriptionData?.localProfileImage}
+              />
+            )}
+            {currentScreen === screenName.successBusiness && (
+              <SuccessScreen
+                onClose={() =>
+                  setCurrentScreen(screenName.verificationCodeBusiness)
+                }
+                onGoHome={() => {
+                  if (subscriptionData?.subscription) {
+                    setCurrentUser(subscriptionData.subscription);
+                  }
+                  setSubscriptionData(null);
+                  setCurrentScreen(screenName.home);
+                }}
+                onStartPublishing={() => {
+                  if (subscriptionData?.subscription) {
+                    setCurrentUser(subscriptionData.subscription);
+                  }
+                  setSubscriptionData(null);
+                  setCurrentScreen(screenName.home);
+                }}
+                subscriptionType={subscriptionTypes.business}
                 subscription={subscriptionData?.subscription}
                 localProfileImage={subscriptionData?.localProfileImage}
               />

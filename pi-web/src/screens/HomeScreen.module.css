@@ -4,7 +4,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  width: 1920px;
+  width: 100%;
   height: 100%;
   overflow: hidden;
   background: var(--blue-100);
@@ -14,7 +14,7 @@
   flex: 1 1 auto;
   min-height: 0;
   margin-left: 495px;
-  width: 1405px;
+  width: calc(100% - 495px);
   padding: 18px 0 40px;
   overflow-y: auto;
   scrollbar-width: none;
@@ -33,7 +33,7 @@
 
 .aiResultsFull .aiGrid,
 .aiResultsFull .aiProGrid {
-  grid-template-columns: repeat(5, 334px);
+  grid-template-columns: repeat(auto-fill, 334px);
   justify-content: center;
 }
 
@@ -94,7 +94,7 @@
 .aiProGrid {
   direction: ltr;
   display: grid;
-  grid-template-columns: repeat(4, 334px);
+  grid-template-columns: repeat(auto-fill, 334px);
   justify-content: start;
 }
 
@@ -120,7 +120,7 @@
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
-  width: 1920px;
+  width: 100%;
   min-height: 0;
   overflow: hidden;
 }
@@ -148,7 +148,8 @@
 /* Middle band fills whatever height is left between the top bar and the pros strip. */
 .canvas {
   display: grid;
-  grid-template-columns: 422px minmax(0, 1fr) 423px;
+  /* Extra width on wide windows goes to the middle column first (up to half the stage, max 1500px), then evenly to the side columns. */
+  grid-template-columns: minmax(422px, 1fr) minmax(929px, min(1500px, 50%)) minmax(423px, 1fr);
   column-gap: 73px;
   grid-template-rows: minmax(0, 1fr);
   flex: 1 1 0;
@@ -162,7 +163,7 @@
   position: absolute;
   top: -674px;
   left: 0;
-  width: 1920px;
+  width: 100%;
   height: 1080px;
   pointer-events: none;
 }
@@ -244,6 +245,66 @@
   align-self: stretch;
   width: 100%;
   min-height: 0;
+}
+
+/* Gold folder tab growing out of the card's top edge; concave shoulders flow into the card. */
+.projectTag {
+  --tab-fill: #f1bf33;
+  position: absolute;
+  z-index: 6;
+  bottom: calc(100% - 1px);
+  left: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 18px 0 14px;
+  border: 0;
+  border-radius: 14px 14px 0 0;
+  background: var(--tab-fill);
+  color: var(--blue-100);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  filter: drop-shadow(0 -2px 10px rgba(255, 196, 10, 0.25));
+  transition: background-color 160ms ease, filter 160ms ease;
+}
+
+.projectTag::before,
+.projectTag::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  transition: background 160ms ease;
+}
+
+.projectTag::before {
+  left: -14px;
+  background: radial-gradient(circle at 0 0, transparent 13.5px, var(--tab-fill) 14px);
+}
+
+.projectTag::after {
+  right: -14px;
+  background: radial-gradient(circle at 100% 0, transparent 13.5px, var(--tab-fill) 14px);
+}
+
+.projectTagArrow {
+  flex-shrink: 0;
+  transition: transform 160ms ease;
+}
+
+.projectTag:hover {
+  --tab-fill: #ffd35a;
+  filter: drop-shadow(0 -2px 14px rgba(255, 196, 10, 0.5));
+}
+
+.projectTag:hover .projectTagArrow {
+  transform: translateX(-3px);
 }
 
 .projectCard {
@@ -642,6 +703,7 @@
   border-radius: 16px 0 0 16px;
   background: var(--blue-600);
   --promo-fill: var(--blue-600);
+  overflow: hidden;
   filter: drop-shadow(0 4px 35px rgba(0, 0, 0, 0.35));
   color: inherit;
   font: inherit;
@@ -660,11 +722,28 @@
   justify-content: flex-start;
   gap: 16px;
   width: 100%;
-  transition: opacity 0.28s ease;
+  transition: opacity 420ms ease, transform 420ms ease;
 }
 
-.mortgageFade {
+.mortgageLeave {
   opacity: 0;
+  transform: translateX(120px);
+}
+
+.mortgageEnter {
+  animation: mortgageArrive 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: none;
+}
+
+@keyframes mortgageArrive {
+  from {
+    opacity: 0;
+    transform: translateX(120px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 .mortgageText {
@@ -704,7 +783,7 @@
   align-items: flex-start;
   justify-content: center;
   gap: 14px;
-  width: 422px;
+  width: 100%;
   padding: 14px 20px 20px;
   overflow: clip;
   background: var(--blue-600);
@@ -899,7 +978,7 @@
 .pros {
   position: relative;
   flex: 0 0 auto;
-  width: 1920px;
+  width: 100%;
   height: auto;
   margin-top: 12px;
   padding-bottom: 8px;
@@ -911,7 +990,7 @@
   flex-direction: column;
   align-items: center;
   gap: 16px;
-  width: 1760px;
+  width: calc(100% - 160px);
   margin: 0 80px;
   backdrop-filter: blur(52px);
 }
@@ -923,7 +1002,7 @@
 .prosRail {
   display: flex;
   align-items: flex-start;
-  width: 1760px;
+  width: 100%;
   height: 138px;
   overflow: hidden;
   filter: drop-shadow(0 4px 2px rgba(0, 0, 0, 0.25));

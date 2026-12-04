@@ -90,7 +90,7 @@ function FilterList({filters, selectedFilterId, onSelectFilter}) {
   );
 }
 
-export default function RightPanel({filters, selectedFilterId, onSelectFilter, query, onQueryChange, onSubmitQuery}) {
+export default function RightPanel({filters, selectedFilterId, onSelectFilter, query, onQueryChange, onSubmitQuery, children}) {
   return (
     <aside className={styles.panel} aria-label="מקד את החיפוש שלי">
       <form
@@ -107,12 +107,19 @@ export default function RightPanel({filters, selectedFilterId, onSelectFilter, q
           onChange={e => onQueryChange(e.target.value)}
           placeholder="חפשו בפאי"
           aria-label="חפשו בפאי"
+          aria-controls="pi-user-search-results"
           dir="rtl"
         />
+        {query.trim() ? (
+          <button type="button" className={styles.searchClear} aria-label="נקה חיפוש" onClick={() => onQueryChange('')}>
+            ×
+          </button>
+        ) : null}
         <button type="submit" className={styles.searchSubmit} aria-label="חיפוש">
           <img src={iconSearch} alt="" width={24} height={24} />
         </button>
       </form>
+      {children}
 
       {filters.length > 0 && (
         <>

@@ -50,6 +50,7 @@ import {
   resolveSubscriptionType,
   subscriptionTypes,
   isB2BSubscriptionType,
+  isCompanySubscriptionType,
   SALES_IMAGE_POST_KIND,
   uploadProjectWording,
   userCategoryForm,
@@ -560,7 +561,7 @@ const AdsForm = ({
       return brokerCategoryForm;
     }
     if (
-      t === subscriptionTypes.company ||
+      isCompanySubscriptionType(t) ||
       t === subscriptionTypes.professional
     ) {
       // companyCategoryForm had no key `1` — merge broker’s חדש מקבלן project form
@@ -589,8 +590,7 @@ const AdsForm = ({
       buildGlobalGroundFieldList(formList, category, propertyType) ??
       formList[category]?.fields ??
       [];
-    const isCompany =
-      resolveSubscriptionType(currentUser) === subscriptionTypes.company;
+    const isCompany = isCompanySubscriptionType(currentUser);
     const withTour = canAddVirtualTour(isCompany, category)
       ? withVirtualTourField(raw)
       : raw;
@@ -1076,7 +1076,7 @@ const AdsForm = ({
     }
     const subType = String(currentUser?.subscription_type || '').toLowerCase();
     const isCompanyLike =
-      subType === subscriptionTypes.company ||
+      isCompanySubscriptionType(subType) ||
       subType === subscriptionTypes.professional;
     if (cat === 2 && isCompanyLike) {
       const po = initialListing.project_offers;
@@ -1400,7 +1400,7 @@ const AdsForm = ({
     }
     const t = String(currentUser?.subscription_type || '').toLowerCase();
     return (
-      t === subscriptionTypes.company || t === subscriptionTypes.professional
+      isCompanySubscriptionType(t) || t === subscriptionTypes.professional
     );
   }, [category, currentUser?.subscription_type]);
 
@@ -1410,7 +1410,7 @@ const AdsForm = ({
     }
     const t = String(currentUser?.subscription_type || '').toLowerCase();
     return (
-      t === subscriptionTypes.company || t === subscriptionTypes.professional
+      isCompanySubscriptionType(t) || t === subscriptionTypes.professional
     );
   }, [category, currentUser?.subscription_type]);
 
@@ -1692,8 +1692,7 @@ const AdsForm = ({
     }
   };
 
-  const isCompanyAccount =
-    resolveSubscriptionType(currentUser) === subscriptionTypes.company;
+  const isCompanyAccount = isCompanySubscriptionType(currentUser);
 
   const handleRemoveSalesImage = () => {
     setSalesImage(null);
@@ -2904,11 +2903,11 @@ const AdsForm = ({
                     onEditAdditionalImage={openAdImageEditor}
                     allowMoreImages={
                       resolveSubscriptionType(currentUser) === subscriptionTypes.broker ||
-                      resolveSubscriptionType(currentUser) === subscriptionTypes.company ||
+                      isCompanySubscriptionType(currentUser) ||
                       resolveSubscriptionType(currentUser) === subscriptionTypes.projectMarketer
                     }
                     coverTitle={
-                      resolveSubscriptionType(currentUser) === subscriptionTypes.company
+                      isCompanySubscriptionType(currentUser)
                         ? 'תמונת נושא או הדמייה'
                         : 'תמונת נושא'
                     }

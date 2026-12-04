@@ -28,6 +28,8 @@ export const categoryImages = {
 export const subscriptionTypes = {
   user: 'user',
   company: 'company',
+  /** מנוי לעסקים — same product behavior as company, own icons and plan copy. */
+  business: 'business',
   professional: 'professional',
   broker: 'broker',
   projectMarketer: 'project_marketer',
@@ -48,12 +50,13 @@ export const BROKER_ACTIVITY_REGIONS = [
   'יהודה ושומרון',
 ];
 
-/** Broker, company, professional and project marketer — not regular (`user`) accounts. */
+/** Broker, company, business, professional and project marketer — not regular (`user`) accounts. */
 export function isB2BSubscriptionType(type) {
   const t = String(type || '').trim().toLowerCase();
   return (
     t === subscriptionTypes.broker ||
     t === subscriptionTypes.company ||
+    t === subscriptionTypes.business ||
     t === subscriptionTypes.professional ||
     t === subscriptionTypes.projectMarketer
   );
@@ -109,10 +112,14 @@ export function isProjectMarketerType(type) {
   );
 }
 
-/** Company + משווק: the org logo is the avatar (no separate profile photo). */
+/** Company / business / משווק: the org logo is the avatar (no separate profile photo). */
 export function usesOrgLogoAsAvatar(subscriptionType) {
   const t = resolveSubscriptionType(subscriptionType);
-  return t === subscriptionTypes.company || t === subscriptionTypes.projectMarketer;
+  return (
+    t === subscriptionTypes.company ||
+    t === subscriptionTypes.business ||
+    t === subscriptionTypes.projectMarketer
+  );
 }
 
 /** Broker + משווק פרויקטים — same upload forms, profiles, feed overlays, and filters. */
@@ -338,7 +345,10 @@ export function isOpenHousePostDescription(description) {
   return String(description || '').trim() === OPEN_HOUSE_POST_DESCRIPTION;
 }
 
-export function canCreateOpenHousePost(subscriptionTypeOrUser) {
+/** שותפים (3) and BNB (5): a broker may publish a post only, not בית פתוח. */
+const BROKER_POST_ONLY_CATEGORY_IDS = new Set([3, 5]);
+
+export function canCreateOpenHousePost(subscriptionTypeOrUser, listingCategoryId) {
   let sub = '';
   if (subscriptionTypeOrUser == null) {
     sub = '';
@@ -358,11 +368,19 @@ export function canCreateOpenHousePost(subscriptionTypeOrUser) {
       .toLowerCase()
       .trim();
   }
-  return (
+  const allowed =
     sub === subscriptionTypes.company ||
+    sub === subscriptionTypes.business ||
     sub === subscriptionTypes.broker ||
-    sub === subscriptionTypes.projectMarketer
-  );
+    sub === subscriptionTypes.projectMarketer;
+  if (!allowed) return false;
+  if (
+    sub === subscriptionTypes.broker &&
+    BROKER_POST_ONLY_CATEGORY_IDS.has(Number(listingCategoryId))
+  ) {
+    return false;
+  }
+  return true;
 }
 
 /** Ad listing categories for brokers and project marketers (excludes BnB + שותפים). */
@@ -398,6 +416,7 @@ export function isRegularSubscriptionType(subscriptionType) {
   if (
     t === subscriptionTypes.broker ||
     t === subscriptionTypes.company ||
+    t === subscriptionTypes.business ||
     t === subscriptionTypes.professional ||
     t === subscriptionTypes.projectMarketer
   ) {
@@ -421,17 +440,18 @@ export function usesOpenChatGroupFlow(subscriptionType) {
     isRegularSubscriptionType(t) ||
     t === subscriptionTypes.professional ||
     t === subscriptionTypes.company ||
+    t === subscriptionTypes.business ||
     t === subscriptionTypes.projectMarketer
   );
 }
 
 /**
- * Developer-company accounts use "פרויקט" in upload flows; all other types use "נכס".
+ * Developer-company and business accounts use "פרויקט" in upload flows; all other types use "נכס".
  * Project marketers follow broker UX (נכס), not company project wording.
  */
 export function isCompanySubscriptionType(subscriptionType) {
   const t = resolveSubscriptionType(subscriptionType);
-  return t === subscriptionTypes.company;
+  return t === subscriptionTypes.company || t === subscriptionTypes.business;
 }
 
 export const PROJECT_OFFERS_SECTION_TITLE = 'הפרויקט מציע';
@@ -477,16 +497,14 @@ export function localizeUploadFormFields(fields, subscriptionType) {
   return fields.map(f => localizeUploadFormField(f, subscriptionType));
 }
 
-/** Bottom create-sheet listing title: company → פרויקט; marketers and all others → נכס. */
+/** Bottom create-sheet listing title: company/business → פרויקט; marketers and all others → נכס. */
 export function getCreateSheetListingAssetLabel(subscriptionType) {
-  const t = resolveSubscriptionType(subscriptionType);
-  return t === subscriptionTypes.company ? 'פרויקט' : 'נכס';
+  return isCompanySubscriptionType(subscriptionType) ? 'פרויקט' : 'נכס';
 }
 
 /** Bottom create-sheet listing subtitle for standard property categories. */
 export function getCreateSheetListingAssetSubtitle(subscriptionType) {
-  const t = resolveSubscriptionType(subscriptionType);
-  return t === subscriptionTypes.company
+  return isCompanySubscriptionType(subscriptionType)
     ? 'פרסמו פרויקט'
     : 'פרסמו נכס למכירה או להשכרה';
 }
@@ -520,8 +538,7 @@ export function getListingSheetCopy(selectedCategory, subscriptionType) {
     return {title: 'נכס', subtitle: 'פרסם נכס למכירה או השכרה'};
   }
   if (cat === 2) {
-    const isCompany =
-      resolveSubscriptionType(subscriptionType) === subscriptionTypes.company;
+    const isCompany = isCompanySubscriptionType(subscriptionType);
     return {
       title: isCompany ? 'משרדים' : 'משרד',
       subtitle: isCompany
@@ -532,11 +549,12 @@ export function getListingSheetCopy(selectedCategory, subscriptionType) {
   return {title: 'משרד', subtitle: 'פרסם משרד למכירה או השכרה'};
 }
 
-/** Gold profile ring: company, broker, professional. Regular `user` uses teal ring in ProfileAvatar. */
+/** Gold profile ring: company, business, broker, professional. Regular `user` uses teal ring in ProfileAvatar. */
 export const shouldShowProfileGoldRing = subscriptionType => {
   const t = resolveSubscriptionType(subscriptionType);
   return (
     t === subscriptionTypes.company ||
+    t === subscriptionTypes.business ||
     t === subscriptionTypes.professional ||
     t === subscriptionTypes.broker ||
     t === subscriptionTypes.projectMarketer
@@ -618,7 +636,7 @@ export function canShowListingAdInCreateSheet(
   if (isBrokerLikeSubscriptionType(sub)) {
     return brokerSheetAdListingCategoryIds.has(n);
   }
-  if (sub === subscriptionTypes.company) {
+  if (isCompanySubscriptionType(sub)) {
     return companySheetAdListingCategoryIds.has(n);
   }
   // Regular users + missing/alias types (never treat as company).
@@ -965,6 +983,8 @@ export const getHeaderTitle = subscriptionType => {
   switch (subscriptionType) {
     case subscriptionTypes.company:
       return 'מנוי לחברות';
+    case subscriptionTypes.business:
+      return 'מנוי לעסקים';
     case subscriptionTypes.professional:
       return 'מנוי לבעלי מקצוע';
     case subscriptionTypes.projectMarketer:

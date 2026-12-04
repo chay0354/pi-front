@@ -69,6 +69,8 @@ const FeedVideoPlayerInner = React.forwardRef(function FeedVideoPlayerInner(
   const playGenerationRef = useRef(0);
   const shouldPlayRef = useRef(false);
   const playLockRef = useRef(false);
+  const playAgainRef = useRef(false);
+  const playAgainTimerRef = useRef(null);
   const lastPlayAttemptRef = useRef(0);
   const hasFrameRef = useRef(false);
   const userPausedRef = useRef(false);
@@ -193,15 +195,35 @@ const FeedVideoPlayerInner = React.forwardRef(function FeedVideoPlayerInner(
       return;
     }
     const now = Date.now();
-    if (now - lastPlayAttemptRef.current < 400) return;
-    if (playLockRef.current) return;
+    if (playLockRef.current || now - lastPlayAttemptRef.current < 400) {
+      // A pause from the ad screen can land after we already returned.
+      // Don't drop that resume — run it as soon as the lock window ends.
+      playAgainRef.current = true;
+      if (!playLockRef.current && !playAgainTimerRef.current) {
+        const wait = Math.max(0, 400 - (now - lastPlayAttemptRef.current));
+        playAgainTimerRef.current = setTimeout(() => {
+          playAgainTimerRef.current = null;
+          if (!playAgainRef.current) return;
+          playAgainRef.current = false;
+          lastPlayAttemptRef.current = 0;
+          playNow();
+        }, wait);
+      }
+      return;
+    }
+    if (playAgainTimerRef.current) {
+      clearTimeout(playAgainTimerRef.current);
+      playAgainTimerRef.current = null;
+    }
     lastPlayAttemptRef.current = now;
     playLockRef.current = true;
+    playAgainRef.current = false;
     const generation = playGenerationRef.current;
     try {
       if (Platform.OS === 'web') {
         const el = webVideoRef.current;
         if (!el || generation !== playGenerationRef.current) return;
+        if (!el.getAttribute?.('src') && uri) el.src = uri;
         el.muted = muted === undefined ? false : !!muted;
         const play = el.play?.();
         if (play && typeof play.catch === 'function') play.catch(() => {});
@@ -211,40 +233,58 @@ const FeedVideoPlayerInner = React.forwardRef(function FeedVideoPlayerInner(
       if (!player || generation !== playGenerationRef.current) return;
       try {
         const audible = muted === undefined ? true : !muted;
+        if (generation !== playGenerationRef.current || !shouldPlayRef.current) return;
         await player.setIsMutedAsync(!audible);
         if (generation !== playGenerationRef.current || !shouldPlayRef.current) {
-          await player.setIsMutedAsync(true);
-          await player.setVolumeAsync(0);
-          await player.pauseAsync?.();
+          if (!shouldPlayRef.current) {
+            await player.setIsMutedAsync(true);
+            await player.setVolumeAsync(0);
+            await player.pauseAsync?.();
+          }
           return;
         }
         await player.setVolumeAsync(audible ? 1.0 : 0);
         if (generation !== playGenerationRef.current || !shouldPlayRef.current) {
-          await player.setIsMutedAsync(true);
-          await player.setVolumeAsync(0);
-          await player.pauseAsync?.();
+          if (!shouldPlayRef.current) {
+            await player.setIsMutedAsync(true);
+            await player.setVolumeAsync(0);
+            await player.pauseAsync?.();
+          }
           return;
         }
         await player.playAsync();
         if (generation !== playGenerationRef.current || !shouldPlayRef.current) {
-          await player.setIsMutedAsync(true);
-          await player.setVolumeAsync(0);
-          await player.pauseAsync?.();
+          if (!shouldPlayRef.current) {
+            await player.setIsMutedAsync(true);
+            await player.setVolumeAsync(0);
+            await player.pauseAsync?.();
+          }
         }
       } catch (_) {}
     } finally {
       playLockRef.current = false;
+      if (
+        playAgainRef.current &&
+        shouldPlayRef.current &&
+        isActiveRef.current &&
+        !userPausedRef.current &&
+        generation === playGenerationRef.current
+      ) {
+        playAgainRef.current = false;
+        lastPlayAttemptRef.current = 0;
+        playNow();
+      }
     }
-  }, [muted]);
+  }, [muted, uri]);
 
   const pauseNow = useCallback(async () => {
+    const generation = playGenerationRef.current;
     try {
       if (Platform.OS === 'web') {
         const el = webVideoRef.current;
-        if (el) {
-          el.pause?.();
-          el.muted = true;
-        }
+        if (!el || shouldPlayRef.current) return;
+        el.pause?.();
+        el.muted = true;
         return;
       }
       const player = videoRef.current;
@@ -253,30 +293,39 @@ const FeedVideoPlayerInner = React.forwardRef(function FeedVideoPlayerInner(
       // (e.g. feed stays mounted under the profile screen).
       await player.setIsMutedAsync?.(true);
       await player.setVolumeAsync?.(0);
+      // Coming back from the ad can happen while this pause is still in flight.
+      // A late pauseAsync would freeze the clip the user just returned to.
+      if (shouldPlayRef.current || generation !== playGenerationRef.current) return;
       await player.pauseAsync?.();
+      if (shouldPlayRef.current && generation === playGenerationRef.current) {
+        playNow();
+      }
     } catch (_) {}
-  }, []);
+  }, [playNow]);
 
   const stopNow = useCallback(async () => {
+    const generation = playGenerationRef.current;
     try {
       if (Platform.OS === 'web') {
         const el = webVideoRef.current;
-        if (el) {
-          el.pause?.();
-          el.muted = true;
-          el.removeAttribute?.('src');
-          el.load?.();
-        }
+        if (!el || shouldPlayRef.current) return;
+        el.pause?.();
+        el.muted = true;
         return;
       }
       const player = videoRef.current;
       if (!player) return;
       await player.setIsMutedAsync?.(true);
       await player.setVolumeAsync?.(0);
+      if (shouldPlayRef.current || generation !== playGenerationRef.current) return;
       await player.pauseAsync?.();
-      await player.unloadAsync?.();
+      // Keep the player loaded. unloadAsync finished after the user returned
+      // from the ad and left playAsync with nothing to play, so the video stuck.
+      if (shouldPlayRef.current && generation === playGenerationRef.current) {
+        playNow();
+      }
     } catch (_) {}
-  }, []);
+  }, [playNow]);
 
   // Mute/pause before paint when leaving the active page (profile covers feed).
   useLayoutEffect(() => {
@@ -303,6 +352,10 @@ const FeedVideoPlayerInner = React.forwardRef(function FeedVideoPlayerInner(
   // keep ExoPlayer audio after navigating to profile.
   useEffect(() => {
     return () => {
+      if (playAgainTimerRef.current) {
+        clearTimeout(playAgainTimerRef.current);
+        playAgainTimerRef.current = null;
+      }
       const el = webVideoRef.current;
       if (el) {
         try {

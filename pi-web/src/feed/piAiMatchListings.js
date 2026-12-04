@@ -4,7 +4,7 @@
  * Copied from pi-front/utils/piAiMatchListings.js — keep in sync with mobile.
  */
 
-import {isFeedPost as isFeedPostListingRecord} from './listingRules';
+import {isFeedPost as isFeedPostListingRecord, subscriptionType} from './listingRules';
 
 /** pi-front/utils/chatListingCategory.js */
 const CHAT_LISTING_CATEGORY_LABELS = {
@@ -576,6 +576,17 @@ function listingLocationBlob(listing) {
 }
 
 /**
+ * "ים" as its own word. A bare substring also hits חדרים, משרדים and סיבים.
+ * Seafront names count even when the ad never writes the word ים.
+ */
+const NEAR_SEA =
+  /(?:^|[^א-ת])(?:הים|ים|החוף|חוף|טיילת|מרינה|נמל|הירקון|הרברט סמואל|הילטון|מנשייה|מנשיה|עגמי|בת גלים)(?:[^א-ת]|$)/;
+
+function listingIsNearSea(listing) {
+  return NEAR_SEA.test(listingLocationBlob(listing));
+}
+
+/**
  * @param {Record<string, unknown>} listing
  * @returns {'rent'|'sale'}
  */
@@ -926,6 +937,10 @@ export function inferPiAiQueryConstraints(query) {
   if (rent && !sale) purpose = 'rent';
   else if (sale && !rent) purpose = 'sale';
 
+  const noBroker = /(?:ללא|בלי|בלא|לא)\s+(?:תיווך|מתווך|מתווכים)/.test(norm);
+  // "על יד הים", and the common typos "יד הים" / "כל יד הים".
+  const nearSea = /(?:על\s*יד|ליד|מול|קרוב\s*ל)\s*ה?ים|(?:כל\s*)?יד\s*הים/.test(norm);
+
   return {
     cats,
     purpose,
@@ -934,6 +949,8 @@ export function inferPiAiQueryConstraints(query) {
     floor: inferFloorFromQuery(norm),
     price: inferPriceFromQuery(norm),
     amenities: inferAmenitiesFromQuery(norm),
+    noBroker,
+    nearSea,
   };
 }
 
@@ -951,7 +968,9 @@ export function shouldReturnFullPiAiPool(query, parsed) {
     constraints.area != null ||
     constraints.floor != null ||
     constraints.price != null ||
-    constraints.amenities != null;
+    constraints.amenities != null ||
+    constraints.noBroker ||
+    constraints.nearSea;
   const asksAll = /(?:^|\s)כל(?:\s|$)/.test(q);
   if (asksAll && !hasRankingHints) return true;
   const hasPlace = Boolean(parsed?.city) || /אזור|שכונ/.test(q);
@@ -984,6 +1003,8 @@ function listingFitsPiAiConstraints(listing, constraints) {
       if (listingHasAmenity(listing, rule.keys) === false) return false;
     }
   }
+  if (constraints.noBroker && subscriptionType(listing) === 'broker') return false;
+  if (constraints.nearSea && !listingIsNearSea(listing)) return false;
   return true;
 }
 
@@ -1049,6 +1070,8 @@ export function buildPiAiFilterEmptyMessage(parsed, totalBefore, query) {
   if (constraints.amenities) {
     for (const rule of constraints.amenities) parts.push(rule.label);
   }
+  if (constraints.noBroker) parts.push('ללא תיווך');
+  if (constraints.nearSea) parts.push('ליד הים');
 
   if (!parts.length) return null;
   return `לא נמצאו מודעות ${parts.join(' · ')} מתוך ${totalBefore} מודעות שפורסמו.`;

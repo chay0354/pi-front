@@ -13,6 +13,7 @@ import {Home, imgMenu} from '../components/figma/topbar.generated';
 import iconUp from '../assets/figma/edit-publish/up.svg';
 import iconClose from '../assets/figma/edit-publish/close.svg';
 import iconEye from '../assets/figma/edit-publish/eye.svg';
+import iconEdit from '../assets/figma/edit-publish/edit.svg';
 import iconMessage from '../assets/figma/edit-publish/message.svg';
 import iconSnow from '../assets/figma/edit-publish/snow.svg';
 import iconGrid from '../assets/figma/edit-publish/grid.svg';
@@ -797,6 +798,19 @@ export default function EditPublishAdScreen({
           }>
           {renderListingMedia(listing, styles.adImage)}
           <span className={styles.adImageShade} />
+          {editable ? (
+            <button
+              type="button"
+              className={styles.editBadge}
+              aria-label={postRecord ? 'עריכת פוסט' : 'עריכת מודעה'}
+              tabIndex={-1}
+              onClick={e => {
+                e.stopPropagation();
+                openEdit(listing, postRecord);
+              }}>
+              <img src={iconEdit} alt="" />
+            </button>
+          ) : null}
           {renderTypeBadge(listing)}
           <div className={styles.advertisementNo}>{postRecord ? `פוסט מס׳ ${ordinal}` : `מודעה מס׳ ${ordinal}`}</div>
         </div>

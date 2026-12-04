@@ -3812,11 +3812,12 @@ const UserProfileScreen = ({
                 nativeID="smartInfoTextEntry"
                 style={styles.smartInfoTextEntry}
                 value={smartInfoText}
-                onChangeText={setSmartInfoText}
                 placeholder=""
                 placeholderTextColor="rgba(255,255,255,0.4)"
                 multiline
-                // editable={false}
+                editable={false}
+                showSoftInputOnFocus={false}
+                caretHidden
               />
             </View>
           </>

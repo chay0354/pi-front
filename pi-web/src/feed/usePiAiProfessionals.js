@@ -58,8 +58,18 @@ const asList = value => {
 const itemTypes = item =>
   String(item?.subscription_type || '').trim().toLowerCase() === 'broker' ? ['תיווך'] : asList(item?.types);
 
+/** "ללא תיווך" is a listing constraint, not a request for brokers. */
+function withoutNegatedProfessions(q) {
+  return q.replace(
+    /(?:ללא|בלי|בלא|לא)\s+(?:תיווך|מתווך|מתווכים|עורך דין|עורכי דין|שמאי|שמאים|אדריכל|אדריכלים|יועץ משכנתאות|יועצי משכנתאות)/g,
+    ' ',
+  );
+}
+
+const PROPERTY_INTENT = /דיר|להשכרה|לשכור|שכירות|השכרה|למכירה|לקנות|קני[הי]|חדרים|משרד|קרקע|מגרש|שותפ|צימר|פנטהאוז|בית/;
+
 export function matchProfessionalType(query) {
-  const q = normalize(query);
+  const q = withoutNegatedProfessions(normalize(query));
   return TYPE_KEYS.find(entry => entry.keys.some(key => q.includes(normalize(key)))) || null;
 }
 
@@ -67,6 +77,8 @@ export function inferPiAiKind(query) {
   const q = normalize(query);
   if (!q) return 'listings';
   if (q.includes('בעל מקצוע') || q.includes('בעלי מקצוע')) return 'professionals';
+  // A home search stays a home search even if it mentions a profession ("דירה ללא תיווך").
+  if (PROPERTY_INTENT.test(q)) return 'listings';
   if (matchProfessionalType(q)) return 'professionals';
   return 'listings';
 }

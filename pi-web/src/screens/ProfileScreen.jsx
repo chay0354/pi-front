@@ -55,6 +55,7 @@ import {
   formatPostViewCount,
   getListingViewCount,
   isVideoLikeMediaUrl,
+  POST_GRID_COLUMNS,
   useUserProfile,
 } from '../profile/useUserProfile';
 import styles from './ProfileScreen.module.css';
@@ -91,10 +92,9 @@ const showAlert = (title, message) => window.alert(title ? `${title}\n\n${messag
 const LOGIN_REQUIRED = 'כדי להמשיך יש לפתוח חשבון או להתחבר באפליקציה.';
 const requireLogin = () => showAlert('נדרשת התחברות', LOGIN_REQUIRED);
 
-const POST_GRID_GAP = 2;
-const POST_GRID_COLS = 9;
+const POST_GRID_GAP = 16;
 const POST_CARD_W = 1315;
-const POST_TILE_W = (POST_CARD_W - POST_GRID_GAP * (POST_GRID_COLS - 1)) / POST_GRID_COLS;
+const POST_TILE_W = (POST_CARD_W - POST_GRID_GAP * (POST_GRID_COLUMNS - 1)) / POST_GRID_COLUMNS;
 const POST_GRID_THUMB_WIDTH = Math.min(480, Math.ceil(POST_TILE_W * 3));
 
 function PostGridTile({tile, onOpen}) {
@@ -400,15 +400,17 @@ function ProjectOffers({cards}) {
       <p className={styles.offersTitle}>הפרויקט מציע</p>
       <div className={styles.offersGrid}>
         {cards.map(card => {
-          const areaStr = card.area != null ? `גודל: ${card.area} מ"ר` : 'גודל: —';
+          const areaStr = card.area != null ? `גודל: ${card.area} מ״ר` : 'גודל: —';
           const priceStr = card.price != null ? `החל מ-₪${Number(card.price).toLocaleString('he-IL')}` : null;
-          const roomsStr = card.rooms != null ? `מס' חדרים: ${card.rooms}` : null;
+          const roomsStr = card.rooms != null ? `מס׳ חדרים: ${card.rooms}` : null;
           const isSimple = card.rooms == null;
-          const detailsLine = isSimple ? `${areaStr} | ${priceStr || 'החל מ-—₪'}` : [areaStr, roomsStr].filter(Boolean).join(' | ');
+          const detailsLine = isSimple
+            ? `${areaStr}  |  ${priceStr || 'החל מ-—₪'}`
+            : [areaStr, roomsStr].filter(Boolean).join('  |  ');
           return (
             <div key={card.key} className={styles.offerCard}>
               <div className={styles.offerHeader}>
-                <img className={styles.statIcon} src={projectOfferIcon(card.iconKey)} alt="" />
+                <img className={styles.offerIcon} src={projectOfferIcon(card.iconKey)} alt="" />
                 <span className={styles.offerTitle}>{card.title}</span>
               </div>
               <span className={styles.offerDetails}>{detailsLine}</span>
@@ -590,6 +592,9 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
   const [selectedRating, setSelectedRating] = useState(0);
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewComment, setReviewComment] = useState('');
+  const [revealedContactPhones, setRevealedContactPhones] = useState([]);
+  const [ctaPhoneRevealed, setCtaPhoneRevealed] = useState(false);
+  const contactPhonesRef = useRef(null);
 
   const screenActive = active && !subview && viewerIndex == null;
 
@@ -597,6 +602,8 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
     asideRef.current?.scrollTo({top: 0});
     mainRef.current?.scrollTo({top: 0});
     setHeroIndex(0);
+    setRevealedContactPhones([]);
+    setCtaPhoneRevealed(false);
   }, [user?.id]);
 
   useEffect(() => {
@@ -684,8 +691,43 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
   };
   const handleCallPress = () => {
     if (isOwn) return;
+    if (!ctaPhoneRevealed) {
+      if (!vm.dialContactPhone) {
+        showAlert('', 'אין מספר טלפון');
+        return;
+      }
+      setCtaPhoneRevealed(true);
+      return;
+    }
     recordInquiry();
-    onCall(vm.primaryContactPhone);
+    onCall(vm.dialContactPhone);
+  };
+  const revealContactPhones = () => {
+    const numbers = (vm.contactDirectPhones || []).map(phone => phone.number).filter(Boolean);
+    if (numbers.length === 0) {
+      showAlert('', 'אין מספר טלפון');
+      return;
+    }
+    setRevealedContactPhones(prev => [...new Set([...prev, ...numbers])]);
+    requestAnimationFrame(() => {
+      const root = contactPhonesRef.current;
+      if (!root) return;
+      root.scrollIntoView({behavior: isReduceMotion() ? 'auto' : 'smooth', block: 'center'});
+      if (isReduceMotion()) return;
+      root.querySelectorAll('button').forEach(button => {
+        button.getAnimations().forEach(animation => animation.cancel());
+        button.animate(
+          [
+            {backgroundColor: 'transparent', boxShadow: 'none'},
+            {backgroundColor: 'rgba(255, 196, 10, 0.28)', boxShadow: '0 0 0 2px rgba(255, 196, 10, 0.85)', offset: 0.18},
+            {backgroundColor: 'transparent', boxShadow: 'none', offset: 0.4},
+            {backgroundColor: 'rgba(255, 196, 10, 0.28)', boxShadow: '0 0 0 2px rgba(255, 196, 10, 0.85)', offset: 0.62},
+            {backgroundColor: 'transparent', boxShadow: 'none'},
+          ],
+          {duration: 1150, easing: 'ease'},
+        );
+      });
+    });
   };
 
   const shareProfile = () => {
@@ -1025,6 +1067,12 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
             </span>
           </div>
       ) : null}
+      {vm.projectOffersCards.length > 0 ? (
+        <>
+          <span className={styles.asideDivider} />
+          <ProjectOffers cards={vm.projectOffersCards} />
+        </>
+      ) : null}
       {(vm.isBroker || vm.isRegularUserAdView) && vm.listingCategoryNum !== 7 ? (
         <FeatureChips features={vm.adFeatures} keyPrefix="feat" />
       ) : null}
@@ -1064,12 +1112,6 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
           ? String(lastAd.description || '').trim() || 'אין תיאור'
           : lastAd.description || DUMMY_AD_DESCRIPTION}
       </p>
-      {vm.isCompany && vm.projectOffersCards.length > 0 ? (
-        <>
-          <span className={styles.adDividerWide} />
-          <ProjectOffers cards={vm.projectOffersCards} />
-        </>
-      ) : null}
       {vm.isCompany ? (
         <>
           <span className={styles.adDividerWide} />
@@ -1274,16 +1316,23 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
                 <span className={styles.contactLink}>{vm.contactAddress}</span>
               </p>
             ) : null}
-            {vm.contactPhones.map((phone, i) => (
-              <a
-                key={i}
-                className={styles.contactRow}
-                href={`tel:${String(phone).replace(/[^\d+]/g, '')}`}
-                onClick={() => recordInquiry()}>
-                <img className={styles.contactIcon} src={asset('callIcon.png')} alt="" />
-                <span className={styles.contactLink}>{String(phone).trim()}</span>
-              </a>
-            ))}
+            <div ref={contactPhonesRef} className={styles.contactPhones}>
+            {vm.contactDirectPhones.map(({kind, number, label}) => {
+              const revealed = revealedContactPhones.includes(number);
+              return (
+                <button
+                  key={kind}
+                  type="button"
+                  className={styles.contactRow}
+                  onClick={() =>
+                    setRevealedContactPhones(prev => (prev.includes(number) ? prev : [...prev, number]))
+                  }>
+                  <img className={styles.contactIcon} src={asset('callIcon.png')} alt="" />
+                  <span className={styles.contactLink}>{revealed ? number : label}</span>
+                </button>
+              );
+            })}
+            </div>
             {vm.showContactEmail ? (
               <a className={styles.contactRow} href={`mailto:${vm.contactEmail}`}>
                 <img className={styles.contactIcon} src={asset('email-icon.png')} alt="" />
@@ -1303,7 +1352,9 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
               <img src={asset('menu/pichat.png')} alt="" />
             </button>
             <button type="button" className={styles.phoneBtn} onClick={handleCallPress}>
-              <span className={styles.phoneText}>פנייה בטלפון {vm.primaryContactPhone}</span>
+              <span className={styles.phoneText} dir={ctaPhoneRevealed ? 'ltr' : undefined}>
+                {ctaPhoneRevealed ? vm.dialContactPhone : 'הצג טלפון'}
+              </span>
               <img className={styles.phoneIcon} src={asset('phone.png')} alt="" />
             </button>
           </div>
@@ -1450,7 +1501,7 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
                   {showFollowPlus ? (
                     <FollowPlusBadge
                       className={styles.avatarBadge}
-                      iconSize={22}
+                      iconSize={14}
                       beforePress={() => {
                         if (!currentUser) {
                           onNeedLogin?.();
@@ -1479,8 +1530,13 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
                     <button type="button" className={styles.actionBtn} onClick={handleChatPress} aria-label="הודעה">
                       <img src={asset('chatWithText.png')} alt="" />
                     </button>
-                    <button type="button" className={styles.actionBtn} onClick={handleCallPress} aria-label="טלפון">
-                      <img src={asset('callWithText.png')} alt="" />
+                    <button type="button" className={styles.actionBtn} onClick={revealContactPhones} aria-label="הצג מספר">
+                      <span className={styles.actionCall}>
+                        <span className={styles.actionCallBubble}>
+                          <img src={asset('callWithText.png')} alt="" />
+                        </span>
+                        <span className={styles.actionCallLabel}>הצג מספר</span>
+                      </span>
                     </button>
                   </div>
                 ) : null}
@@ -1515,15 +1571,17 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
           <main className={styles.main} ref={mainRef}>
             {showLastAdCard ? (
               <section className={styles.lastAdCard}>
-                {vm.showProfilePostGridAtTop ? (
-                  <PostGrid
-                    pages={vm.postGridPages}
-                    onOpen={tile => tile?.listing?.id && setSubview({kind: 'posts', focusId: tile.listing.id})}
-                  />
-                ) : (
-                  renderHero()
-                )}
-                {showAdBody ? renderAdBody() : null}
+                <div className={styles.lastAdMain}>
+                  {vm.showProfilePostGridAtTop ? (
+                    <PostGrid
+                      pages={vm.postGridPages}
+                      onOpen={tile => tile?.listing?.id && setSubview({kind: 'posts', focusId: tile.listing.id})}
+                    />
+                  ) : (
+                    renderHero()
+                  )}
+                  {showAdBody ? renderAdBody() : null}
+                </div>
               </section>
             ) : null}
 

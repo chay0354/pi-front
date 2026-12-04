@@ -53,8 +53,9 @@
 
 .list {
   flex: 1;
+  min-height: 0;
   overflow: auto;
-  padding: 0 22px 12px;
+  padding: 0 0 12px;
 }
 
 .empty {
@@ -297,16 +298,123 @@
   width: 100%;
 }
 
-.search {
-  width: calc(100% - 44px);
-  margin: 0 22px 12px;
-  height: 44px;
-  padding: 0 14px;
+.shareBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 4px 22px 18px;
+}
+
+.platformRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.platformBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 58px;
+  padding: 0;
   border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.platformBtn img,
+.copyTile {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+
+.copyTile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fee787;
+}
+
+.previewCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px;
   border-radius: 12px;
   background: #2b2a39;
+}
+
+.previewImage {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #373548;
+}
+
+.previewText {
+  min-width: 0;
+}
+
+.previewLabel {
+  margin: 0 0 2px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 12px;
+}
+
+.previewCaption {
+  margin: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 14px;
+}
+
+.chatSectionTitle {
+  margin: 0 0 8px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.searchRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: #2b2a39;
+}
+
+.searchRow svg {
+  flex-shrink: 0;
+}
+
+.search {
+  flex: 1;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: #fff;
   font: inherit;
+  font-size: 14px;
+}
+
+.search::placeholder {
+  color: rgba(255, 255, 255, 0.45);
 }
 
 .conv {
@@ -333,13 +441,47 @@
 .conv img {
   width: 44px;
   height: 44px;
+  flex-shrink: 0;
   border-radius: 50%;
   object-fit: cover;
   background: #2b2a39;
 }
 
-.shareRow {
+.convText {
   display: flex;
-  gap: 8px;
-  padding: 0 22px 18px;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 2px;
+}
+
+.convName {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.convPreview {
+  max-width: 100%;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sendBadge {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 17px;
+  background: linear-gradient(135deg, #ffe56a, #e5a80f);
+  color: #1e1d27;
+  font-weight: 700;
 }

@@ -12,7 +12,7 @@ import {usePiAiSearch} from '../feed/usePiAiSearch';
 import {inferPiAiKind, usePiAiProfessionals} from '../feed/usePiAiProfessionals';
 import AiProfessionalCard from '../home/AiProfessionalCard';
 import ProPromo from '../home/ProPromo';
-import {ringsWithLiveStories, useFeaturedProjects, useHomeProfessionals, useHomeStories} from '../feed/useHome';
+import {useFeaturedProjects, useHomeProfessionals, useHomeStories} from '../feed/useHome';
 import {useSession} from '../auth/session';
 import ProfessionalsDirectoryScreen from '../home/ProfessionalsDirectoryScreen';
 import SelectedProjectsScreen from '../home/SelectedProjectsScreen';
@@ -59,9 +59,11 @@ function SectionHeader({title, action, onAction, className = ''}) {
       <p className={styles.sectionTitle} dir="rtl">
         {title}
       </p>
-      <button type="button" className={styles.sectionAction} onClick={onAction} dir="auto">
-        {action}
-      </button>
+      {action ? (
+        <button type="button" className={styles.sectionAction} onClick={onAction} dir="auto">
+          {action}
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -254,8 +256,14 @@ function FeaturedProject({projects, onOpen, onOpenProject, active, qrOpen, onQrO
 
   return (
     <div className={styles.featured}>
-      <SectionHeader title="פרויקטים נבחרים" action="לכל הפרויקטים" onAction={onOpen} />
+      <SectionHeader title="פרויקטים נבחרים" />
       <div className={styles.projectFrame}>
+        <button type="button" className={styles.projectTag} onClick={onOpen} dir="rtl">
+          לכל הפרויקטים
+          <svg className={styles.projectTagArrow} width="14" height="14" viewBox="0 0 24 24" aria-hidden>
+            <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
         <div className={styles.projectCard} ref={cardRef}>
           {project && (
             <video
@@ -493,8 +501,6 @@ export default function HomeScreen({onOpenCategory, onMenu, onOpenChat, unreadCh
   const projects = useFeaturedProjects();
   const {topBroker, topProfessional} = useHomeProfessionals();
   const storyRings = useHomeStories();
-  /** Viewer only: rings that still have slides from the last 24h (strip still shows everyone). */
-  const liveStoryRings = useMemo(() => ringsWithLiveStories(storyRings), [storyRings]);
   const {currentUser} = useSession();
   const [piAiOpen, setPiAiOpen] = useState(false);
   const aiSlide = useSlidePresence(piAiOpen);
@@ -697,10 +703,8 @@ export default function HomeScreen({onOpenCategory, onMenu, onOpenChat, unreadCh
           }))}
           onOpenPro={pro => {
             const id = String(pro?.id || '');
-            if (!id || liveStoryRings.length === 0) return;
-            const own = liveStoryRings.find(ring => String(ring.subscription_id) === id);
-            // No live story: always the first story in the viewer, not the next circle along the strip.
-            setStoryId(String((own || liveStoryRings[0]).subscription_id));
+            if (!id) return;
+            setStoryId(id);
           }}
           onOpenDirectory={() => openDirectory()}
         />
@@ -746,9 +750,9 @@ export default function HomeScreen({onOpenCategory, onMenu, onOpenChat, unreadCh
         />
       ) : null}
       {projectsOpen ? <SelectedProjectsScreen onClose={() => setProjectsOpen(false)} /> : null}
-      {storyId && liveStoryRings.length > 0 ? (
+      {storyId && storyRings.length > 0 ? (
         <StoryScreen
-          rings={liveStoryRings}
+          rings={storyRings}
           subscriptionId={storyId}
           onClose={() => setStoryId(null)}
           onOpenProfile={ring => {

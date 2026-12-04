@@ -25,7 +25,10 @@ const MARKETER_PLAN_PROJECT_LIMIT = {single: 5, team5: 10, team10: null};
 
 /** Plan cap known locally; `undefined` when the account has no plan cap. */
 function localPlanLimit(subscription, type) {
-  if (type === subscriptionTypes.company) {
+  if (
+    type === subscriptionTypes.company ||
+    type === subscriptionTypes.business
+  ) {
     const plan = String(subscription?.company_plan ?? subscription?.companyPlan ?? '').trim();
     return Object.prototype.hasOwnProperty.call(COMPANY_PLAN_LISTING_LIMIT, plan)
       ? COMPANY_PLAN_LISTING_LIMIT[plan]
@@ -60,8 +63,10 @@ const SuccessScreen = ({
   ).toLowerCase();
   const isCompany =
     subscriptionType === subscriptionTypes.company ||
+    subscriptionType === subscriptionTypes.business ||
     subscriptionType === subscriptionTypes.projectMarketer ||
     resolvedType === 'company' ||
+    resolvedType === 'business' ||
     resolvedType === subscriptionTypes.projectMarketer;
   // Only brokers have the 65-ad publish quota, so the quota line is broker-only.
   const isBroker =
@@ -89,6 +94,7 @@ const SuccessScreen = ({
 
   const hasProjectPlan =
     resolvedType === subscriptionTypes.company ||
+    resolvedType === subscriptionTypes.business ||
     resolvedType === subscriptionTypes.projectMarketer;
   const [planLimit, setPlanLimit] = useState(() =>
     localPlanLimit(subscription, resolvedType),

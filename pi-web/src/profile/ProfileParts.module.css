@@ -257,25 +257,25 @@
   text-align: center;
 }
 
-/* One row of content-sized chips, packed from the right. */
+/* One row across the full block width. Figma 780:372813. */
 .smartGrid {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: 6px;
+  flex-wrap: nowrap;
   width: 100%;
+  gap: 10px;
   margin-bottom: 15px;
 }
 
 .smartBtn {
   display: flex;
-  flex: 0 0 auto;
+  flex: 1 1 0;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: 53px;
-  padding: 0 11px;
-  border-radius: 8px;
+  gap: 10px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 14px 10px;
+  border-radius: 12px;
   background: #2b2a39;
   transition: background 0.15s;
 }
@@ -290,15 +290,18 @@
 }
 
 .smartBtnIcon {
-  width: 25px;
-  height: 25px;
+  width: 28px;
+  height: 28px;
   object-fit: contain;
   flex-shrink: 0;
 }
 
 .smartBtnLabel {
   font-size: 16px;
-  color: var(--white-100);
+  font-weight: 400;
+  line-height: 22px;
+  color: #fff;
+  text-align: center;
   white-space: nowrap;
 }
 
@@ -314,7 +317,9 @@
   line-height: 28px;
   color: var(--white-100);
   text-align: right;
-  resize: none;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .smartPartners {

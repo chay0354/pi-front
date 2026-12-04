@@ -3,6 +3,7 @@ import VolumeIcon from '../components/VolumeIcon';
 import PostTextOverlays from '../publish/components/PostTextOverlays';
 import {parsePostTextOverlayPayload} from '../publish/lib/postTextOverlay';
 import {attachPlayback} from '../profile/lib/attachPlayback';
+import {filterSlidesLast24h} from '../feed/useHome';
 import {isHlsUri, muxThumbnailUri, resolveStorySlideUri} from '../profile/lib/videoPlayback';
 import noProfileImage from '../assets/noprofileimage.png';
 import imgClose from '../assets/figma/story/close.svg';
@@ -16,6 +17,29 @@ import imgRingSm from '../assets/figma/story/ring-sm.svg';
 import styles from './StoryScreen.module.css';
 
 const IMAGE_MS = 12000;
+
+const TYPE_LABEL = {
+  broker: 'תיווך',
+  professional: 'בעל מקצוע',
+  company: 'חברה',
+  business: 'עסק',
+  project_marketer: 'שיווק',
+};
+
+function liveSlides(ring) {
+  return filterSlidesLast24h(ring?.slides);
+}
+
+/** Stories stay at the top, in the current row. Everyone else follows, in the same list. */
+function orderRings(rings) {
+  const withStory = [];
+  const without = [];
+  for (const ring of Array.isArray(rings) ? rings : []) {
+    if (liveSlides(ring).length > 0) withStory.push(ring);
+    else without.push(ring);
+  }
+  return [...withStory, ...without];
+}
 
 /** The frame the text was placed on: 16:9 from the computer, 9:16 from the phone. */
 function authoredFrame(cardWidth, cardHeight, payload) {
@@ -53,11 +77,11 @@ function storyClock(ring) {
   });
 }
 
-function Avatar({src, size, ring, ringSize}) {
+function Avatar({src, size, ring, ringSize, plain = false}) {
   const [failed, setFailed] = useState(false);
   return (
-    <span className={styles.avatar} style={{width: size, height: size}}>
-      <img className={styles.avatarRing} src={ring} alt="" width={ringSize} height={ringSize} />
+    <span className={`${styles.avatar} ${plain ? styles.avatarPlain : ''}`} style={{width: size, height: size}}>
+      {plain ? null : <img className={styles.avatarRing} src={ring} alt="" width={ringSize} height={ringSize} />}
       <img
         className={styles.avatarPhoto}
         src={src && !failed ? src : noProfileImage}
@@ -73,9 +97,10 @@ function Avatar({src, size, ring, ringSize}) {
  * then the next user. Images advance after 12s; videos advance when they finish.
  */
 export default function StoryScreen({rings, subscriptionId, onClose, onOpenProfile}) {
+  const ordered = useMemo(() => orderRings(rings), [rings]);
   const initialIndex = Math.max(
     0,
-    rings.findIndex(ring => String(ring.subscription_id) === String(subscriptionId)),
+    ordered.findIndex(ring => String(ring.subscription_id) === String(subscriptionId)),
   );
   const [userIndex, setUserIndex] = useState(initialIndex);
   const [slideIndex, setSlideIndex] = useState(0);
@@ -89,15 +114,8 @@ export default function StoryScreen({rings, subscriptionId, onClose, onOpenProfi
   const goNextRef = useRef(() => {});
   const railRef = useRef(null);
 
-  const ring = rings[userIndex] || null;
-  const slides = useMemo(() => {
-    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
-    return (Array.isArray(ring?.slides) ? ring.slides : []).filter(slide => {
-      if (!slide || slide.kind === 'portrait') return false;
-      const t = new Date(slide.created_at || 0).getTime();
-      return !Number.isFinite(t) || t <= 0 || t >= cutoff;
-    });
-  }, [ring]);
+  const ring = ordered[userIndex] || null;
+  const slides = useMemo(() => liveSlides(ring), [ring]);
   const slide = slides[slideIndex] || null;
   const video = isVideoSlide(slide);
   const uri = slide ? resolveStorySlideUri(slide) : '';
@@ -113,13 +131,13 @@ export default function StoryScreen({rings, subscriptionId, onClose, onOpenProfi
       setSlideIndex(slideIndex + 1);
       return;
     }
-    if (userIndex < rings.length - 1) {
+    if (userIndex < ordered.length - 1) {
       setUserIndex(userIndex + 1);
       setSlideIndex(0);
       return;
     }
     onClose?.();
-  }, [onClose, rings.length, slideIndex, slides.length, userIndex]);
+  }, [onClose, ordered.length, slideIndex, slides.length, userIndex]);
 
   const goPrev = useCallback(() => {
     setProgress(0);
@@ -141,22 +159,6 @@ export default function StoryScreen({rings, subscriptionId, onClose, onOpenProfi
   useEffect(() => {
     elapsedRef.current = 0;
   }, [userIndex, slideIndex]);
-
-  // No live (≤24h) slides for this ring — skip ahead or close (never show a portrait filler).
-  useEffect(() => {
-    if (!ring) {
-      onClose?.();
-      return;
-    }
-    if (slides.length > 0) return;
-    if (userIndex < rings.length - 1) {
-      setUserIndex(userIndex + 1);
-      setSlideIndex(0);
-      setProgress(0);
-      return;
-    }
-    onClose?.();
-  }, [ring, slides.length, userIndex, rings.length, onClose]);
 
   useLayoutEffect(() => {
     const card = cardRef.current;
@@ -255,6 +257,10 @@ export default function StoryScreen({rings, subscriptionId, onClose, onOpenProfi
   };
 
   const poster = video ? muxThumbnailUri(uri, {time: 0, width: 720}) : '';
+  const hasStory = slides.length > 0;
+  const portraitSrc = ring.profile_image_url || noProfileImage;
+  const atStart = userIndex === 0 && slideIndex === 0;
+  const atEnd = userIndex === ordered.length - 1 && (!hasStory || slideIndex >= slides.length - 1);
 
   return (
     <div className={styles.screen} dir="rtl" role="dialog" aria-modal="true" aria-label="סטורי" data-account-modal="">
@@ -265,8 +271,10 @@ export default function StoryScreen({rings, subscriptionId, onClose, onOpenProfi
       </header>
       <div className={styles.body}>
         <aside className={styles.rail} ref={railRef} aria-label="סטוריז">
-          {rings.map((item, index) => {
-            const time = storyClock(item);
+          {ordered.map((item, index) => {
+            const story = liveSlides(item).length > 0;
+            const time = story ? storyClock(item) : '';
+            const role = TYPE_LABEL[String(item.subscription_type || '').toLowerCase()] || '';
             const active = index === userIndex;
             return (
               <button
@@ -275,9 +283,10 @@ export default function StoryScreen({rings, subscriptionId, onClose, onOpenProfi
                 className={`${styles.railRow} ${active ? styles.railRowActive : ''}`}
                 data-active={active || undefined}
                 onClick={() => openUser(index)}>
-                <Avatar src={item.profile_image_url} size={78} ring={imgRing} ringSize={77} />
+                <Avatar src={item.profile_image_url} size={78} ring={imgRing} ringSize={77} plain={!story} />
                 <span className={styles.railText}>
-                  {time ? <span className={styles.railTime}>{time}</span> : null}
+                  {story && time ? <span className={styles.railTime}>{time}</span> : null}
+                  {!story && role ? <span className={styles.railTime}>{role}</span> : null}
                   <span className={styles.railName}>{item.display_name}</span>
                 </span>
               </button>
@@ -290,12 +299,13 @@ export default function StoryScreen({rings, subscriptionId, onClose, onOpenProfi
             type="button"
             className={styles.navBtn}
             aria-label="הקודם"
-            disabled={userIndex === 0 && slideIndex === 0}
+            disabled={atStart}
             onClick={goPrev}>
             <img src={imgPrev} alt="" width={16.5} height={24} />
           </button>
 
           <div className={styles.card} ref={cardRef} dir="rtl" onClick={onCardClick}>
+            {hasStory ? (
             <div
               className={frame ? styles.storyCanvas : styles.storyFill}
               style={
@@ -330,8 +340,17 @@ export default function StoryScreen({rings, subscriptionId, onClose, onOpenProfi
                 />
               ) : null}
             </div>
+            ) : (
+              <div className={styles.portrait}>
+                <img className={styles.portraitBlur} src={portraitSrc} alt="" />
+                <span className={styles.portraitCircle}>
+                  <img src={portraitSrc} alt="" />
+                </span>
+              </div>
+            )}
 
             <div className={styles.cardChrome}>
+              {hasStory ? (
               <div className={styles.progressRow}>
                 {slides.map((item, index) => {
                   const fill = index < slideIndex ? 1 : index === slideIndex ? progress : 0;
@@ -342,14 +361,16 @@ export default function StoryScreen({rings, subscriptionId, onClose, onOpenProfi
                   );
                 })}
               </div>
+              ) : null}
               <div className={styles.cardHead}>
                 <button
                   type="button"
                   className={styles.identity}
                   onClick={() => onOpenProfile?.(ring)}>
-                  <Avatar src={ring.profile_image_url} size={52} ring={imgRingSm} ringSize={52} />
+                  <Avatar src={ring.profile_image_url} size={52} ring={imgRingSm} ringSize={52} plain={!hasStory} />
                   <span className={styles.identityName}>{ring.display_name}</span>
                 </button>
+                {hasStory ? (
                 <span className={styles.controls}>
                   <button type="button" className={styles.iconBtn} aria-label={muted ? 'הפעל קול' : 'השתק'} aria-pressed={!muted} onClick={() => setMuted(value => !value)}>
                     {muted ? <img src={imgMuted} alt="" width={24} height={24} /> : <VolumeIcon muted={false} />}
@@ -364,9 +385,11 @@ export default function StoryScreen({rings, subscriptionId, onClose, onOpenProfi
                     )}
                   </button>
                 </span>
+                ) : null}
               </div>
             </div>
 
+            {hasStory ? (
             <div className={styles.cardBottom}>
               <button type="button" className={styles.iconBtn} aria-label={paused ? 'הפעל' : 'השהה'} aria-pressed={paused} onClick={() => setPaused(value => !value)}>
                 {paused ? (
@@ -381,13 +404,14 @@ export default function StoryScreen({rings, subscriptionId, onClose, onOpenProfi
                 {muted ? <img src={imgMuted} alt="" width={24} height={24} /> : <VolumeIcon muted={false} />}
               </button>
             </div>
+            ) : null}
           </div>
 
           <button
             type="button"
             className={styles.navBtn}
             aria-label="הבא"
-            disabled={userIndex === rings.length - 1 && slideIndex === slides.length - 1}
+            disabled={atEnd}
             onClick={goNext}>
             <img src={imgNext} alt="" width={36} height={36} />
           </button>

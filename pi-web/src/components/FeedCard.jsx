@@ -4,6 +4,7 @@ import profileRing from '../assets/figma/feed/profile-ring.svg';
 import profileRingUser from '../assets/figma/feed/profile-ring-user.svg';
 import iconFavorite from '../assets/figma/feed/icon-favorite.svg';
 import iconRooms from '../assets/figma/feed/icon-rooms.svg';
+import iconBuilding from '../assets/figma/feed/icon-building.svg';
 import iconStairs from '../assets/figma/feed/icon-stairs.svg';
 import iconLocation from '../assets/figma/feed/icon-location.svg';
 import pichatBubble from '../assets/figma/feed/pichat-bubble.svg';
@@ -25,7 +26,7 @@ import companyChatPlane from '../assets/figma/company/chat-plane.svg';
 import companyChatPi from '../assets/figma/company/chat-pi.svg';
 import preSaleTag from '../assets/figma/company/presale-tag.svg';
 import preSaleHouse from '../assets/figma/company/presale-house.svg';
-import {formatCompanyApartments, formatCompanyFloors, formatCount} from '../feed/listingRules';
+import {formatCompanyApartments, formatCompanyBuildings, formatCompanyFloors, formatCount} from '../feed/listingRules';
 import {persistAdLike, useIsLiked} from '../feed/likedListings';
 import {isPostLiked, togglePostLiked, useIsPostLiked} from '../feed/postLikes';
 import {useFeedActions} from '../feed/feedActions';
@@ -44,6 +45,23 @@ import styles from './FeedCard.module.css';
 const PURPOSE_LABEL = {rent: 'להשכרה', sale: 'למכירה'};
 
 const formatPrice = n => `₪${Math.round(n).toLocaleString('en-US')}`;
+
+const CARD_CONTROLS = 'button, a, input, textarea, select, label, [role="button"]';
+
+/** Opens the ad/post from any non-control part of the card. Portaled sheets bubble through React, so require DOM containment. */
+function cardOpenHandlers(open) {
+  return {
+    onClick: event => {
+      const card = event.currentTarget;
+      const target = event.target;
+      if (!(target instanceof Element) || !card.contains(target)) return;
+      const control = target.closest(CARD_CONTROLS);
+      if (control && control !== card && card.contains(control)) return;
+      if (window.getSelection?.()?.toString()) return;
+      open();
+    },
+  };
+}
 
 function Avatar({src, ring = 'user', onClick}) {
   const [failedSrc, setFailedSrc] = useState('');
@@ -326,13 +344,26 @@ function MuteButton({muted, onToggle}) {
 function useVideoPlayback(active, soundOn = true) {
   const nodes = useRef(new Map());
   const [paused, setPaused] = useState(false);
+  const [soundNode, setSoundNode] = useState(null);
   const bind = useCallback(node => {
     if (node) nodes.current.set(node, false);
   }, []);
   const bindSound = useCallback(node => {
     if (node) nodes.current.set(node, true);
+    setSoundNode(node);
   }, []);
   const togglePaused = useCallback(() => setPaused(value => !value), []);
+  const seek = useCallback(seconds => {
+    if (!Number.isFinite(seconds)) return;
+    nodes.current.forEach((_, video) => {
+      if (!video.isConnected) return;
+      try {
+        video.currentTime = seconds;
+      } catch {
+        /* the element can reject a seek before metadata is ready */
+      }
+    });
+  }, []);
   useEffect(() => {
     if (!active) setPaused(false);
   }, [active]);
@@ -359,7 +390,112 @@ function useVideoPlayback(active, soundOn = true) {
       }
     });
   }, [active, soundOn, paused]);
-  return {bind, bindSound, paused, togglePaused};
+  return {bind, bindSound, soundNode, paused, togglePaused, seek};
+}
+
+function formatVideoTime(ms) {
+  const total = Math.max(0, Math.round((Number(ms) || 0) / 1000));
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+}
+
+/** Gold playback line, same as the app: fills from the left, drag to scrub. */
+function VideoProgress({video, active, onSeek}) {
+  const trackRef = useRef(null);
+  const scrubbingRef = useRef(false);
+  const holdUntilRef = useRef(0);
+  const lastRef = useRef(0);
+  const [progress, setProgress] = useState(0);
+  const [scrubbing, setScrubbing] = useState(false);
+  const [label, setLabel] = useState('');
+  const [jump, setJump] = useState(false);
+
+  useEffect(() => {
+    if (!video || !active) return undefined;
+    const onTime = () => {
+      if (scrubbingRef.current || Date.now() < holdUntilRef.current) return;
+      const dur = video.duration;
+      if (!Number.isFinite(dur) || dur <= 0) return;
+      const next = Math.max(0, Math.min(1, video.currentTime / dur));
+      const prev = lastRef.current;
+      lastRef.current = next;
+      setJump(next < prev || next - prev > 0.5);
+      setLabel(`${formatVideoTime(video.currentTime * 1000)} / ${formatVideoTime(dur * 1000)}`);
+      setProgress(next);
+    };
+    video.addEventListener('timeupdate', onTime);
+    video.addEventListener('loadedmetadata', onTime);
+    return () => {
+      video.removeEventListener('timeupdate', onTime);
+      video.removeEventListener('loadedmetadata', onTime);
+    };
+  }, [video, active]);
+
+  if (!active || !video) return null;
+
+  const fractionAt = clientX => {
+    const box = trackRef.current?.getBoundingClientRect();
+    if (!box || box.width <= 0) return lastRef.current;
+    return Math.max(0, Math.min(1, (clientX - box.left) / box.width));
+  };
+  const showAt = (clientX, commit) => {
+    const fraction = fractionAt(clientX);
+    lastRef.current = fraction;
+    setJump(true);
+    setProgress(fraction);
+    const dur = video.duration;
+    if (!Number.isFinite(dur) || dur <= 0) return;
+    setLabel(`${formatVideoTime(fraction * dur * 1000)} / ${formatVideoTime(dur * 1000)}`);
+    const seconds = fraction * dur;
+    if (onSeek) onSeek(seconds);
+    else video.currentTime = seconds;
+    if (commit) holdUntilRef.current = Date.now() + 700;
+  };
+
+  return (
+    <div
+      className={styles.progressZone}
+      onPointerDown={event => {
+        event.stopPropagation();
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        scrubbingRef.current = true;
+        setScrubbing(true);
+        showAt(event.clientX, false);
+      }}
+      onPointerMove={event => {
+        if (!scrubbingRef.current) return;
+        showAt(event.clientX, false);
+      }}
+      onPointerUp={event => {
+        if (!scrubbingRef.current) return;
+        event.stopPropagation();
+        showAt(event.clientX, true);
+        scrubbingRef.current = false;
+        setScrubbing(false);
+      }}
+      onPointerCancel={() => {
+        scrubbingRef.current = false;
+        setScrubbing(false);
+      }}
+      onClick={event => event.stopPropagation()}>
+      {scrubbing && label ? (
+        <span className={styles.progressTime} dir="ltr">
+          {label}
+        </span>
+      ) : null}
+      <div
+        ref={trackRef}
+        className={`${styles.progressTrack} ${scrubbing ? styles.progressTrackScrub : ''}`}>
+        <span
+          className={styles.progressFill}
+          style={{width: `${progress * 100}%`, transition: scrubbing || jump ? 'none' : undefined}}>
+          <span className={`${styles.progressDot} ${scrubbing ? styles.progressDotScrub : ''}`} />
+        </span>
+      </div>
+    </div>
+  );
 }
 
 function PauseLayer({paused, onToggle}) {
@@ -439,7 +575,7 @@ export function PostMedia({item, active}) {
   const still = item.images[index] || item.images[0] || '';
   const count = item.images.length;
   const colorFill = useColorEdgeFill(!showVideo ? still : '');
-  const {bind: bindVideo, bindSound, paused, togglePaused} = useVideoPlayback(active && showVideo, !muted);
+  const {bind: bindVideo, bindSound, soundNode, paused, togglePaused, seek} = useVideoPlayback(active && showVideo, !muted);
   const canvas = editorCanvasFrame(AD_FRAME.width, AD_FRAME.height, item.postText);
 
   return (
@@ -497,6 +633,7 @@ export function PostMedia({item, active}) {
       {showVideo ? (
         <>
           <PauseLayer paused={paused} onToggle={togglePaused} />
+          <VideoProgress video={soundNode} active={active} onSeek={seek} />
           <MuteButton muted={muted} onToggle={toggleMuted} />
         </>
       ) : null}
@@ -908,7 +1045,7 @@ function Media({item, active}) {
   );
   const fitted = layout.fit;
   const [muted, toggleMuted] = useFeedMuted();
-  const {bind: bindVideo, bindSound, paused, togglePaused} = useVideoPlayback(active && showVideo, !muted);
+  const {bind: bindVideo, bindSound, soundNode, paused, togglePaused, seek} = useVideoPlayback(active && showVideo, !muted);
 
   if (showVideo) {
     return (
@@ -927,6 +1064,7 @@ function Media({item, active}) {
           playsInline
         />
         <PauseLayer paused={paused} onToggle={togglePaused} />
+        <VideoProgress video={soundNode} active={active} onSeek={seek} />
         <MuteButton muted={muted} onToggle={toggleMuted} />
       </>
     );
@@ -1083,7 +1221,10 @@ export default function FeedCard({item, active}) {
   if (item.isPost) {
     return (
       <>
-      <article className={`${styles.card} ${styles.cardPost}`} aria-label={item.creatorName || 'פוסט'}>
+      <article
+        className={`${styles.card} ${styles.cardPost} ${styles.cardOpenable}`}
+        aria-label={item.creatorName || 'פוסט'}
+        {...cardOpenHandlers(openProfile)}>
         <header className={styles.topInfo}>
           <div className={`${styles.topRow} ${styles.topRowPost}`}>
             <button type="button" className={styles.more} aria-label="אפשרויות" onClick={openOptions}>
@@ -1166,7 +1307,10 @@ export default function FeedCard({item, active}) {
 
   return (
     <>
-    <article className={styles.card} aria-label={item.creatorName || 'מודעה'}>
+    <article
+      className={`${styles.card} ${styles.cardOpenable}`}
+      aria-label={item.creatorName || 'מודעה'}
+      {...cardOpenHandlers(openProfile)}>
       <header className={`${styles.topInfo} ${descriptionOpen ? styles.topInfoOpen : ''}`}>
         <div className={styles.topRow}>
           <button type="button" className={styles.more} aria-label="אפשרויות" onClick={openOptions}>
@@ -1185,7 +1329,7 @@ export default function FeedCard({item, active}) {
               </div>
               <Avatar src={item.creatorAvatar} ring={item.avatarRing} onClick={openProfile} />
             </div>
-            <AdDescription text={item.description} onExpanded={setDescriptionOpen} />
+            {item.bnb ? null : <AdDescription text={item.description} onExpanded={setDescriptionOpen} />}
           </div>
         </div>
       </header>
@@ -1196,8 +1340,10 @@ export default function FeedCard({item, active}) {
 
       {item.company ? (
         <CompanyFooter item={item} onChat={openMessage} />
+      ) : item.bnb ? (
+        <BnbFooter item={item} onChat={openMessage} />
       ) : (
-      <footer className={styles.bottomInfo}>
+      <footer className={item.land ? `${styles.bottomInfo} ${styles.bottomInfoLand}` : styles.bottomInfo}>
         <PiChat onClick={openMessage} />
         <div className={styles.details}>
           <div className={styles.priceRow}>
@@ -1213,6 +1359,14 @@ export default function FeedCard({item, active}) {
               </span>
             </div>
           </div>
+          {item.land ? (
+            item.land.location ? (
+              <div className={styles.landLocation}>
+                <p dir="auto">{item.land.location}</p>
+                <img className={styles.specIcon} src={iconLocation} alt="" />
+              </div>
+            ) : null
+          ) : (
           <div className={styles.specs}>
             {item.area != null && (
               <Spec icon={<span className={styles.sqmIcon} aria-hidden />}>{`${item.area} מ״ר`}</Spec>
@@ -1227,6 +1381,7 @@ export default function FeedCard({item, active}) {
               <Spec icon={<img className={styles.specIcon} src={iconLocation} alt="" />}>{item.address}</Spec>
             )}
           </div>
+          )}
         </div>
       </footer>
       )}
@@ -1263,8 +1418,49 @@ function FavoriteButton({id}) {
   );
 }
 
+function BnbFooter({item, onChat}) {
+  const {hotDeal, typeLabel, title} = item.bnb;
+  return (
+    <footer className={`${styles.bottomInfo} ${styles.bottomInfoBnb}`}>
+      <PiChat onClick={onChat} />
+      <div className={styles.bnbDetails}>
+        <div className={styles.bnbTop}>
+          <FavoriteButton id={item.id} />
+          <span className={hotDeal ? styles.bnbHot : styles.bnbStay}>{hotDeal ? 'Hot deal' : 'לינה'}</span>
+          <span className={styles.bnbType} dir="auto">
+            {typeLabel}
+          </span>
+        </div>
+        {item.price != null && (
+          <div className={styles.bnbPrice}>
+            <p className={styles.bnbPriceValue} dir="auto">
+              {formatPrice(item.price)}
+            </p>
+            <span className={styles.bnbPriceRule} aria-hidden />
+            <span className={styles.bnbPriceLabels}>
+              <span>מחיר</span>
+              <span>ללילה</span>
+            </span>
+          </div>
+        )}
+        {title ? (
+          <p className={styles.bnbTitle} dir="auto">
+            {title}
+          </p>
+        ) : null}
+        {item.address ? (
+          <div className={styles.bnbLocation}>
+            <img src={iconLocation} alt="" width={22} height={22} />
+            <p dir="auto">{item.address}</p>
+          </div>
+        ) : null}
+      </div>
+    </footer>
+  );
+}
+
 function CompanyFooter({item, onChat}) {
-  const {preSale, floors, apartments} = item.company;
+  const {preSale, buildings, floors, apartments} = item.company;
   return (
     <footer className={`${styles.bottomInfo} ${styles.companyBottomInfo}`}>
       <CompanyChat onClick={onChat} />
@@ -1276,8 +1472,10 @@ function CompanyFooter({item, onChat}) {
           </div>
         </div>
         <div className={`${styles.specs} ${styles.companySpecs}`}>
-          {item.area != null && (
-            <Spec icon={<span className={styles.sqmIcon} aria-hidden />}>{`${item.area} מ״ר`}</Spec>
+          {buildings != null && (
+            <Spec icon={<img className={styles.specIcon} src={iconBuilding} alt="" />}>
+              {formatCompanyBuildings(buildings)}
+            </Spec>
           )}
           {floors != null && (
             <Spec icon={<img className={styles.specIcon} src={iconStairs} alt="" />}>{formatCompanyFloors(floors)}</Spec>

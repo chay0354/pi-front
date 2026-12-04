@@ -15,7 +15,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  width: 1840px;
+  width: 100%;
 }
 
 .iconButton {
@@ -25,7 +25,7 @@
 }
 
 .line {
-  width: 1920px;
+  width: calc(100% + 80px);
   max-width: none;
   height: 1px;
   margin-top: 8px;
@@ -53,8 +53,9 @@
   border-radius: 24px;
 }
 
-/* Colored under-glow only while hovering — not while the category is selected. */
-.tile:hover [data-tile-glow] {
+/* Colored under-glow while hovering. Apartments keeps it after the tile is selected. */
+.tile:hover [data-tile-glow],
+.apartmentsTile[aria-pressed='true'] [data-tile-glow] {
   opacity: 1 !important;
 }
 

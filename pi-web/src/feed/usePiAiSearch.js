@@ -70,7 +70,13 @@ async function runPiAiSearch(q, signal) {
     const c = inferPiAiQueryConstraints(q);
     // The pool already satisfies every hard constraint, so it is a valid answer.
     const hasHardNumbers =
-      c.rooms != null || c.area != null || c.floor != null || c.price != null || c.amenities != null;
+      c.rooms != null ||
+      c.area != null ||
+      c.floor != null ||
+      c.price != null ||
+      c.amenities != null ||
+      c.noBroker ||
+      c.nearSea;
     if (hasHardNumbers) {
       const ranked = rankListingsByQuery(q, searchPool, {topN: 20}).ranked;
       rows = ranked.length ? ranked.map(r => r.listing) : searchPool.slice(0, 20);

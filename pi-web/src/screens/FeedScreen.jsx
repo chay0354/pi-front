@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import TopBar from '../components/TopBar';
-import LeftRail, {FILTER_PANELS} from '../components/LeftRail';
+import LeftRail, {FILTER_PANELS, slotKindIcon} from '../components/LeftRail';
 import FilterPopup from '../components/FilterPopup';
 import panelHomeIcon from '../assets/figma/filter-panel/home.svg';
 import RightPanel from '../components/RightPanel';
@@ -61,7 +61,6 @@ export default function FeedScreen({
   const [feedFilters, setFeedFilters] = useState(EMPTY_FEED_FILTERS);
   const [searchQuery, setSearchQuery] = useState(null);
   const [openPanel, setOpenPanel] = useState(initialPanel);
-  const [userSearchOpen, setUserSearchOpen] = useState(false);
   const [viewMode, setViewMode] = useState('feed');
   const likedView = viewMode === 'liked';
   const gridView = viewMode === 'grid' || likedView;
@@ -107,7 +106,6 @@ export default function FeedScreen({
   }, [awaitingSearch, search.query, search.status, closePanel]);
   const togglePanel = id => {
     setAwaitingSearch(null);
-    setUserSearchOpen(false);
     setOpenPanel(prev => (prev === id ? null : id));
   };
   const filters = sidebarFiltersForCategory(category);
@@ -138,7 +136,6 @@ export default function FeedScreen({
     setFeedFilters(EMPTY_FEED_FILTERS);
     setSearchQuery(null);
     setOpenPanel(null);
-    setUserSearchOpen(false);
     const n = id != null && String(id).trim() !== '' ? parseInt(String(id).trim(), 10) : NaN;
     if (n === 3 || n === 5) setPurposes({rent: true, sale: true});
   }, []);
@@ -361,6 +358,7 @@ export default function FeedScreen({
           searchActive={Boolean(searchQuery)}
           onOpenFilter={togglePanel}
           panelLabels={{home: slots.home.label, rooms: slots.rooms.label}}
+          panelKinds={{home: slots.home.kind, rooms: slots.rooms.kind}}
           activePanels={activePanels}
           openPanel={openPanel}
           onPublish={handlePublishButtonPress}
@@ -372,7 +370,11 @@ export default function FeedScreen({
           key={`${openPanel}-${openSheet.kind}`}
           kind={openSheet.kind}
           title={openSheet.label}
-          icon={openPanel === 'home' ? panelHomeIcon : FILTER_PANELS.find(p => p.id === openPanel)?.icon}
+          icon={
+            slotKindIcon(slots[openPanel]?.kind) ||
+            (openPanel === 'home' ? panelHomeIcon : FILTER_PANELS.find(p => p.id === openPanel)?.icon)
+          }
+          iconMask={Boolean(slotKindIcon(slots[openPanel]?.kind))}
           category={category}
           value={openSheet.kind === 'search' ? searchQuery : feedFilters[openSheet.filterKey]}
           onSave={value => {
@@ -387,20 +389,6 @@ export default function FeedScreen({
           keepOpenOnSave={openSheet.kind === 'search'}
           loading={openSheet.kind === 'search' && awaitingSearch != null}
           loadingMessage={search.status === 'loading' ? search.message : ''}
-        />
-      )}
-
-      {userSearchOpen && (
-        <UserSearchPanel
-          query={query}
-          onQueryChange={setQuery}
-          onClose={() => setUserSearchOpen(false)}
-          currentUser={currentUser}
-          onOpenPost={listing => {
-            setUserSearchOpen(false);
-            const index = entries.findIndex(entry => entry.item && String(entry.item.id) === String(listing?.id));
-            if (index >= 0) scrollToIndex(index);
-          }}
         />
       )}
 
@@ -481,11 +469,22 @@ export default function FeedScreen({
           onSelectFilter={setSidebarFilterId}
           query={query}
           onQueryChange={setQuery}
-          onSubmitQuery={() => {
-            setOpenPanel(null);
-            setUserSearchOpen(true);
-          }}
-        />
+          onSubmitQuery={() => {}}>
+          {query.trim() ? (
+            <UserSearchPanel
+              embedded
+              query={query}
+              onQueryChange={setQuery}
+              onClose={() => setQuery('')}
+              currentUser={currentUser}
+              onOpenPost={listing => {
+                setQuery('');
+                const index = entries.findIndex(entry => entry.item && String(entry.item.id) === String(listing?.id));
+                if (index >= 0) scrollToIndex(index);
+              }}
+            />
+          ) : null}
+        </RightPanel>
       </div>
     </div>
   );

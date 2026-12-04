@@ -6,10 +6,11 @@ import iconHeartLiked from '../assets/figma/grid/heart-liked.svg';
 import iconLocation from '../assets/figma/grid/location.svg';
 import iconFloor from '../assets/figma/grid/floor.svg';
 import iconRooms from '../assets/figma/grid/rooms.svg';
+import iconBuilding from '../assets/figma/feed/icon-building.svg';
 import openHouseTag from '../assets/figma/grid/open-house-tag.svg';
 import openHouseIcon from '../assets/figma/grid/open-house-icon.svg';
 import noProfileImage from '../assets/noprofileimage.png';
-import {formatCompanyApartments, formatCompanyFloors} from '../feed/listingRules';
+import {formatCompanyApartments, formatCompanyBuildings, formatCompanyFloors} from '../feed/listingRules';
 import {persistAdLike, useIsLiked} from '../feed/likedListings';
 import {useFeedActions} from '../feed/feedActions';
 import {useSession} from '../auth/session';
@@ -153,8 +154,13 @@ export default function GridCard({item, onRequestUnlike, onOpen, className = ''}
         <div className={styles.specs}>
           {company ? (
             <>
-              {company.apartments != null && <Spec icon={roomsIcon}>{formatCompanyApartments(company.apartments)}</Spec>}
+              {company.buildings != null && (
+                <Spec icon={<img className={styles.specIcon} src={iconBuilding} alt="" width={18} height={18} />}>
+                  {formatCompanyBuildings(company.buildings)}
+                </Spec>
+              )}
               {company.floors != null && <Spec icon={floorIcon}>{formatCompanyFloors(company.floors)}</Spec>}
+              {company.apartments != null && <Spec icon={roomsIcon}>{formatCompanyApartments(company.apartments)}</Spec>}
             </>
           ) : (
             <>
@@ -162,7 +168,7 @@ export default function GridCard({item, onRequestUnlike, onOpen, className = ''}
               {item.floor != null && Number.isFinite(item.floor) && <Spec icon={floorIcon}>{`קומה ${item.floor}`}</Spec>}
             </>
           )}
-          {item.area != null && <Spec icon={sqmIcon}>{`${item.area} מ״ר`}</Spec>}
+          {!company && item.area != null && <Spec icon={sqmIcon}>{`${item.area} מ״ר`}</Spec>}
         </div>
       </div>
     </article>

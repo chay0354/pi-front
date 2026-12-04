@@ -1703,6 +1703,7 @@ function followTypeLabel(type) {
     .toLowerCase();
   if (t === 'broker') return 'תיווך';
   if (t === 'company') return 'חברה';
+  if (t === 'business') return 'עסק';
   if (t === 'project_marketer') return 'משווק פרויקטים';
   if (t === 'professional') return 'מקצועי';
   return 'משתמש';
@@ -1790,7 +1791,7 @@ export async function getPlanListingUsage(user) {
     if (!sub) return null;
     const type = String(sub.subscription_type || '').trim();
 
-    if (type === 'company') {
+    if (type === 'company' || type === 'business') {
       const plan = String(sub.company_plan || '').trim();
       if (!Object.prototype.hasOwnProperty.call(COMPANY_PLAN_LISTING_LIMIT_BY_PLAN, plan)) {
         return null;

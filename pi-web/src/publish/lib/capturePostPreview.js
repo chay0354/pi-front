@@ -20,9 +20,13 @@ export function measureCssBox(node) {
     return null;
   }
   const scale = stageCssScale(node);
+  const stage =
+    (node && typeof node.closest === 'function' && node.closest('#pi-stage')) ||
+    (typeof document !== 'undefined' ? document.getElementById('pi-stage') : null);
+  const stageRect = stage ? stage.getBoundingClientRect() : null;
   return {
-    x: rect.left / scale,
-    y: rect.top / scale,
+    x: (rect.left - (stageRect ? stageRect.left : 0)) / scale,
+    y: (rect.top - (stageRect ? stageRect.top : 0)) / scale,
     w: rect.width / scale,
     h: rect.height / scale,
   };

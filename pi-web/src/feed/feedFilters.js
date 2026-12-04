@@ -94,6 +94,15 @@ export const BNB_REGIONS = [
 
 const num = c => Number(c);
 
+/** Exact room count, except "6+" which means six or more. Halves count as their own size. */
+function roomsMatch(have, need) {
+  const h = num(have);
+  if (!Number.isFinite(h)) return false;
+  if (need === '6+') return h >= 6;
+  const n = num(need);
+  return Number.isFinite(n) && Math.abs(h - n) < 0.01;
+}
+
 export function apartmentTypeOptions(category) {
   return num(category) === 12 ? LUXURY_APARTMENT_TYPES : APARTMENT_TYPES;
 }
@@ -125,7 +134,8 @@ const SLOT = {
   meter: {kind: 'meter', label: 'מטר', filterKey: 'meter'},
   preferences: {kind: 'preferences', label: 'העדפות', filterKey: 'preferences'},
   landType: {kind: 'type', label: 'סוג', filterKey: 'type'},
-  apartmentType: {kind: 'apartmentType', label: 'בית', filterKey: 'apartmentType'},
+  apartmentType: {kind: 'apartmentType', label: 'סוג דירה', filterKey: 'apartmentType'},
+  partnersApartmentType: {kind: 'apartmentType', label: 'סוג דירה', filterKey: 'apartmentType'},
   type: {kind: 'type', label: 'סוג', filterKey: 'type'},
   office: {kind: 'office', label: 'סוג', filterKey: 'office'},
   donam: {kind: 'donam', label: 'דונם', filterKey: 'donam'},
@@ -145,7 +155,7 @@ const OFFICE_COMMERCIAL_TYPES = new Set([
 ]);
 
 /**
- * Which sheet the "בית" (mobile 4th column) and "חדרים" (mobile 2nd column) pills open
+ * Which sheet the "סוג דירה" (mobile 4th column) and "חדרים" (mobile 2nd column) pills open
  * for a category — FeedBottomBar.getSlotsForCategory + its type-driven מטר swap.
  */
 export function filterSlotsForCategory(category, filters) {
@@ -156,7 +166,7 @@ export function filterSlotsForCategory(category, filters) {
       slots = {rooms: SLOT.meter, home: SLOT.office};
       break;
     case 3:
-      slots = {rooms: SLOT.preferences, home: SLOT.apartmentType};
+      slots = {rooms: SLOT.preferences, home: SLOT.partnersApartmentType};
       break;
     case 4:
     case 5:
@@ -339,36 +349,72 @@ function newDeveloperMeterComparableSqm(l, ids) {
   return all > 0 ? all : fallback;
 }
 
-function newDeveloperComparableMaxRooms(l, ids) {
+/** True when a חדש מקבלן project actually offers this room count, not merely a larger one. */
+function newDeveloperOffersExactRooms(l, ids, need) {
+  const plus = need === '6+';
+  const want = plus ? null : num(need);
+  if (!plus && !Number.isFinite(want)) return false;
   const po = l.projectOffers;
-  const listingRooms = roomNum(l.rooms);
+  const listingRooms = num(l.rooms);
+  const same = value => roomsMatch(value, plus ? '6+' : want);
   const lineOn = name => Boolean(po) && (sqm(po[`${name}_area`]) > 0 || sqm(po[`${name}_price`]) > 0);
-  const aptMax = () => [3, 4, 5].reduce((m, n) => (lineOn(`rooms_${n}`) ? Math.max(m, n) : m), 0);
-  const line = name => (lineOn(name) ? roomNum(po?.[`${name}_rooms`]) || listingRooms : 0);
-  const everything = () => Math.max(aptMax(), line('garden'), line('penthouse'), line('private'), listingRooms);
+  const aptHas = () => !plus && [3, 4, 5].some(n => Math.abs(n - want) < 0.01 && lineOn(`rooms_${n}`));
+  const lineHas = name => {
+    if (!lineOn(name)) return false;
+    return roomNum(po?.[`${name}_rooms`]) ? same(po[`${name}_rooms`]) : same(listingRooms);
+  };
+  const everything = () =>
+    aptHas() || lineHas('garden') || lineHas('penthouse') || lineHas('private') || same(listingRooms);
+  const typeActive = id => {
+    switch (id) {
+      case 'apartment':
+        return [3, 4, 5].some(n => lineOn(`rooms_${n}`));
+      case 'garden':
+        return lineOn('garden');
+      case 'penthouses':
+        return lineOn('penthouse');
+      case 'private_houses':
+        return lineOn('private');
+      case 'villas':
+        return (
+          lineOn('private') ||
+          lineOn('penthouse') ||
+          lineOn('garden') ||
+          [3, 4, 5].some(n => lineOn(`rooms_${n}`))
+        );
+      case 'offices':
+      case 'commercial':
+        return Number.isFinite(listingRooms) && listingRooms > 0;
+      case 'religious_sector':
+        return true;
+      default:
+        return false;
+    }
+  };
   const byType = id => {
     switch (id) {
       case 'apartment':
-        return aptMax();
+        return aptHas();
       case 'garden':
-        return line('garden');
+        return lineHas('garden');
       case 'penthouses':
-        return line('penthouse');
+        return lineHas('penthouse');
       case 'private_houses':
-        return line('private');
+        return lineHas('private');
       case 'villas':
-        return Math.max(line('private'), line('penthouse'), line('garden'), aptMax());
+        return lineHas('private') || lineHas('penthouse') || lineHas('garden') || aptHas();
       case 'offices':
       case 'commercial':
-        return listingRooms;
+        return same(listingRooms);
       case 'religious_sector':
         return everything();
       default:
-        return 0;
+        return false;
     }
   };
-  const best = Math.max(0, ...normalizeNfdIds(ids).map(byType));
-  return best > 0 ? best : everything();
+  const selected = normalizeNfdIds(ids);
+  if (selected.length === 0 || !selected.some(typeActive)) return everything();
+  return selected.some(byType);
 }
 
 function matchesNewFromDeveloperType(typeId, l) {
@@ -512,13 +558,15 @@ export function applyFeedFilters(rows, filters, category) {
   }
 
   if (filters.rooms) {
-    const {rooms: minRooms, area: minArea, floor: minFloor, parking, balcony, elevator, mamad, freeParking} =
+    const {rooms: roomCount, area: minArea, floor: minFloor, parking, balcony, elevator, mamad, freeParking} =
       filters.rooms;
     const nfdIds = newFromDeveloper ? selectedTypes : [];
     out = out.filter(l => {
-      if (minRooms != null) {
-        const have = newFromDeveloper ? newDeveloperComparableMaxRooms(l, nfdIds) : l.rooms == null ? null : num(l.rooms);
-        if (have == null || have < num(minRooms)) return false;
+      if (roomCount != null) {
+        const ok = newFromDeveloper
+          ? newDeveloperOffersExactRooms(l, nfdIds, roomCount)
+          : l.rooms != null && roomsMatch(l.rooms, roomCount);
+        if (!ok) return false;
       }
       if (minArea != null) {
         const have = newFromDeveloper ? newDeveloperMeterComparableSqm(l, nfdIds) : l.area == null ? null : num(l.area);
@@ -542,7 +590,7 @@ export function applyFeedFilters(rows, filters, category) {
   if (c === 2 && filters.office) {
     const o = filters.office;
     if (o.minArea != null) out = out.filter(l => l.area != null && num(l.area) >= num(o.minArea));
-    if (o.minRooms != null) out = out.filter(l => l.rooms != null && num(l.rooms) >= num(o.minRooms));
+    if (o.minRooms != null) out = out.filter(l => l.rooms != null && num(l.rooms) === num(o.minRooms));
     const officeTypes = [o.office && 'office', o.wholeFloor && 'whole_floor'].filter(Boolean);
     if (officeTypes.length > 0 || o.sharedSpaces) {
       out = out.filter(

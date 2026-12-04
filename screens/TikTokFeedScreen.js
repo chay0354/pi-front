@@ -415,10 +415,10 @@ const isNewConditionListing = listing => {
 const isRegularUserListing = listing =>
   String(listing?.subscription_type || '').toLowerCase() === 'user';
 
-/** BnB listing feed (not פוסטים): regular users + company publishers (same listing UX). */
+/** BnB listing feed (not פוסטים): regular users + company/business publishers (same listing UX). */
 const isBnbFeedPublisherListing = listing => {
   const sub = String(listing?.subscription_type || '').toLowerCase();
-  return sub === 'user' || sub === 'company';
+  return sub === 'user' || sub === 'company' || sub === 'business';
 };
 
 /** חדשות sidebar: company ads in active category + all cat-1 ads + regular-user “new” ads (any category). */
@@ -431,7 +431,8 @@ const isNewsSidebarListing = (listing, currentCategoryId) => {
   }
   const cur = parseInt(currentCategoryId, 10);
   if (Number.isFinite(cur) && cat === cur) {
-    return String(listing.subscription_type || '').toLowerCase() === 'company';
+    const publisher = String(listing.subscription_type || '').toLowerCase();
+    return publisher === 'company' || publisher === 'business';
   }
   return false;
 };
@@ -622,7 +623,7 @@ function resolveCommentUserId(viewer) {
 function resolveCommenterDisplayName(viewer) {
   if (!viewer) return 'משתמש';
   const subType = String(viewer.subscription_type || '').toLowerCase();
-  if (subType === 'company') {
+  if (subType === 'company' || subType === 'business') {
     return (
       viewer.business_name ||
       viewer.name ||
@@ -995,105 +996,108 @@ const nfdOfferLineActive = (po, name) => {
   return _sqm(po[`${name}_area`]) > 0 || _sqm(po[`${name}_price`]) > 0;
 };
 
-/** Max room count from דירות 3/4/5 חדרים lines only. */
-const nfdApartmentLinesMaxRoom = po => {
-  if (!po || typeof po !== 'object') return 0;
-  let m = 0;
-  for (const n of [3, 4, 5]) {
-    if (nfdOfferLineActive(po, `rooms_${n}`)) m = Math.max(m, n);
-  }
-  return m;
-};
+/** Exact room count, except "6+" which means six or more. Halves count as their own size. */
+function roomsMatch(have, need) {
+  const h = Number(have);
+  if (!Number.isFinite(h)) return false;
+  if (need === '6+') return h >= 6;
+  const n = Number(need);
+  return Number.isFinite(n) && Math.abs(h - n) < 0.01;
+}
 
-/**
- * For חדש מקבלן: "כמה חדרים" evidence from `project_offers` (3–5, גן, פנטהאוז, בית pvt) + `listing.rooms`.
- * Respects `typeIds` (סוג) like the meter helper: only those buckets count; if none, take max across all.
- */
-function newDeveloperComparableMaxRooms(listing, typeIds) {
+/** True when a חדש מקבלן project actually offers this room count, not merely a larger one. */
+function newDeveloperOffersExactRooms(listing, typeIds, need) {
+  const plus = need === '6+';
+  const want = plus ? null : Number(need);
+  if (!plus && !Number.isFinite(want)) return false;
   const po = listing?.project_offers;
-  const listingRooms = _roomNum(listing?.rooms);
+  const listingRooms = Number(listing?.rooms);
+  const same = value => roomsMatch(value, plus ? '6+' : want);
+  const aptHas = () =>
+    !plus &&
+    [3, 4, 5].some(
+      n => Math.abs(n - want) < 0.01 && nfdOfferLineActive(po, `rooms_${n}`),
+    );
+  const lineHas = name => {
+    if (!nfdOfferLineActive(po, name)) return false;
+    return _roomNum(po?.[`${name}_rooms`])
+      ? same(po[`${name}_rooms`])
+      : same(listingRooms);
+  };
+  const everything = () =>
+    aptHas() ||
+    lineHas('garden') ||
+    lineHas('penthouse') ||
+    lineHas('private') ||
+    same(listingRooms);
+  const typeActive = id => {
+    switch (id) {
+      case 'apartment':
+        return [3, 4, 5].some(n => nfdOfferLineActive(po, `rooms_${n}`));
+      case 'garden':
+        return nfdOfferLineActive(po, 'garden');
+      case 'penthouses':
+        return nfdOfferLineActive(po, 'penthouse');
+      case 'private_houses':
+        return nfdOfferLineActive(po, 'private');
+      case 'villas':
+        return (
+          nfdOfferLineActive(po, 'private') ||
+          nfdOfferLineActive(po, 'penthouse') ||
+          nfdOfferLineActive(po, 'garden') ||
+          [3, 4, 5].some(n => nfdOfferLineActive(po, `rooms_${n}`))
+        );
+      case 'offices':
+      case 'commercial':
+        return Number.isFinite(listingRooms) && listingRooms > 0;
+      case 'religious_sector':
+        return true;
+      default:
+        return false;
+    }
+  };
   const ids = (Array.isArray(typeIds) ? typeIds : [])
     .map(t => {
       const s = String(t || '').trim();
       return s === 'apartments' ? 'apartment' : s;
     })
     .filter(Boolean);
-
-  const gardenRooms = () => {
-    if (!nfdOfferLineActive(po, 'garden')) return 0;
-    return _roomNum(po?.garden_rooms) || listingRooms;
-  };
-  const penthouseRooms = () => {
-    if (!nfdOfferLineActive(po, 'penthouse')) return 0;
-    return _roomNum(po?.penthouse_rooms) || listingRooms;
-  };
-  const privateRooms = () => {
-    if (!nfdOfferLineActive(po, 'private')) return 0;
-    return _roomNum(po?.private_rooms) || listingRooms;
-  };
-
   const byTypeId = id => {
     switch (id) {
       case 'apartment':
-        return nfdApartmentLinesMaxRoom(po) || 0;
+        return aptHas();
       case 'garden':
-        return gardenRooms();
+        return lineHas('garden');
       case 'penthouses':
-        return penthouseRooms();
+        return lineHas('penthouse');
       case 'private_houses':
-        return privateRooms();
+        return lineHas('private');
       case 'villas':
-        return Math.max(
-          privateRooms(),
-          penthouseRooms(),
-          gardenRooms(),
-          nfdApartmentLinesMaxRoom(po),
+        return (
+          lineHas('private') ||
+          lineHas('penthouse') ||
+          lineHas('garden') ||
+          aptHas()
         );
       case 'offices':
       case 'commercial':
-        return listingRooms;
+        return same(listingRooms);
       case 'religious_sector':
-        return Math.max(
-          nfdApartmentLinesMaxRoom(po),
-          gardenRooms(),
-          penthouseRooms(),
-          privateRooms(),
-          listingRooms,
-        );
+        return everything();
       default:
-        return 0;
+        return false;
     }
   };
-
-  if (ids.length === 0) {
-    const m = Math.max(
-      nfdApartmentLinesMaxRoom(po),
-      gardenRooms(),
-      penthouseRooms(),
-      privateRooms(),
-      listingRooms,
-    );
-    return m > 0 ? m : listingRooms;
-  }
-
-  let best = 0;
-  for (const id of ids) {
-    best = Math.max(best, byTypeId(id));
-  }
-  if (best > 0) {
-    return best;
-  }
-  return Math.max(
-    nfdApartmentLinesMaxRoom(po),
-    gardenRooms(),
-    penthouseRooms(),
-    privateRooms(),
-    listingRooms,
-  );
+  if (ids.length === 0 || !ids.some(typeActive)) return everything();
+  return ids.some(byTypeId);
 }
 
 /** Same heart size on every TikTok overlay variant (broker, company, BnB, etc.). */
 const TIKTOK_OVERLAY_HEART_SIZE = 32;
+
+const ROOMS_NUMBER_ICON = require('../assets/buttom-bar/rooms_number.png');
+/** Categories whose feed has a rooms count (not land, offices, commerce, or partners). */
+const STREET_ROOMS_CATEGORIES = new Set([1, 4, 5, 6, 10, 12]);
 
 const TIKTOK_OVERLAY_ICONS = {
   location: require('../assets/tiktok/location.png'),
@@ -3301,7 +3305,7 @@ const TikTokFeedScreen = ({
               const searchPurposeLabels = {
                 enter: 'מחפש להיכנס',
                 bring_in: 'מחפש להכניס',
-                partner: 'מחפש להכניס',
+                partner: 'מחפש שותף',
               };
 
               const apartmentTypeLabels = {
@@ -3472,7 +3476,7 @@ const TikTokFeedScreen = ({
                     ? String(listing.search_purpose).trim()
                     : null,
                 searchPurpose: listing.search_purpose
-                  ? searchPurposeLabels[listing.search_purpose]
+                  ? searchPurposeLabels[String(listing.search_purpose).trim().toLowerCase()] || null
                   : null,
                 preferredApartmentType: listing.preferred_apartment_type
                   ? apartmentTypeLabels[listing.preferred_apartment_type]
@@ -4770,14 +4774,10 @@ const TikTokFeedScreen = ({
         : [];
       out = out.filter(l => {
         if (minRooms != null) {
-          const need = Number(minRooms);
-          if (newFromDevRoomsMinSqm) {
-            if (newDeveloperComparableMaxRooms(l, typeIdsForNfdRooms) < need) {
-              return false;
-            }
-          } else if (l.rooms == null || Number(l.rooms) < need) {
-            return false;
-          }
+          const ok = newFromDevRoomsMinSqm
+            ? newDeveloperOffersExactRooms(l, typeIdsForNfdRooms, minRooms)
+            : l.rooms != null && roomsMatch(l.rooms, minRooms);
+          if (!ok) return false;
         }
         if (minArea != null) {
           if (newFromDevRoomsMinSqm) {
@@ -4864,7 +4864,7 @@ const TikTokFeedScreen = ({
       }
       if (o.minRooms != null) {
         out = out.filter(
-          l => l.rooms != null && Number(l.rooms) >= Number(o.minRooms),
+          l => l.rooms != null && Number(l.rooms) === Number(o.minRooms),
         );
       }
       const selectedOfficeTypes = [];
@@ -4894,7 +4894,12 @@ const TikTokFeedScreen = ({
       const streetQuery = String(c.street || '').trim().toLowerCase();
       const countryQuery = String(c.country || '').trim().toLowerCase();
       const purpose = c.purpose;
-      if (purpose === 'rent' || purpose === 'sale') {
+      // BnB / שותפים: city sheet hides sale/rent; ignore leftover purpose from other categories.
+      if (
+        !isBnbCategory &&
+        !isPartnersCategory &&
+        (purpose === 'rent' || purpose === 'sale')
+      ) {
         out = out.filter(l => {
           if (isPostVideo(l)) return false;
           return (l.listingPurpose || 'sale') === purpose;
@@ -6001,8 +6006,8 @@ const TikTokFeedScreen = ({
   }, [currentUser?.subscription_type, tikTokSheetListingCategoryNum, isGuest]);
 
   const showOpenHousePublishInTikTokSheet = useMemo(
-    () => canCreateOpenHousePost(currentUser),
-    [currentUser],
+    () => canCreateOpenHousePost(currentUser, tikTokSheetListingCategoryNum),
+    [currentUser, tikTokSheetListingCategoryNum],
   );
 
   const listingSheetCopy = useMemo(
@@ -6481,6 +6486,7 @@ const TikTokFeedScreen = ({
       if (specialties[0]) return specialties[0];
       if (creatorTypes[0]) return creatorTypes[0];
       if (subType === subscriptionTypes.company) return 'חברה';
+      if (subType === subscriptionTypes.business) return 'עסק';
       if (subType === subscriptionTypes.professional) return 'נותן שירות';
       return 'משתמש';
     };
@@ -7265,6 +7271,42 @@ const TikTokFeedScreen = ({
     );
   };
 
+  const streetRoomsLabel = video => {
+    if (!video || isPostVideo(video)) return '';
+    const category = Number(video.category);
+    if (Number.isFinite(category) && !STREET_ROOMS_CATEGORIES.has(category)) return '';
+    const type = String(
+      video.propertyTypeRaw || video.property_type || video.apartmentTypeId || '',
+    )
+      .trim()
+      .toLowerCase();
+    if (
+      (category === 1 || category === 4 || category === 5) &&
+      /office|commercial|store|warehouse|land|industrial|shopping|whole_floor/.test(type)
+    ) {
+      return '';
+    }
+    const count = Number(video.rooms);
+    if (!Number.isFinite(count) || count <= 0) return '';
+    const half = Math.round(count * 2) / 2;
+    return Number.isInteger(half) ? String(half) : String(half);
+  };
+
+  const renderStreetRooms = video => {
+    const label = streetRoomsLabel(video);
+    if (!label) return null;
+    return (
+      <View style={styles.streetRooms} pointerEvents="none">
+        <Image
+          source={ROOMS_NUMBER_ICON}
+          style={styles.streetRoomsIcon}
+          resizeMode="contain"
+        />
+        <Text style={styles.streetRoomsText}>{label}</Text>
+      </View>
+    );
+  };
+
   const renderFeedPageActionOverlay = video => {
     const o = getVideoOverlayMeta(video);
     const postHashtags = o.isPostListing ? getListingHashtags(video) : [];
@@ -7312,6 +7354,7 @@ const TikTokFeedScreen = ({
                 pointerEvents="none">
                 {o.companyLandLocationText}
               </Text>
+              {renderStreetRooms(video)}
             </View>
           </View>
         ) : o.isCompanyListing ? (
@@ -7600,6 +7643,7 @@ const TikTokFeedScreen = ({
                 pointerEvents="none">
                 {o.brokerLocationText}
               </Text>
+              {renderStreetRooms(video)}
             </View>
           </View>
         ) : o.isPartnersListing ? (
@@ -7673,6 +7717,7 @@ const TikTokFeedScreen = ({
                 pointerEvents="none">
                 {o.brokerLocationText}
               </Text>
+              {renderStreetRooms(video)}
             </View>
           </View>
         ) : (
@@ -7737,6 +7782,7 @@ const TikTokFeedScreen = ({
                     resizeMode="contain"
                     pointerEvents="none"
                   />
+                  {renderStreetRooms(video)}
                 </View>
               ))}
             {video?.fromDatabase && (
@@ -7813,8 +7859,12 @@ const TikTokFeedScreen = ({
         const isPrewarmNeighbor =
           index === currentIndex + 1 || index === currentIndex - 1;
         const feedVideoActive = isActiveVideoPage && isScreenActive;
+        // Keep the current player mounted while the ad covers the feed.
+        // Unmounting it unloaded ExoPlayer, and that unload finished after
+        // the user came back — playAsync then had nothing to play, so the
+        // video froze. Neighbors still unmount so only one decoder stays.
         const inPlayerWindow =
-          isScreenActive && (isActiveVideoPage || isPrewarmNeighbor);
+          isActiveVideoPage || (isScreenActive && isPrewarmNeighbor);
         const mustMountVideoPlayer = inPlayerWindow;
         const posterUri = resolveFeedVideoPosterUri(video);
         // Text overlays are passed INTO the player so post + text render as
@@ -10650,7 +10700,8 @@ const styles = StyleSheet.create({
     fontFamily: 'Rubik-Regular',
     textAlign: hebrewTextAlign,
     writingDirection: 'rtl',
-    flex: 1,
+    flexGrow: 0,
+    flexShrink: 1,
     minWidth: 0,
     ...webTextShadow('rgba(0, 0, 0, 0.7)', 0, 1, 3),
   },
@@ -10658,6 +10709,24 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     tintColor: '#FFFFFF',
+  },
+  streetRooms: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flexShrink: 0,
+  },
+  streetRoomsIcon: {
+    width: 22,
+    height: 22,
+    tintColor: '#FFFFFF',
+  },
+  streetRoomsText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    lineHeight: 20,
+    fontFamily: 'Rubik-Medium',
+    ...webTextShadow('rgba(0, 0, 0, 0.7)', 0, 1, 3),
   },
   bnbTagsRow: {
     flexDirection: 'row-reverse',
@@ -11185,7 +11254,8 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 18,
     fontWeight: '500',
-    flex: 1,
+    flexGrow: 0,
+    flexShrink: 1,
     minWidth: 0,
     textAlign: hebrewTextAlign,
     writingDirection: 'rtl',

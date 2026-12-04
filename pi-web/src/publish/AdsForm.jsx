@@ -2521,13 +2521,13 @@ export default function AdsForm({
   return (
     <div ref={rootRef} className={styles.screen}>
       <button type="button" className={styles.overlay} aria-label="סגור" onClick={onClose} />
-      <div className={styles.panel} role="dialog" aria-modal="true" aria-label="יצירת מודעה">
+      <div className={styles.panel} role="dialog" aria-modal="true" aria-label={isEditingAd ? 'עריכת מודעה' : 'יצירת מודעה'}>
         <div className={styles.scroll}>
           <header className={styles.header}>
             <button type="button" className={styles.backBtn} onClick={onClose} aria-label="סגור">
               <MdiIcon path={mdiClose} size={26} color="#fff" />
             </button>
-            <h1 className={styles.headerTitle}>יצירת מודעה</h1>
+            <h1 className={styles.headerTitle}>{isEditingAd ? 'עריכת מודעה' : 'יצירת מודעה'}</h1>
             <span className={styles.headerSpacer} aria-hidden="true" />
           </header>
           <FormScrollProvider>

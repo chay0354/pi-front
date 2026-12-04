@@ -154,11 +154,11 @@
 
 .avatarBadge {
   position: absolute;
-  right: -6px;
-  bottom: -6px;
-  width: 40px;
-  height: 40px;
-  border-radius: 20px;
+  right: -4px;
+  bottom: -4px;
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
   background: #1e1d27;
 }
 
@@ -228,6 +228,36 @@
   width: 92px;
   height: 67px;
   object-fit: contain;
+}
+
+/* Same 92×67 box as chatWithText.png; the baked «חייג» caption is clipped off under the bubble. */
+.actionCall {
+  position: relative;
+  display: block;
+  width: 92px;
+  height: 67px;
+}
+
+.actionCallBubble {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 42px;
+  overflow: hidden;
+}
+
+/* Matches the «הודעה» caption drawn inside chatWithText.png: Rubik Regular, white, same baseline. */
+.actionCallLabel {
+  position: absolute;
+  top: 46px;
+  right: 0;
+  left: 0;
+  color: #fff;
+  font-family: 'Rubik', system-ui, sans-serif;
+  font-size: 13.6px;
+  font-weight: 400;
+  line-height: normal;
+  text-align: center;
+  white-space: nowrap;
 }
 
 /* Ad summary under the identity card */
@@ -456,6 +486,23 @@
   margin-bottom: 12px;
 }
 
+button.contactRow {
+  border: 0;
+  border-radius: 10px;
+  padding: 2px 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: inherit;
+}
+
+.contactPhones {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
 .contactIcon {
   width: 28px;
   height: 28px;
@@ -570,6 +617,10 @@
   display: flex;
   flex-direction: column;
   margin-bottom: 8px;
+}
+
+.lastAdMain {
+  min-width: 0;
 }
 
 .gallery {
@@ -804,7 +855,6 @@
   position: relative;
   width: 100%;
   overflow: hidden;
-  border-radius: 20px;
   touch-action: pan-y;
   user-select: none;
 }
@@ -825,16 +875,16 @@
 .postGridPage {
   display: grid;
   flex: 0 0 100%;
-  grid-template-columns: repeat(9, 1fr);
-  gap: 2px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
 }
 
 .gridTile {
   position: relative;
   display: block;
-  /* Phone post frame (portrait) — same idea as mobile POST_GRID_CELL_WIDTH / 0.78. */
   aspect-ratio: 9 / 16;
   overflow: hidden;
+  border-radius: 18px;
   background: #1e1d27;
 }
 
@@ -1167,27 +1217,31 @@
   font-size: 15px;
 }
 
+/* Figma 780:372922: "הפרויקט מציע" sits in the side panel under the project stats. */
 .offers {
   width: 100%;
 }
 
 .offersTitle {
-  margin-bottom: 14px;
-  font-size: 20px;
+  margin: 0 0 24px;
+  font-size: 18px;
+  line-height: 1;
+  color: #d2d0dc;
+  text-align: right;
 }
 
 .offersGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .offerCard {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
-  padding: 16px 18px;
+  gap: 8px;
+  padding: 20px;
   border-radius: 12px;
   background: #2b2a39;
 }
@@ -1195,21 +1249,39 @@
 .offerHeader {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 2px;
+  gap: 6px;
+}
+
+.offerIcon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .offerTitle {
-  font-size: 19px;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 32px;
+  color: #fff;
 }
 
 .offerDetails {
-  font-size: 17px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 22px;
+  color: #fff;
+  text-align: right;
+  white-space: pre;
 }
 
 .offerPrice {
-  font-size: 17px;
-  color: var(--white-300);
+  margin-top: 7px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 22px;
+  color: #f7f3e6;
+  text-align: right;
 }
 
 .construction {
@@ -1328,18 +1400,18 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 16px;
+  margin-bottom: 20px;
 }
 
 .myPropertiesTitle {
   margin: 0;
-  font-size: 20px;
+  font-size: 26px;
   font-weight: 400;
   color: #d2d0dc;
 }
 
 .seeAll {
-  font-size: 19px;
+  font-size: 22px;
   color: var(--yellow-icons);
 }
 
@@ -1356,8 +1428,8 @@
 
 .propertyRow {
   display: flex;
-  gap: 22px;
-  padding-bottom: 10px;
+  gap: 24px;
+  padding-bottom: 14px;
   overflow-x: auto;
   scrollbar-width: thin;
   scrollbar-color: #4d4966 transparent;
@@ -1365,9 +1437,9 @@
 
 /* Four cards fill the row. */
 .propertyCard {
-  flex: 0 0 calc((100% - 66px) / 4);
+  flex: 0 0 calc((100% - 72px) / 4);
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 18px;
   background: #252436;
   text-align: right;
   transition: transform 0.2s;
@@ -1380,7 +1452,7 @@
 .propertyImageWrap {
   position: relative;
   display: block;
-  height: 115px;
+  height: 240px;
 }
 
 .propertyImage {
@@ -1399,41 +1471,41 @@
 
 .propertyBadge {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  padding: 4px 12px;
+  top: 12px;
+  right: 12px;
+  padding: 6px 16px;
   border-radius: 999px;
   background: #fff;
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 500;
   color: #1e1d27;
 }
 
 .propertyBadgeImage {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 108px;
-  height: 38px;
+  top: 12px;
+  right: 12px;
+  width: 140px;
+  height: 48px;
   object-fit: contain;
 }
 
 .propertyBottom {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
+  gap: 8px;
+  padding: 18px 18px 20px;
 }
 
 .propertyPrice {
-  font-size: 19px;
+  font-size: 24px;
   font-weight: 500;
   color: var(--white-300);
 }
 
 .propertyLocation {
   overflow: hidden;
-  font-size: 15px;
+  font-size: 18px;
   color: #ffffffcc;
   white-space: nowrap;
   text-overflow: ellipsis;

@@ -2,7 +2,7 @@
 
 .screen {
   position: relative;
-  width: 1920px;
+  width: 100%;
   height: 100%;
   overflow: hidden;
   background: var(--blue-100);
@@ -12,7 +12,7 @@
   position: absolute;
   top: 244px;
   bottom: 0;
-  left: 495px;
+  left: calc(50% - 465px);
   width: 930px;
   display: flex;
   flex-direction: column;
@@ -37,7 +37,7 @@
   position: absolute;
   top: 240px;
   bottom: 0;
-  left: 336px;
+  left: calc(50% - 624px);
   width: 1248px;
   padding: 28px 0 40px;
   overflow-y: auto;
@@ -66,14 +66,14 @@
 .emptyState {
   position: absolute;
   top: 491px;
-  left: 662.17px;
+  left: calc(50% - 297.83px);
   pointer-events: none;
 }
 
 .arrows {
   position: absolute;
   top: 572px;
-  left: 366px;
+  left: calc(50% - 594px);
 }
 
 .leftRail {
@@ -86,5 +86,5 @@
 .rightPanel {
   position: absolute;
   top: 294px;
-  left: 1603px;
+  left: calc(100% - 317px);
 }

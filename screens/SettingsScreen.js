@@ -44,6 +44,7 @@ const MENU_ICONS = {
   updates: require('../assets/menu/updates.png'),
   favorites: require('../assets/favorites-icon.png'),
   company: require('../assets/subscription-company-icon.png'),
+  business: require('../assets/subscription-business-icon.png'),
   broker: require('../assets/subscription-broker-icon.png'),
   professional: require('../assets/subscription-professional-icon.png'),
   secret: require('../assets/lock-icon.png'),
@@ -90,7 +91,8 @@ const SettingsScreen = ({
   const isLoggedProfessional =
     currentUser?.subscription_type === subscriptionTypes.professional;
   const isLoggedCompany =
-    currentUser?.subscription_type === subscriptionTypes.company;
+    currentUser?.subscription_type === subscriptionTypes.company ||
+    currentUser?.subscription_type === subscriptionTypes.business;
   const isLoggedProjectMarketer =
     currentUser?.subscription_type === subscriptionTypes.projectMarketer;
   /** Team plans (5 / 10 seats) may issue join codes and manage their marketers. */
@@ -485,6 +487,17 @@ const SettingsScreen = ({
               <View style={styles.cardItemTextWrap}>
                 <Text style={styles.cardItemText}>מנוי לחברות</Text>
                 {renderMenuIcon('company')}
+              </View>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.cardItem, styles.cardItemDivider]}
+              onPress={() =>
+                handleSubscriptionPress(subscriptionTypes.business)
+              }>
+              {renderChevron()}
+              <View style={styles.cardItemTextWrap}>
+                <Text style={styles.cardItemText}>מנוי לעסקים</Text>
+                {renderMenuIcon('business')}
               </View>
             </TouchableOpacity>
             <TouchableOpacity

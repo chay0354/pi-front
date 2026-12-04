@@ -31,6 +31,7 @@ const SUBSCRIPTION_PROFILE_IMAGE = {
   [subscriptionTypes.broker]: require('../assets/subscription-broker-profile.png'),
   [subscriptionTypes.professional]: require('../assets/subscription-professional-profile.png'),
   [subscriptionTypes.company]: require('../assets/subscription-company-profile.png'),
+  [subscriptionTypes.business]: require('../assets/subscription-business-profile.png'),
   [subscriptionTypes.projectMarketer]: require('../assets/subscription-company-profile.png'),
 };
 
@@ -43,6 +44,16 @@ const COMPANY_FEATURES = [
   "ניהול קשרי לקוחות דרך צ'אט פאי",
   'פרסום בית פתוח ומבצעי מכירה',
   'פרסום תדמית החברה וגיוס עובדים ',
+];
+
+const BUSINESS_FEATURES = [
+  "ניהול וקבלת לידים חמים בצאט פאי",
+  'פירסום סירטוני תדמית לעסק וגיוס עובדים',
+  'מגוון רחב של ערוצי פירסום',
+  'עמוד פרופיל מקצועי לעסק',
+  'ניהול קשרי לקוחות דרך צאט פאי',
+  'קבלת דירוג בכוכבי פאי',
+  'הגברת אמינות על ידי חוות דעת מלקוחות',
 ];
 
 const BROKER_FEATURES = [
@@ -100,6 +111,15 @@ function subscriptionCopy(type, isAgreed, user) {
         subMid: ' ולקבל ',
         featuresTitle: 'מה כלול במנוי לחברות?',
       };
+    case subscriptionTypes.business:
+      return {
+        headline: 'מנוי לעסקים',
+        subLead:
+          'מתאים לחברות נדל"ן מניב, חללי עבודה משותפים, מתחמי משרדים וחברות לשיווק קרקעות.',
+        subMid: '',
+        featuresTitle: 'מה כולל במנוי לעסקים',
+        hideAccessLine: true,
+      };
     case subscriptionTypes.projectMarketer:
       return {
         headline: 'אתם משווקי פרויקטים?',
@@ -129,6 +149,8 @@ function subscriptionCopy(type, isAgreed, user) {
 
 function featuresForType(type) {
   switch (type) {
+    case subscriptionTypes.business:
+      return BUSINESS_FEATURES;
     case subscriptionTypes.company:
     case subscriptionTypes.projectMarketer:
       return COMPANY_FEATURES;
@@ -227,12 +249,18 @@ const SubscriptionScreen = ({
 
           <View style={styles.heroTextBlock}>
             <Text style={styles.headline}>{copy.headline}</Text>
-            <Text style={styles.subline} dir="rtl">
-              <Text style={styles.sublineBase}>{copy.subLead}</Text>
-              <Text style={styles.sublineBase}>{copy.subMid}</Text>
-              <Text style={styles.sublineGold}>גישה מלאה</Text>
-              <Text style={styles.sublineBase}> לפלטפורמה!</Text>
-            </Text>
+            {copy.hideAccessLine ? (
+              <Text style={styles.subline} dir="rtl">
+                <Text style={styles.sublineBase}>{copy.subLead}</Text>
+              </Text>
+            ) : (
+              <Text style={styles.subline} dir="rtl">
+                <Text style={styles.sublineBase}>{copy.subLead}</Text>
+                <Text style={styles.sublineBase}>{copy.subMid}</Text>
+                <Text style={styles.sublineGold}>גישה מלאה</Text>
+                <Text style={styles.sublineBase}> לפלטפורמה!</Text>
+              </Text>
+            )}
           </View>
 
           <View style={styles.featuresCard}>

@@ -11,6 +11,10 @@
   background: var(--blue-500);
 }
 
+.cardOpenable {
+  cursor: pointer;
+}
+
 .cardPost {
   height: auto;
   box-shadow: 0 4px 2px rgba(0, 0, 0, 0.25);
@@ -98,6 +102,7 @@
   align-items: center;
   flex-shrink: 0;
   gap: 0;
+  height: 58px;
   direction: ltr;
 }
 
@@ -111,11 +116,15 @@
 
 .ratingRing {
   display: block;
-  width: 72px;
-  height: 72px;
-  margin-left: -8px;
+  width: 58px;
+  height: 58px;
+  margin-left: -6px;
   object-fit: contain;
   pointer-events: none;
+}
+
+.ratingFiveLarge {
+  height: 108px;
 }
 
 .ratingFiveLarge .ratingNum {
@@ -293,7 +302,7 @@
   position: absolute;
   right: 16px;
   bottom: 16px;
-  z-index: 4;
+  z-index: 6;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -308,6 +317,81 @@
 
 .muteBtn:hover {
   background: rgba(0, 0, 0, 0.75);
+}
+
+.progressZone {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.progressTrack {
+  position: absolute;
+  left: 0;
+  right: 0;
+  /* Same as the phone: the line's bottom edge rests exactly on the seam between the media and the footer. */
+  bottom: 0;
+  height: 3px;
+  border-radius: 1.5px;
+  background: rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+}
+
+.progressTrackScrub {
+  height: 6px;
+  border-radius: 3px;
+}
+
+.progressFill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: inherit;
+  background: #ffc40a;
+  transition: width 250ms linear;
+}
+
+.progressDot {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffc40a;
+  translate: 50% -50%;
+  box-shadow: 0 0 4px rgba(255, 196, 10, 0.6);
+}
+
+.progressDotScrub {
+  width: 14px;
+  height: 14px;
+}
+
+.progressTime {
+  position: absolute;
+  left: 50%;
+  bottom: 36px;
+  translate: -50% 0;
+  padding: 6px 16px;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-family: 'Rubik', sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .pauseLayer {
@@ -467,6 +551,138 @@
 
 .companyBottomInfo {
   padding-left: 14px;
+}
+
+.bottomInfoLand {
+  height: auto;
+  min-height: 100px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.bottomInfoBnb {
+  height: auto;
+  min-height: 100px;
+  align-items: center;
+  padding: 12px 14px 12px 16px;
+}
+
+.bnbDetails {
+  direction: rtl;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  flex: 1 0 0;
+  min-width: 1px;
+}
+
+.bnbTop,
+.bnbPrice,
+.bnbLocation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.bnbStay,
+.bnbHot,
+.bnbType {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 1000px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.54px;
+  white-space: nowrap;
+}
+
+.bnbStay {
+  background: #ffc40a;
+  color: #1e1d27;
+}
+
+.bnbHot {
+  background: #b13a46;
+  color: #fff;
+}
+
+.bnbType {
+  background: #fff;
+  color: #1e1d27;
+}
+
+.bnbPrice {
+  align-items: flex-end;
+  gap: 7px;
+}
+
+.bnbPriceValue {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 31px;
+  color: #f7f3e6;
+  white-space: nowrap;
+}
+
+.bnbPriceRule {
+  width: 1px;
+  height: 26px;
+  margin-bottom: 2px;
+  background: #f7f3e6;
+  opacity: 0.8;
+  flex-shrink: 0;
+}
+
+.bnbPriceLabels {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-bottom: 2px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.54px;
+  color: #f7f3e6;
+}
+
+.bnbTitle,
+.bnbLocation p {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bnbTitle {
+  max-width: 100%;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 26px;
+  color: #f7f3e6;
+}
+
+.bnbLocation {
+  gap: 4px;
+}
+
+.bnbLocation img {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.bnbLocation p {
+  font-size: 16px;
+  line-height: 22px;
+  color: #fff;
 }
 
 .piChat {
@@ -946,6 +1162,28 @@
   width: 28px;
   height: 28px;
   flex-shrink: 0;
+}
+
+.landLocation {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+
+.landLocation p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  direction: rtl;
+  font-size: 18px;
+  line-height: 24px;
+  color: var(--white-100);
+  text-align: right;
 }
 
 .sqmIcon {

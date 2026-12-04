@@ -168,7 +168,7 @@
 }
 
 .specRow {
-  justify-content: space-between;
+  justify-content: flex-start;
   flex-shrink: 0;
   gap: 14px;
   width: 100%;

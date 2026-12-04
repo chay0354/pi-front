@@ -10,6 +10,11 @@ import {
 import {getChatConversations, sendChatMessage, sendGroupChatMessage} from '../api/chat';
 import {getUserProfileImageUrl} from '../profile/lib/userProfileImage';
 import noProfileImage from '../assets/noprofileimage.png';
+import shareWhatsapp from '../assets/mobile/share/whatsapp.png';
+import shareInstagram from '../assets/mobile/share/instagram.png';
+import shareFacebook from '../assets/mobile/share/facebook.png';
+import shareTiktok from '../assets/mobile/share/tiktok.png';
+import {apiBase} from '../api/client';
 import commentHeart from '../assets/feed/comment-heart.svg';
 import commentDislike from '../assets/feed/comment-dislike.svg';
 import StagePortal from './StagePortal';
@@ -245,10 +250,23 @@ export function CommentsSheet({postId, userId, onClose, onCount}) {
   );
 }
 
+const SHARE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function shareLink(item) {
+  const id = String(item?.id || '').trim().toLowerCase();
+  if (SHARE_ID.test(id)) return `${apiBase().replace(/\/+$/, '')}/p/${id}`;
+  return window.location.origin;
+}
+
 function shareText(item) {
-  const kind = item.isPost ? 'פוסט' : 'מודעה';
-  const caption = String(item.description || item.creatorName || '').trim();
-  return [kind, caption, window.location.origin].filter(Boolean).join('\n');
+  const caption = String(item.description || '').trim();
+  const line =
+    caption && caption !== 'פוסט' && caption !== 'מודעה'
+      ? caption
+      : item.isPost
+        ? 'פוסט מפי 2701'
+        : 'מודעה מפי 2701';
+  return `${line}\n${shareLink(item)}`;
 }
 
 async function copyShare(item) {
@@ -289,6 +307,7 @@ export function ShareSheet({item, user, onClose, onShared, onOpenChat}) {
               otherUserEmail: c.otherUserEmail || null,
               isGroup: c.isGroup === true,
               name: c.name || 'משתמש',
+              preview: String(c.preview || '').trim(),
               profileImageUrl: getUserProfileImageUrl(c) || c.profileImageUrl || null,
             })),
         );
@@ -307,7 +326,7 @@ export function ShareSheet({item, user, onClose, onShared, onOpenChat}) {
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return rows;
-    return rows.filter(row => String(row.name || '').toLowerCase().includes(q));
+    return rows.filter(row => `${row.name || ''} ${row.preview || ''}`.toLowerCase().includes(q));
   }, [query, rows]);
 
   const counted = async () => {
@@ -361,53 +380,107 @@ export function ShareSheet({item, user, onClose, onShared, onOpenChat}) {
     }
   };
 
+  const shareOut = async platform => {
+    const text = shareText(item);
+    const url = shareLink(item);
+    if (platform === 'whatsapp') {
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+    } else if (platform === 'facebook') {
+      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`, '_blank', 'noopener,noreferrer');
+    } else if (platform === 'instagram' || platform === 'tiktok') {
+      window.open(platform === 'instagram' ? 'https://www.instagram.com/' : 'https://www.tiktok.com/', '_blank', 'noopener,noreferrer');
+      await copyShare(item);
+    } else {
+      await copyShare(item);
+    }
+    await counted();
+  };
+
+  const previewImage = Array.isArray(item.images) && item.images[0] ? item.images[0] : null;
+  const previewCaption = String(item.description || item.creatorName || '').trim();
+
   return (
     <Sheet title={item.isPost ? 'שיתוף פוסט' : 'שיתוף מודעה'} onClose={onClose}>
-      <input className={styles.search} value={query} onChange={e => setQuery(e.target.value)} placeholder="חיפוש שיחה" dir="rtl" />
-      <div className={styles.list}>
-        {loading ? <p className={styles.empty}>טוען שיחות...</p> : null}
-        {!loading && visible.length === 0 ? <p className={styles.empty}>אין שיחות לשיתוף</p> : null}
-        {visible.map(conv => (
-          <button key={String(conv.id)} type="button" className={styles.conv} disabled={!!sendingId} onClick={() => sendTo(conv)}>
-            <img src={conv.profileImageUrl || noProfileImage} alt="" />
-            <span>{sendingId === conv.id ? 'שולח...' : conv.name}</span>
+      <div className={styles.shareBody}>
+        <div className={styles.platformRow}>
+          {[
+            ['whatsapp', 'וואטסאפ', shareWhatsapp],
+            ['instagram', 'אינסטגרם', shareInstagram],
+            ['facebook', 'פייסבוק', shareFacebook],
+            ['tiktok', 'טיקטוק', shareTiktok],
+          ].map(([id, label, icon]) => (
+            <button key={id} type="button" className={styles.platformBtn} onClick={() => shareOut(id)}>
+              <img src={icon} alt="" />
+              <span>{label}</span>
+            </button>
+          ))}
+          <button type="button" className={styles.platformBtn} onClick={() => shareOut('copy')}>
+            <span className={styles.copyTile} aria-hidden>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                <path d="M10 13a5 5 0 0 0 7.07.07l2.12-2.12a5 5 0 0 0-7.07-7.07L10.5 5.5" stroke="#1E1D27" strokeWidth="1.8" strokeLinecap="round" />
+                <path d="M14 11a5 5 0 0 0-7.07-.07L4.8 13.05a5 5 0 0 0 7.07 7.07L13.5 18.5" stroke="#1E1D27" strokeWidth="1.8" strokeLinecap="round" />
+              </svg>
+            </span>
+            <span>העתקה</span>
           </button>
-        ))}
-      </div>
-      <div className={styles.shareRow}>
-        <button
-          type="button"
-          className={styles.ghost}
-          onClick={async () => {
-            await copyShare(item);
-            await counted();
-          }}>
-          העתק קישור
-        </button>
-        <button
-          type="button"
-          className={styles.ghost}
-          onClick={async () => {
-            const text = shareText(item);
-            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
-            await counted();
-          }}>
-          וואטסאפ
-        </button>
-        {typeof navigator.share === 'function' ? (
-          <button
-            type="button"
-            className={styles.send}
-            onClick={async () => {
-              try {
-                await navigator.share({text: shareText(item)});
-                await counted();
-              } catch (err) {
-                if (err?.name !== 'AbortError') window.alert('השיתוף בוטל');
-              }
-            }}>
-            שתף
-          </button>
+        </div>
+
+        <div className={styles.previewCard}>
+          {previewImage ? <img className={styles.previewImage} src={previewImage} alt="" /> : <span className={styles.previewImage} />}
+          <div className={styles.previewText}>
+            <p className={styles.previewLabel}>{item.isPost ? 'פוסט להעברה' : 'מודעה להעברה'}</p>
+            <p className={styles.previewCaption}>{previewCaption || (item.isPost ? 'פוסט' : 'מודעה')}</p>
+          </div>
+        </div>
+
+        <p className={styles.chatSectionTitle}>שליחה בצ׳אט</p>
+        {email ? (
+          <label className={styles.searchRow}>
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5" stroke="rgba(255,255,255,0.6)" strokeWidth="1.8" fill="none" />
+              <path d="M16 16.5L20 20.5" stroke="rgba(255,255,255,0.6)" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+            <input
+              className={styles.search}
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder="חיפוש אנשי קשר"
+              aria-label="חיפוש אנשי קשר לשליחה בצ׳אט"
+              dir="rtl"
+            />
+          </label>
+        ) : (
+          <p className={styles.empty}>התחברו כדי לשלוח את זה בצ׳אט</p>
+        )}
+        {email ? (
+          <div className={styles.list}>
+            {loading ? <p className={styles.empty}>טוען שיחות...</p> : null}
+            {!loading && visible.length === 0 ? (
+              <p className={styles.empty}>{query.trim() ? 'לא נמצאו תוצאות' : 'אין שיחות לשתף אליהן עדיין'}</p>
+            ) : null}
+            {visible.map(conv => (
+              <button
+                key={String(conv.id)}
+                type="button"
+                className={styles.conv}
+                disabled={!!sendingId}
+                aria-label={sendingId === conv.id ? 'שולח' : `שליחה אל ${conv.name}`}
+                onClick={() => sendTo(conv)}>
+                <img src={conv.profileImageUrl || noProfileImage} alt="" />
+                <span className={styles.convText}>
+                  <span className={styles.convName}>{conv.name}</span>
+                  {conv.preview ? <span className={styles.convPreview}>{conv.preview}</span> : null}
+                </span>
+                <span className={styles.sendBadge} aria-hidden>
+                  {sendingId === conv.id ? '…' : (
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                      <path d="M4 12h14M13 6l6 6-6 6" stroke="#1E1D27" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  )}
+                </span>
+              </button>
+            ))}
+          </div>
         ) : null}
       </div>
     </Sheet>

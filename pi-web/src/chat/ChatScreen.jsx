@@ -585,8 +585,20 @@ export default function ChatScreen({
       email: otherUserEmail,
       name: displayName,
       profileImageUrl: profileAvatarUrl,
+      subscriptionId: conversation?.subscriptionId || conversation?.subscription_id || null,
+      subscriptionType: peerSubscriptionType || null,
     });
-  }, [isDirectPeer, onOpenPeerProfile, otherUserRef, otherUserEmail, displayName, profileAvatarUrl]);
+  }, [
+    isDirectPeer,
+    onOpenPeerProfile,
+    otherUserRef,
+    otherUserEmail,
+    displayName,
+    profileAvatarUrl,
+    conversation?.subscriptionId,
+    conversation?.subscription_id,
+    peerSubscriptionType,
+  ]);
 
   const groupTitleResolved =
     (groupDetail?.title != null && String(groupDetail.title).trim()) || displayName;

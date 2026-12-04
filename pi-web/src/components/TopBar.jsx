@@ -16,7 +16,7 @@ function CategoryTile({category, selected, onSelect}) {
   return (
     <button
       type="button"
-      className={styles.tile}
+      className={category.tile === 'apartments' ? `${styles.tile} ${styles.apartmentsTile}` : styles.tile}
       aria-pressed={selected}
       aria-label={category.name}
       onClick={() => onSelect(category.id)}>

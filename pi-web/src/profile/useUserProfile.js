@@ -24,6 +24,7 @@ import {
 import {isAdsListingRecord} from './lib/listingShape';
 import {isPostListingRecord} from './lib/pickTopViewedListingForProfile';
 import {hasSeparateProfileAndCompanyLogo, resolveProfileDisplayName, resolveProfileEmail} from './lib/profileFields';
+import {directContactPhones} from './lib/phoneLabels';
 import {
   getListingFeedAvatarUrl,
   getUserCompanyLogoUrl,
@@ -35,9 +36,9 @@ import {
 import {muxThumbnailUri} from './lib/videoPlayback';
 
 export const MAX_VISIBLE_REVIEWS = 5;
-/** Profile post strip: 9 columns × 2 rows per swipe page (was 3×2). */
-export const POST_GRID_COLUMNS = 9;
-export const POST_GRID_ROWS = 2;
+/** Profile post strip: one row of four portrait tiles per swipe page. */
+export const POST_GRID_COLUMNS = 4;
+export const POST_GRID_ROWS = 1;
 export const POST_GRID_PAGE_SIZE = POST_GRID_COLUMNS * POST_GRID_ROWS;
 
 const DUMMY_PROFILE = {
@@ -174,6 +175,12 @@ function toResolvedCreator(creatorId, s) {
     specializations: list(s.specializations),
     description: trimOrNull(descVal),
     phones: phones.length > 0 ? phones : null,
+    phone: s.phone || null,
+    mobile_phone: s.mobile_phone || null,
+    office_phone: s.office_phone || null,
+    hide_private_phone: s.hide_private_phone === true,
+    virtual_phone: s.virtual_phone && String(s.virtual_phone).trim() ? String(s.virtual_phone).trim() : null,
+    contact_details: s.contact_details || null,
     subscription_type: (s.subscription_type || '').toLowerCase() || null,
     marketer_seat_limit: s.marketer_seat_limit ?? s.marketerSeatLimit ?? null,
     parent_subscription_id: toSubscriptionId(s.parent_subscription_id),
@@ -189,7 +196,10 @@ const listingsOf = result => (result?.success !== false && Array.isArray(result?
  */
 export function useUserProfile(user) {
   const isListingFromFeed = Boolean(
-    user && !user._fromProfessionalsDirectory && (isAdsListingRecord(user) || isPostListingRecord(user)),
+    user &&
+      !user._fromProfessionalsDirectory &&
+      !user._fromChatProfile &&
+      (isAdsListingRecord(user) || isPostListingRecord(user)),
   );
   const profile = !isListingFromFeed && user ? user : DUMMY_PROFILE;
   const creatorId = toSubscriptionId(
@@ -396,6 +406,8 @@ export function useUserProfile(user) {
       name: resolveProfileDisplayName(parentAgency, {fallback: ''}) || '',
       email: isPresentContactValue(email) ? email : '',
       phones,
+      directPhones: directContactPhones(parentAgency),
+      virtualPhone: isPresentContactValue(parentAgency.virtual_phone) ? String(parentAgency.virtual_phone).trim() : '',
       website: isPresentContactValue(website) ? website : '',
       address: isPresentContactValue(address) ? address : '',
       logo: isPresentContactValue(logo) ? logo : '',
@@ -456,27 +468,9 @@ export function useUserProfile(user) {
         : headerProfilePhoto || logoImage;
   const contactLogo = typeof contactLogoRaw === 'string' ? contactLogoRaw.trim() : '';
 
-  const contactPhones = (() => {
-    if (agencyContact?.phones?.length) return agencyContact.phones;
-    const subType = String(
-      resolvedCreator?.subscription_type || user?.subscription_type || user?.creator_subscription_type || '',
-    ).toLowerCase();
-    const brokerRegisterPhonesOnly = subType === subscriptionTypes.broker;
-    const raw =
-      resolvedCreator?.phones?.length > 0
-        ? resolvedCreator.phones
-        : brokerRegisterPhonesOnly
-          ? [user?.phone, user?.mobile_phone, user?.contact_details?.phone]
-          : [
-              user?.phone,
-              user?.mobile_phone,
-              user?.office_phone,
-              user?.contact_details?.phone,
-              ...(Array.isArray(user?.contact_details?.phones) ? user.contact_details.phones : []),
-            ];
-    const unique = uniqueContactPhones(raw);
-    return brokerRegisterPhonesOnly ? unique.slice(0, 1) : unique;
-  })();
+  /** מספר פרטי ישיר / מספר משרד ישיר — hidden until tapped. Never the virtual number. */
+  const contactDirectPhones = agencyContact ? agencyContact.directPhones : directContactPhones(resolvedCreator || user);
+  const contactPhones = contactDirectPhones.map(p => p.number);
   const contactEmail = agencyContact?.email
     ? agencyContact.email
     : isPresentContactValue(displayEmail)
@@ -496,6 +490,17 @@ export function useUserProfile(user) {
   })();
   const contactAgencyName = (agencyContact?.name && String(agencyContact.name).trim()) || displayName;
   const primaryContactPhone = contactPhones.length > 0 ? String(contactPhones[0]).trim() : '';
+  const contactVirtualPhone = agencyContact
+    ? agencyContact.virtualPhone
+    : [resolvedCreator?.virtual_phone, user?.virtual_phone].find(isPresentContactValue) || '';
+  const contactAccountType = String(
+    agencyContact
+      ? parentAgency?.subscription_type
+      : resolvedCreator?.subscription_type || user?.subscription_type || '',
+  ).toLowerCase();
+  const hasVirtualNumber = !!contactAccountType && contactAccountType !== subscriptionTypes.user;
+  /** «חייג» dials the stored virtual number; a direct phone only when none is set. */
+  const dialContactPhone = (hasVirtualNumber && String(contactVirtualPhone || '').trim()) || primaryContactPhone;
 
   const viewedSubscriptionId = toSubscriptionId(
     resolvedCreator?.id ||
@@ -906,7 +911,7 @@ export function useUserProfile(user) {
       {key: 'garden', title: 'דירות גן', iconKey: 'garden', area: n(po.garden_area), price: n(po.garden_price), rooms: n(po.garden_rooms)},
       {
         key: 'penthouses',
-        title: 'נטהאוזים',
+        title: 'פנטהאוזים',
         iconKey: 'penthouses',
         area: n(po.penthouse_area),
         price: n(po.penthouse_price),
@@ -943,11 +948,13 @@ export function useUserProfile(user) {
     forceGoldRingForListing,
     contactLogo,
     contactPhones,
+    contactDirectPhones,
     contactEmail,
     contactWebsite,
     contactAddress,
     contactAgencyName,
     primaryContactPhone,
+    dialContactPhone,
     agencyContact,
     viewedSubscriptionId,
     lastAd,

@@ -29,16 +29,11 @@ function PlanCard({icon, title, subtitle, onClick, muted}) {
   );
 }
 
-/** CompanyPlanScreen / ProjectMarketerPlanScreen — `variant` is 'company' | 'business' | 'marketer'. */
+/** CompanyPlanScreen / ProjectMarketerPlanScreen — `variant` is 'company' | 'marketer'. */
 export default function PlanScreen({variant, onClose, onSelectPlan, onJoinAgency}) {
   const isMarketer = variant === 'marketer';
   const options = isMarketer ? MARKETER_OPTIONS : COMPANY_OPTIONS;
-  const title =
-    variant === 'marketer'
-      ? 'משווק פרויקטים'
-      : variant === 'business'
-        ? 'מנוי לעסקים'
-        : 'מנוי לחברות';
+  const title = isMarketer ? 'משווק פרויקטים' : 'מנוי לחברות';
 
   return (
     <AccountScreen

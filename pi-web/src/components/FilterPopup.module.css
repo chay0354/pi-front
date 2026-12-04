@@ -50,6 +50,13 @@
   height: 24px;
 }
 
+.headingIconMask {
+  width: 24px;
+  height: 24px;
+  background: var(--white-300);
+  mask: var(--icon) center / contain no-repeat luminance;
+}
+
 .title {
   margin: 0;
   font-size: 28px;

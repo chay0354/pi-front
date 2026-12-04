@@ -2,6 +2,7 @@
  * Listing rules ported from the mobile feed (pi-front/screens/TikTokFeedScreen.js
  * and pi-front/utils/constant.js). Keep these in sync with mobile.
  */
+import {parseLandBlockParcelFromListing} from '../profile/lib/enrichListingForUserProfile';
 
 export const DEFAULT_POST_DESCRIPTION = 'פוסט';
 export const SALES_IMAGE_POST_KIND = 'sales_image';
@@ -242,6 +243,7 @@ function piRatingNumber(listing) {
 }
 
 const COMPANY_STAT_KEYS = {
+  buildings: ['building_count', 'buildingCount', 'companyBuildingCount', 'buildings'],
   floors: ['floor_count', 'floorCount', 'companyFloorCount', 'floors'],
   apartments: ['apartment_count', 'apartmentCount', 'companyApartmentCount', 'apartments'],
 };
@@ -272,6 +274,8 @@ function companyDetails(listing) {
     preSale: isTruthyFlag(listing.sale_at_presale ?? listing.saleAtPresale),
     projectName: String(listing.project_name || '').trim(),
     openHouse: Boolean(String(gd.open_house_date || '').trim()),
+    // Mobile shows at least one building; 0 and a missing count both mean "not filled in".
+    buildings: commercial ? null : Math.max(1, companyStat(listing, gd, COMPANY_STAT_KEYS.buildings) || 1),
     floors: commercial ? null : companyStat(listing, gd, COMPANY_STAT_KEYS.floors),
     apartments: commercial ? null : companyStat(listing, gd, COMPANY_STAT_KEYS.apartments),
   };
@@ -287,8 +291,99 @@ export function partnersPurposeLabel(listing) {
   return PARTNERS_PURPOSE_LABELS[key] || '';
 }
 
+export const formatCompanyBuildings = n => (n === 1 ? 'בניין 1' : `${n} בניינים`);
 export const formatCompanyFloors = n => (n === 1 ? 'קומה 1' : `${n} קומות`);
 export const formatCompanyApartments = n => (n === 1 ? 'דירה 1' : `${n} דירות`);
+
+const BNB_TYPE_LABELS = {
+  room: 'חדר',
+  housing_unit: 'יחידת דיור',
+  house: 'בית',
+  'b&b': 'צימר',
+  bnb: 'צימר',
+  holiday_apartment: 'דירת נופש',
+  villa: 'וילה',
+  special: 'מיוחדים',
+  rural: 'כפרי',
+  experiences: 'חוויות',
+  landscapes: 'נופים',
+  nature: 'טבע',
+  desert: 'מדבר',
+  urban: 'עירוני',
+  on_the_beach: 'על הים',
+  with_pool: 'עם בריכה',
+  apartment: 'דירה',
+  private: 'בית פרטי',
+  penthouse: 'פנטהאוז',
+};
+
+/** Unit pill on a BNB card. Same keys the mobile feed maps to Hebrew. */
+function bnbTypeLabel(listing) {
+  const gd = parseListingGeneralDetails(listing?.general_details) || {};
+  const candidates = [
+    listing?.property_type,
+    listing?.apartment_type,
+    listing?.preferred_apartment_type,
+    gd.property_type,
+    gd.apartment_type,
+    gd.bnb_type,
+    gd.bnbType,
+  ];
+  for (const candidate of candidates) {
+    const raw = String(candidate || '')
+      .trim()
+      .toLowerCase();
+    if (BNB_TYPE_LABELS[raw]) return BNB_TYPE_LABELS[raw];
+  }
+  return 'וילה';
+}
+
+/** BNB cards show nightly price, unit type and the listing title — not sale specs. */
+function bnbCard(listing) {
+  if (Number(listing?.category) !== 5 || isFeedPost(listing)) return null;
+  const nightly = positive(listing.price_per_night) ?? positive(listing.pricePerNight) ?? positive(listing.price);
+  return {
+    hotDeal: isTruthyFlag(listing.hot_deal) || isTruthyFlag(listing.hotDeal),
+    typeLabel: bnbTypeLabel(listing),
+    title: String(listing.description || '').trim(),
+    price: nightly,
+  };
+}
+
+const LAND_ID_SEGMENT = /^(חלקה|גוש)(\s|:|\d|$)/;
+
+function landStreet(listing) {
+  const sources =
+    subscriptionType(listing) === 'company'
+      ? [listing.location, listing.land_address, listing.address]
+      : [listing.address, listing.land_address, listing.location];
+  for (const source of sources) {
+    const street = String(source || '')
+      .split(/\s*\|\s*/)
+      .map(seg => seg.trim())
+      .filter(seg => seg && !LAND_ID_SEGMENT.test(seg))
+      .join(', ');
+    if (street) return street;
+  }
+  return '';
+}
+
+/** Area 1 is the mobile publish default when no size was entered. */
+function landSize(listing) {
+  const area = Number(listing.area);
+  if (!Number.isFinite(area) || area <= 1) return '';
+  return `${Math.round(area).toLocaleString('en-US')} מ״ר`;
+}
+
+/** קרקעות card: tag, price and one line of רחוב | גודל | גוש | חלקה instead of apartment specs. */
+function landCard(listing) {
+  if (Number(listing?.category) !== 7 || isFeedPost(listing)) return null;
+  const {land_block: block, land_parcel: parcel} = parseLandBlockParcelFromListing(listing);
+  const location = [landStreet(listing), landSize(listing), block ? `גוש ${block}` : '', parcel ? `חלקה ${parcel}` : '']
+    .filter(Boolean)
+    .join(' | ');
+  return {location};
+}
 
 export function formatCount(n) {
   const num = Number(n) || 0;
@@ -300,7 +395,8 @@ export function formatCount(n) {
 /** Shape a DB listing for the web feed card. */
 export function toFeedItem(listing) {
   const images = listingImages(listing);
-  const price = positive(listing.price) ?? positive(listing.price_per_night);
+  const bnb = bnbCard(listing);
+  const price = bnb ? bnb.price : positive(listing.price) ?? positive(listing.price_per_night);
   const isPost = isFeedPost(listing);
   return {
     id: String(listing.id),
@@ -337,6 +433,8 @@ export function toFeedItem(listing) {
     hashtags: getListingHashtags(listing),
     piRating: shouldShowPiRating(listing) ? piRatingNumber(listing) : null,
     company: isPost ? null : companyDetails(listing),
+    bnb: isPost ? null : bnb,
+    land: isPost ? null : landCard(listing),
     postText: postTextPayload(listing, isPost),
   };
 }

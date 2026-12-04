@@ -24,6 +24,135 @@ const INPUT_BORDER = '#8C85B3';
 const MENU_ICON = require('../assets/buttom-bar/rooms_number.png');
 const FILTER_CHECK = require('../assets/filter-check.png');
 
+/** Rooms stepper: half-room jumps, then "6+" for six or more. */
+const ROOM_STEPS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, '6+'];
+
+const formatRoomStep = value => {
+  if (value === '6+') return '6+';
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '';
+  const half = Math.round(n * 2) / 2;
+  return String(half);
+};
+
+const nearestRoomStep = raw => {
+  const text = String(raw ?? '').trim().replace(',', '.');
+  if (text === '6+' || text === '6 +') return '6+';
+  const n = Number(text);
+  if (!Number.isFinite(n)) return null;
+  if (n > 6) return '6+';
+  const half = Math.round(Math.max(1, n) * 2) / 2;
+  return half > 6 ? '6+' : half < 1 ? 1 : half;
+};
+
+const roomStepIndex = value => {
+  const exact = ROOM_STEPS.indexOf(value);
+  if (exact >= 0) return exact;
+  const snapped = nearestRoomStep(value);
+  const idx = ROOM_STEPS.indexOf(snapped);
+  return idx < 0 ? 0 : idx;
+};
+
+const shiftRoomStep = (value, dir) =>
+  ROOM_STEPS[Math.max(0, Math.min(ROOM_STEPS.length - 1, roomStepIndex(value) + dir))];
+
+function StepperRow({
+  label,
+  value,
+  suffix = '',
+  onMinus,
+  onPlus,
+  onCommitValue,
+  halfRooms = false,
+}) {
+  const shown = halfRooms ? formatRoomStep(ROOM_STEPS[roomStepIndex(value)]) : String(value ?? '');
+  const shownRef = React.useRef(shown);
+  shownRef.current = shown;
+  const inputRef = React.useRef(null);
+  const skipCommit = React.useRef(false);
+  const skipTimer = React.useRef(0);
+  const [draft, setDraft] = useState(null);
+  const display = draft == null ? shown : draft;
+
+  const commitText = text => {
+    if (halfRooms) {
+      const next = nearestRoomStep(text);
+      if (next == null) setDraft(null);
+      else onCommitValue(next);
+      return;
+    }
+    const normalized = String(text ?? '').replace(/[^\d]/g, '');
+    if (!normalized) {
+      setDraft(null);
+      return;
+    }
+    const parsed = Number.parseInt(normalized, 10);
+    if (!Number.isFinite(parsed)) setDraft(null);
+    else onCommitValue(parsed);
+  };
+
+  const step = handler => {
+    skipCommit.current = true;
+    if (draft != null) commitText(draft);
+    setDraft(null);
+    handler();
+    clearTimeout(skipTimer.current);
+    skipTimer.current = setTimeout(() => {
+      skipCommit.current = false;
+      inputRef.current?.setNativeProps?.({text: shownRef.current});
+    }, 120);
+  };
+
+  return (
+    <View style={styles.sectionWrap}>
+      <Text style={styles.inputLabel}>{label}</Text>
+      <View style={styles.counterInput}>
+        <TouchableOpacity style={styles.counterButtonLeft} onPress={() => step(onPlus)}>
+          <Text style={styles.counterButton}>+</Text>
+        </TouchableOpacity>
+        <View style={styles.counterDivider} />
+        <View style={styles.counterValueContainer}>
+          <TextInput
+            ref={inputRef}
+            value={display}
+            onChangeText={text => {
+              if (skipCommit.current) {
+                inputRef.current?.setNativeProps?.({text: shownRef.current});
+                return;
+              }
+              setDraft(text);
+            }}
+            onBlur={() => {
+              if (skipCommit.current) {
+                setDraft(null);
+                return;
+              }
+              if (draft == null) return;
+              commitText(draft);
+              setDraft(null);
+            }}
+            onSubmitEditing={() => {
+              if (draft == null) return;
+              commitText(draft);
+              setDraft(null);
+            }}
+            keyboardType={halfRooms ? 'decimal-pad' : 'numeric'}
+            returnKeyType="done"
+            style={styles.counterValueInput}
+            textAlign="center"
+          />
+          {!!suffix && <Text style={styles.counterValueSuffix}>{suffix}</Text>}
+        </View>
+        <View style={styles.counterDivider} />
+        <TouchableOpacity style={styles.counterButtonRight} onPress={() => step(onMinus)}>
+          <Text style={styles.counterButton}>−</Text>
+        </TouchableOpacity>
+      </View>
+      <View style={styles.divider} />
+    </View>
+  );
+}
+
 const RoomsFilterScreen = ({
   initialFilter,
   onClose,
@@ -36,7 +165,10 @@ const RoomsFilterScreen = ({
   const isBnb = selectedCategory === 5 || selectedCategory === '5';
 
   const [area, setArea] = useState(initialFilter?.area ?? 60);
-  const [rooms, setRooms] = useState(initialFilter?.rooms ?? 2);
+  const [rooms, setRooms] = useState(() => {
+    const initial = initialFilter?.rooms ?? 2;
+    return ROOM_STEPS.includes(initial) ? initial : nearestRoomStep(initial) ?? 2;
+  });
   const [floor, setFloor] = useState(initialFilter?.floor ?? 2);
   const [parkingEnabled, setParkingEnabled] = useState(
     initialFilter != null && initialFilter.parking != null,
@@ -85,68 +217,6 @@ const RoomsFilterScreen = ({
   const handleClear = () => {
     if (onSave) onSave(null);
     onClose?.();
-  };
-
-  const StepperRow = ({
-    label,
-    value,
-    suffix = '',
-    onMinus,
-    onPlus,
-    onCommitValue,
-  }) => {
-    const [draft, setDraft] = useState(String(value ?? ''));
-    const inputWidth = Math.max(20, String(draft || '').length * 11);
-
-    React.useEffect(() => {
-      setDraft(String(value ?? ''));
-    }, [value]);
-
-    const commitDraft = () => {
-      const normalized = String(draft ?? '').replace(/[^\d]/g, '');
-      if (!normalized) {
-        setDraft(String(value ?? ''));
-        return;
-      }
-      const parsed = Number.parseInt(normalized, 10);
-      if (!Number.isFinite(parsed)) {
-        setDraft(String(value ?? ''));
-        return;
-      }
-      onCommitValue(parsed);
-    };
-
-    return (
-      <View style={styles.sectionWrap}>
-        <Text style={styles.inputLabel}>{label}</Text>
-        <View style={styles.counterInput}>
-          <TouchableOpacity style={styles.counterButtonLeft} onPress={onPlus}>
-            <Text style={styles.counterButton}>+</Text>
-          </TouchableOpacity>
-          <View style={styles.counterDivider} />
-          <View style={styles.counterValueContainer}>
-            <TextInput
-              value={draft}
-              onChangeText={setDraft}
-              onBlur={commitDraft}
-              onSubmitEditing={commitDraft}
-              keyboardType="numeric"
-              returnKeyType="done"
-              style={[styles.counterValueInput, {width: inputWidth}]}
-              textAlign="center"
-            />
-            {!!suffix && (
-              <Text style={styles.counterValueSuffix}>{suffix}</Text>
-            )}
-          </View>
-          <View style={styles.counterDivider} />
-          <TouchableOpacity style={styles.counterButtonRight} onPress={onMinus}>
-            <Text style={styles.counterButton}>−</Text>
-          </TouchableOpacity>
-        </View>
-        <View style={styles.divider} />
-      </View>
-    );
   };
 
   const CheckRow = ({label, checked, onToggle}) => (
@@ -215,23 +285,24 @@ const RoomsFilterScreen = ({
             label="שטח הנכס"
             value={area}
             suffix='מ"ר'
-            onMinus={() => setArea(v => Math.max(1, v - 1))}
-            onPlus={() => setArea(v => v + 1)}
+            onMinus={() => setArea(v => Math.max(1, Number(v) - 1))}
+            onPlus={() => setArea(v => Number(v) + 1)}
             onCommitValue={next => setArea(Math.max(1, next))}
           />
         )}
         <StepperRow
           label="מספר חדרים"
           value={rooms}
-          onMinus={() => setRooms(Math.max(1, rooms - 1))}
-          onPlus={() => setRooms(rooms + 1)}
-          onCommitValue={next => setRooms(Math.max(1, next))}
+          halfRooms
+          onMinus={() => setRooms(current => shiftRoomStep(current, -1))}
+          onPlus={() => setRooms(current => shiftRoomStep(current, 1))}
+          onCommitValue={setRooms}
         />
         <StepperRow
           label="קומה"
           value={floor}
-          onMinus={() => setFloor(Math.max(0, floor - 1))}
-          onPlus={() => setFloor(floor + 1)}
+          onMinus={() => setFloor(v => Math.max(0, Number(v) - 1))}
+          onPlus={() => setFloor(v => Number(v) + 1)}
           onCommitValue={next => setFloor(Math.max(0, next))}
         />
 
@@ -369,7 +440,7 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 18,
     fontFamily: 'Rubik-Medium',
-    minWidth: 0,
+    minWidth: 48,
     paddingVertical: 0,
     paddingHorizontal: 0,
     textAlign: 'center',

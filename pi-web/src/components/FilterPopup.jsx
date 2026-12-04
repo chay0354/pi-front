@@ -27,6 +27,36 @@ const TITLES = {
 const digits = v => String(v ?? '').replace(/[^\d]/g, '');
 const formatMoney = n => (n == null || n === '' ? '' : Number(n).toLocaleString('en-US'));
 
+/** Rooms stepper: half-room jumps, then "6+" for six or more. */
+const ROOM_STEPS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, '6+'];
+
+function formatRoomStep(value) {
+  if (value === '6+') return '6+';
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '';
+  const half = Math.round(n * 2) / 2;
+  return Number.isInteger(half) ? String(half) : String(half);
+}
+
+function nearestRoomStep(raw) {
+  const text = String(raw ?? '').trim().replace(',', '.');
+  if (text === '6+' || text === '6 +') return '6+';
+  const n = Number(text);
+  if (!Number.isFinite(n)) return null;
+  if (n > 6) return '6+';
+  const half = Math.round(Math.max(1, n) * 2) / 2;
+  if (half > 6) return '6+';
+  return half < 1 ? 1 : half;
+}
+
+function roomStepIndex(value) {
+  const exact = ROOM_STEPS.indexOf(value);
+  if (exact >= 0) return exact;
+  const snapped = nearestRoomStep(value);
+  const idx = ROOM_STEPS.indexOf(snapped);
+  return idx < 0 ? 0 : idx;
+}
+
 function CheckRow({label, checked, onToggle}) {
   return (
     <button type="button" role="checkbox" aria-checked={checked} className={styles.checkRow} onClick={onToggle}>
@@ -36,11 +66,18 @@ function CheckRow({label, checked, onToggle}) {
   );
 }
 
-function Stepper({label, value, suffix, min = 0, max = Infinity, onChange, placeholder}) {
-  const [draft, setDraft] = useState(String(value ?? ''));
-  useEffect(() => setDraft(String(value ?? '')), [value]);
+function Stepper({label, value, suffix, min = 0, max = Infinity, steps, onChange, placeholder}) {
+  const format = v => (steps ? formatRoomStep(steps[roomStepIndex(v)]) : String(v ?? ''));
+  const [draft, setDraft] = useState(format(value));
+  useEffect(() => setDraft(format(value)), [value]);
   const clamp = n => Math.max(min, Math.min(max, n));
   const commit = () => {
+    if (steps) {
+      const next = nearestRoomStep(draft);
+      if (next == null) setDraft(format(value));
+      else onChange(next);
+      return;
+    }
     const d = digits(draft);
     if (!d) {
       if (placeholder) onChange(null);
@@ -49,17 +86,25 @@ function Stepper({label, value, suffix, min = 0, max = Infinity, onChange, place
     }
     onChange(clamp(parseInt(d, 10)));
   };
+  const shift = dir => {
+    if (!steps) {
+      onChange(clamp((value ?? min) + dir));
+      return;
+    }
+    const index = roomStepIndex(value);
+    onChange(steps[Math.max(0, Math.min(steps.length - 1, index + dir))]);
+  };
   return (
     <div className={styles.field}>
       {label && <span className={styles.label}>{label}</span>}
       <div className={styles.stepper}>
-        <button type="button" className={styles.stepBtn} aria-label="הוסף" onClick={() => onChange(clamp((value ?? min) + 1))}>
+        <button type="button" className={styles.stepBtn} aria-label="הוסף" onClick={() => shift(1)}>
           +
         </button>
         <span className={styles.stepValue}>
           <input
             className={styles.stepInput}
-            inputMode="numeric"
+            inputMode={steps ? 'decimal' : 'numeric'}
             value={draft}
             placeholder={placeholder}
             size={Math.max(2, draft.length || (placeholder ? placeholder.length : 2))}
@@ -69,7 +114,7 @@ function Stepper({label, value, suffix, min = 0, max = Infinity, onChange, place
           />
           {suffix && value != null && <span>{suffix}</span>}
         </span>
-        <button type="button" className={styles.stepBtn} aria-label="הפחת" onClick={() => onChange(clamp((value ?? min) - 1))}>
+        <button type="button" className={styles.stepBtn} aria-label="הפחת" onClick={() => shift(-1)}>
           −
         </button>
       </div>
@@ -219,7 +264,10 @@ function useChoiceSheet(value, options) {
 function useRoomsSheet(value, category) {
   const isBnb = Number(category) === 5;
   const [area, setArea] = useState(value?.area ?? 60);
-  const [rooms, setRooms] = useState(value?.rooms ?? 2);
+  const [rooms, setRooms] = useState(() => {
+    const initial = value?.rooms ?? 2;
+    return ROOM_STEPS.includes(initial) ? initial : nearestRoomStep(initial) ?? 2;
+  });
   const [floor, setFloor] = useState(value?.floor ?? 2);
   const [parkingOn, setParkingOn] = useState(value?.parking != null);
   const [parking, setParking] = useState(value?.parking ?? 1);
@@ -232,7 +280,7 @@ function useRoomsSheet(value, category) {
     body: (
       <>
         {!isBnb && <Stepper label="שטח הנכס" value={area} suffix='מ"ר' min={1} onChange={setArea} />}
-        <Stepper label="מספר חדרים" value={rooms} min={1} onChange={setRooms} />
+        <Stepper label="מספר חדרים" value={rooms} steps={ROOM_STEPS} onChange={setRooms} />
         <Stepper label="קומה" value={floor} onChange={setFloor} />
         <CheckRow label={isBnb ? 'כמות חנייה' : 'חנייה'} checked={parkingOn} onToggle={() => setParkingOn(v => !v)} />
         {parkingOn && <QtyPills value={parking} onChange={setParking} />}
@@ -481,6 +529,7 @@ export default function FilterPopup({
   kind,
   title,
   icon,
+  iconMask = false,
   value,
   category,
   onSave,
@@ -521,7 +570,11 @@ export default function FilterPopup({
           <div className={styles.heading}>
             {icon && (
               <span className={styles.headingIcon}>
-                <img src={icon} alt="" />
+                {iconMask ? (
+                  <span className={styles.headingIconMask} style={{'--icon': `url("${icon}")`}} aria-hidden />
+                ) : (
+                  <img src={icon} alt="" />
+                )}
               </span>
             )}
             <h2 className={styles.title}>{heading}</h2>

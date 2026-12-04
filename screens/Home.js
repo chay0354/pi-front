@@ -61,13 +61,18 @@ const isFeedPostListing = listing =>
 
 const listingHasVideo = listing => !!firstVideoUrl(listing);
 
+const isCompanyLikeListingType = listing => {
+  const t = String(listing?.subscription_type || '')
+    .trim()
+    .toLowerCase();
+  return t === 'company' || t === 'business';
+};
+
 const pickRandomCompanyProjectListing = (listings, excludeId = null) => {
   const candidates = (Array.isArray(listings) ? listings : []).filter(
     listing =>
       !isFeedPostListing(listing) &&
-      String(listing?.subscription_type || '')
-        .trim()
-        .toLowerCase() === 'company' &&
+      isCompanyLikeListingType(listing) &&
       listingHasVideo(listing),
   );
   if (candidates.length === 0) return null;
@@ -85,9 +90,7 @@ const filterCompanyVideoListings = listings =>
   (Array.isArray(listings) ? listings : []).filter(
     listing =>
       !isFeedPostListing(listing) &&
-      String(listing?.subscription_type || '')
-        .trim()
-        .toLowerCase() === 'company' &&
+      isCompanyLikeListingType(listing) &&
       listingHasVideo(listing),
   );
 
@@ -299,7 +302,7 @@ const Home = ({
       const res = await getListings({
         status: 'published',
         category: 1,
-        subscription_type: 'company',
+        subscription_type: 'company,business',
       });
       if (visitId !== featureAdVisitRef.current) return;
 
