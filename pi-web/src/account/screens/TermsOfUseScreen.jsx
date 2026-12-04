@@ -1,7 +1,7 @@
 import {useRef, useState} from 'react';
 import {Icon} from '../AccountUi';
 import RightDrawer from '../../components/RightDrawer';
-import {TERMS_OF_USE_HEBREW} from '../termsOfUseContent';
+import {TERMS_OF_USE_HEADINGS, TERMS_OF_USE_HEBREW} from '../termsOfUseContent';
 import styles from './TermsOfUseScreen.module.css';
 
 const PRIVACY_LINK_TEXT = 'מדיניות הפרטיות של החברה';
@@ -25,6 +25,20 @@ function buildTermsSegments() {
 }
 
 const TERMS_SEGMENTS = buildTermsSegments();
+const HEADINGS = new Set(TERMS_OF_USE_HEADINGS);
+
+/** The text with its heading lines in bold. */
+function withHeadings(text, keyPrefix) {
+  return text.split(/(\r?\n)/).map((part, i) =>
+    part.trim() && HEADINGS.has(part.trim()) ? (
+      <strong key={`${keyPrefix}-${i}`} className={styles.heading}>
+        {part}
+      </strong>
+    ) : (
+      part
+    ),
+  );
+}
 
 const readAccepted = () => {
   try {
@@ -64,17 +78,17 @@ export default function TermsOfUseScreen({onClose}) {
         <article className={styles.doc}>
           <h1 className={styles.title}>תנאי שימוש — פאי 2701</h1>
           <p className={styles.body}>
-            {TERMS_SEGMENTS.beforeLink}
+            {withHeadings(TERMS_SEGMENTS.beforeLink, 'before')}
             {TERMS_SEGMENTS.link ? (
               <button type="button" className={styles.link} onClick={scrollToPrivacy}>
                 {TERMS_SEGMENTS.link}
               </button>
             ) : null}
-            {TERMS_SEGMENTS.afterLink}
+            {withHeadings(TERMS_SEGMENTS.afterLink, 'after')}
           </p>
           {TERMS_SEGMENTS.privacySection ? (
             <p ref={privacyRef} className={styles.body}>
-              {TERMS_SEGMENTS.privacySection}
+              {withHeadings(TERMS_SEGMENTS.privacySection, 'privacy')}
             </p>
           ) : null}
         </article>
