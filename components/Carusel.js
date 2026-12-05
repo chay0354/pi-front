@@ -27,13 +27,17 @@ const TICK_STEP_STAGGER_MS = Platform.OS === 'ios' ? 50 : 40;
 /** Cap ticks from a single jump so a loop teleport never buzzes forever. */
 const TICK_MAX_STEPS = 8;
 
-/** Center PNGs are 612² with a 312px card → 104pt card (Figma 7:24438). */
-const CATEGORY_SLOT_W = 204;
-const CATEGORY_SLOT_H = 204;
-/** Side PNGs (308×481) render at Figma's 102.4×160pt. */
-const CATEGORY_SIDE_SCALE_X = 160 / CATEGORY_SLOT_H;
-/** Sides sit a little lower than the center slot; Figma keeps their bottom with the center card and their top about 18pt higher. */
-const CATEGORY_SIDE_DROP_Y = 10;
+/**
+ * Android keeps the category sizes it had before the Figma 7:24438 resize; iOS uses the resize.
+ * iOS: center PNGs are 612² with a 312px card → 104pt card; side PNGs (308×481) render at
+ * Figma's 102.4×160pt, a little lower than the center slot.
+ */
+const CATEGORY_LEGACY_SIZES = Platform.OS === 'android';
+const CATEGORY_SLOT_W = CATEGORY_LEGACY_SIZES ? 174 : 204;
+const CATEGORY_SLOT_H = CATEGORY_LEGACY_SIZES ? 212 : 204;
+const CATEGORY_SIDE_SCALE_X = CATEGORY_LEGACY_SIZES ? 0.64 : 160 / CATEGORY_SLOT_H;
+const CATEGORY_SIDE_DROP_Y = CATEGORY_LEGACY_SIZES ? 0 : 10;
+const CATEGORY_CENTER_LIFT_Y = CATEGORY_LEGACY_SIZES ? -2 : 0;
 
 const LOOP_COPIES = 7;
 const CENTER_SWITCH_HYSTERESIS_RATIO = 0.12;
@@ -257,7 +261,7 @@ const CarouselCategoryItem = memo(function CarouselCategoryItem({
 
       const translateY = offset.interpolate({
         inputRange: [-iW, 0, iW],
-        outputRange: [CATEGORY_SIDE_DROP_Y, 0, CATEGORY_SIDE_DROP_Y],
+        outputRange: [CATEGORY_SIDE_DROP_Y, CATEGORY_CENTER_LIFT_Y, CATEGORY_SIDE_DROP_Y],
         extrapolate: 'clamp',
       });
 
@@ -1013,7 +1017,7 @@ const styles = StyleSheet.create({
     height: 220,
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'flex-start',
+    justifyContent: CATEGORY_LEGACY_SIZES ? 'center' : 'flex-start',
     overflow: 'visible',
     flexShrink: 0,
   },

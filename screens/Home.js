@@ -926,7 +926,8 @@ const styles = StyleSheet.create({
   },
   /** Whole category carousel, shifted up without moving the project card. */
   carouselLift: {
-    transform: [{translateY: -18}],
+    // Android keeps the carousel where it was before the iOS resize.
+    transform: [{translateY: Platform.OS === 'android' ? 0 : -18}],
   },
   projectCardSlot: {
     flex: 1,
