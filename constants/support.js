@@ -1,5 +1,6 @@
-/** Tidio project public key for the support chat ("עזרה בצ׳אט"). Empty until the project is set up. */
-export const TIDIO_PUBLIC_KEY = String(process.env.EXPO_PUBLIC_TIDIO_PUBLIC_KEY || '').trim();
+/** Tidio project public key for the support chat ("עזרה בצ׳אט"); public, it is part of the widget's URL. */
+export const TIDIO_PUBLIC_KEY =
+  String(process.env.EXPO_PUBLIC_TIDIO_PUBLIC_KEY || '').trim() || '0ifokhw5mabk66kujpcmjzwqkedp1h8g';
 
 /** Tidio's full-page chat for this project, or null when the key is not set. */
 export const tidioChatUrl = () =>
