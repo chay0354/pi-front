@@ -313,7 +313,7 @@ export function ProfilePostsFeedView({listings, focusId, title, onClose, active}
       </header>
       <div className={styles.feed} ref={listRef} onScroll={onScroll}>
         {items.map((item, i) => (
-          <FeedCard key={item.id} item={item} active={active && i === activeIndex} />
+          <FeedCard key={item.id} item={item} active={active && i === activeIndex} fitPostMedia />
         ))}
       </div>
     </div>

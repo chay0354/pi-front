@@ -568,7 +568,14 @@ function PostTextLayer({payload, frameWidth, frameHeight}) {
   );
 }
 
-export function PostMedia({item, active}) {
+/** Tallest media box (stage px) when it follows the post's own shape. */
+const FIT_MEDIA_MAX_HEIGHT = 700;
+
+/**
+ * `fitToMedia`: size the box to the post's own aspect (as the app shows a single post)
+ * instead of the fixed wide feed frame, so portrait posts are tall and 16:9 fills edge to edge.
+ */
+export function PostMedia({item, active, fitToMedia = false}) {
   const [index, setIndex] = useState(0);
   const [muted, toggleMuted] = useFeedMuted();
   const showVideo = Boolean(item.videoUrl) && (item.preferVideo || item.images.length === 0);
@@ -576,20 +583,33 @@ export function PostMedia({item, active}) {
   const count = item.images.length;
   const colorFill = useColorEdgeFill(!showVideo ? still : '');
   const {bind: bindVideo, bindSound, soundNode, paused, togglePaused, seek} = useVideoPlayback(active && showVideo, !muted);
-  const canvas = editorCanvasFrame(AD_FRAME.width, AD_FRAME.height, item.postText);
+  const [naturalAspect, setNaturalAspect] = useState(0);
+  const noteAspect = (w, h) => {
+    if (fitToMedia && w > 0 && h > 0) setNaturalAspect(prev => prev || w / h);
+  };
+  const previewW = Number(item.postText?.previewWidth) || 0;
+  const previewH = Number(item.postText?.previewHeight) || 0;
+  const mediaAspect = fitToMedia ? (previewW > 0 && previewH > 0 ? previewW / previewH : naturalAspect) : 0;
+  const boxHeight =
+    mediaAspect > 0 ? Math.round(Math.min(FIT_MEDIA_MAX_HEIGHT, AD_FRAME.width / mediaAspect)) : AD_FRAME.height;
+  const canvas =
+    mediaAspect > 0
+      ? postTextFrame(AD_FRAME.width, boxHeight, mediaAspect, 1)
+      : editorCanvasFrame(AD_FRAME.width, AD_FRAME.height, item.postText);
 
   return (
     <div
       className={styles.postMedia}
-      style={
-        colorFill
+      style={{
+        ...(boxHeight !== AD_FRAME.height ? {height: boxHeight} : null),
+        ...(colorFill
           ? {
               background: colorFill.solid
                 ? colorFill.left
                 : `linear-gradient(to right, ${colorFill.left}, ${colorFill.right})`,
             }
-          : undefined
-      }>
+          : null),
+      }}>
       {showVideo ? (
         still ? (
           <img className={styles.postBlur} src={still} alt="" />
@@ -618,9 +638,15 @@ export function PostMedia({item, active}) {
             muted
             loop
             playsInline
+            onLoadedMetadata={e => noteAspect(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
           />
         ) : still ? (
-          <img className={styles.postCanvasMedia} src={still} alt={item.description || ''} />
+          <img
+            className={styles.postCanvasMedia}
+            src={still}
+            alt={item.description || ''}
+            onLoad={e => noteAspect(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}
+          />
         ) : (
           <p className={styles.postFrameText} dir="auto">
             {item.description}
@@ -1125,7 +1151,7 @@ function AdDescription({text, onExpanded}) {
   );
 }
 
-export default function FeedCard({item, active}) {
+export default function FeedCard({item, active, fitPostMedia = false}) {
   const [descriptionOpen, setDescriptionOpen] = useState(false);
   const [sheet, setSheet] = useState(null);
   const [report, setReport] = useState(null);
@@ -1249,7 +1275,7 @@ export default function FeedCard({item, active}) {
           </div>
         </header>
 
-        <PostMedia item={item} active={active} />
+        <PostMedia item={item} active={active} fitToMedia={fitPostMedia} />
 
         <footer className={`${styles.bottomInfo} ${styles.postBottom}`}>
           <div className={styles.postBottomRow}>
