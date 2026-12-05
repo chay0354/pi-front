@@ -2894,7 +2894,10 @@ function App() {
               />
             )}
             {currentScreen === screenName.supportChat && (
-              <SupportChatScreen onClose={() => setCurrentScreen(screenName.settings)} />
+              <SupportChatScreen
+                currentUser={currentUser}
+                onClose={() => setCurrentScreen(screenName.settings)}
+              />
             )}
             {currentScreen === screenName.feedbackSuggestion && (
               <FeedbackSuggestionScreen

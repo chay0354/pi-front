@@ -10,14 +10,16 @@ import {
 } from 'react-native';
 import {WebView} from 'react-native-webview';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {tidioChatUrl} from '../constants/support';
+import {TIDIO_PAGE_BASE_URL, tidioChatUrl, tidioWidgetHtml} from '../constants/support';
 
 /**
  * עזרה בצ׳אט — the Tidio support chat, full screen, opened from the main menu.
+ * Native: the Tidio widget in Hebrew with the signed-in user identified (no email asked).
  */
-const SupportChatScreen = ({onClose}) => {
+const SupportChatScreen = ({onClose, currentUser = null}) => {
   const insets = useSafeAreaInsets();
   const url = tidioChatUrl();
+  const html = Platform.OS === 'web' ? null : tidioWidgetHtml(currentUser);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
 
@@ -47,11 +49,16 @@ const SupportChatScreen = ({onClose}) => {
     content = (
       <View style={styles.webWrap}>
         <WebView
-          source={{uri: url}}
+          source={{html, baseUrl: TIDIO_PAGE_BASE_URL}}
+          originWhitelist={['*']}
           style={styles.web}
-          onLoadEnd={() => setLoading(false)}
+          onMessage={e => {
+            const msg = e?.nativeEvent?.data;
+            if (msg === 'ready') setLoading(false);
+            else if (msg === 'close') onClose?.();
+            else if (msg === 'error') setFailed(true);
+          }}
           onError={() => setFailed(true)}
-          onHttpError={() => setFailed(true)}
           javaScriptEnabled
           domStorageEnabled
           sharedCookiesEnabled
