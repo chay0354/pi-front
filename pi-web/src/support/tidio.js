@@ -23,6 +23,8 @@ function loadTidio(user) {
   if (loading) return loading;
   const visitor = visitorFrom(user);
   if (visitor) document.tidioIdentify = visitor;
+  // Hebrew widget whatever the browser's language.
+  document.tidioChatLang = 'he';
   loading = new Promise((resolve, reject) => {
     document.addEventListener(
       'tidioChat-ready',
