@@ -38,6 +38,18 @@ export function tidioWidgetHtml(user) {
 <script>
   var post = function (m) { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(m); };
   var visitor = ${visitor};
+  // Tidio prefers the language stored with an earlier visitor over tidioChatLang:
+  // once, forget a stored visitor that is not Hebrew so the chat opens in Hebrew.
+  try {
+    if (!localStorage.getItem('pi_tidio_he_v1')) {
+      var keys = Object.keys(localStorage).filter(function (k) { return k.indexOf('tidio_') === 0; });
+      var stateKey = keys.filter(function (k) { return /^tidio_state_[^_]+$/.test(k); })[0];
+      var lang = '';
+      try { lang = String(((JSON.parse(localStorage.getItem(stateKey) || 'null') || {}).visitor || {}).lang || '').toLowerCase(); } catch (e) {}
+      if (keys.length && lang !== 'he') keys.forEach(function (k) { localStorage.removeItem(k); });
+      localStorage.setItem('pi_tidio_he_v1', '1');
+    }
+  } catch (e) {}
   if (visitor) document.tidioIdentify = visitor;
   document.tidioChatLang = 'he';
   document.addEventListener('tidioChat-ready', function () {
