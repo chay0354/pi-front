@@ -56,6 +56,22 @@
   min-height: 0;
   overflow: auto;
   padding: 0 0 12px;
+  /* Thin, dark scrollbar like the other site panels instead of the browser's default. */
+  scrollbar-width: thin;
+  scrollbar-color: #4d4966 transparent;
+}
+
+.list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.list::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: #4d4966;
 }
 
 .empty {
