@@ -18,9 +18,37 @@ function visitorFrom(user) {
   return {distinct_id: id || email, ...(email ? {email} : {}), ...(name ? {name} : {})};
 }
 
+const HEBREW_RESET_FLAG = 'pi_tidio_he_v1';
+
+/**
+ * Tidio keeps the language a visitor first came with and prefers it over `tidioChatLang`,
+ * so anyone who opened the chat in an English browser before stays in English. Once per
+ * browser, forget a stored visitor whose language is not Hebrew; the next load starts a
+ * new visitor in Hebrew (signed-in users are re-linked through `tidioIdentify`).
+ */
+function resetNonHebrewVisitor() {
+  try {
+    if (localStorage.getItem(HEBREW_RESET_FLAG)) return;
+    const keys = Object.keys(localStorage).filter(k => k.startsWith('tidio_'));
+    const stateKey = keys.find(k => /^tidio_state_[^_]+$/.test(k));
+    let lang = '';
+    try {
+      const state = stateKey ? JSON.parse(localStorage.getItem(stateKey) || 'null') : null;
+      lang = String(state?.visitor?.lang || '').toLowerCase();
+    } catch {
+      /* unreadable state counts as stale */
+    }
+    if (keys.length && lang !== 'he') keys.forEach(k => localStorage.removeItem(k));
+    localStorage.setItem(HEBREW_RESET_FLAG, '1');
+  } catch {
+    /* storage blocked: nothing to reset */
+  }
+}
+
 function loadTidio(user) {
   if (window.tidioChatApi) return Promise.resolve(window.tidioChatApi);
   if (loading) return loading;
+  resetNonHebrewVisitor();
   const visitor = visitorFrom(user);
   if (visitor) document.tidioIdentify = visitor;
   // Hebrew widget whatever the browser's language.
