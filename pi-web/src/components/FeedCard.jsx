@@ -570,6 +570,9 @@ function PostTextLayer({payload, frameWidth, frameHeight}) {
 
 /** Tallest media box (stage px) when it follows the post's own shape. */
 const FIT_MEDIA_MAX_HEIGHT = 700;
+/** Media this close to the box's shape covers it (at most ~15% cropped); outside it, fit + blur. */
+const COVER_MIN_RATIO = 0.85;
+const COVER_MAX_RATIO = 1.2;
 
 /**
  * `fitToMedia`: size the box to the post's own aspect (as the app shows a single post)
@@ -583,19 +586,33 @@ export function PostMedia({item, active, fitToMedia = false}) {
   const count = item.images.length;
   const colorFill = useColorEdgeFill(!showVideo ? still : '');
   const {bind: bindVideo, bindSound, soundNode, paused, togglePaused, seek} = useVideoPlayback(active && showVideo, !muted);
-  const [naturalAspect, setNaturalAspect] = useState(0);
-  const noteAspect = (w, h) => {
-    if (fitToMedia && w > 0 && h > 0) setNaturalAspect(prev => prev || w / h);
+  // Natural aspect of each shown file (video or carousel image), read when it loads.
+  const [aspects, setAspects] = useState({});
+  const shownSrc = showVideo ? item.videoUrl : still;
+  const noteAspect = (src, w, h) => {
+    if (src && w > 0 && h > 0) setAspects(prev => (prev[src] ? prev : {...prev, [src]: w / h}));
   };
+  const naturalAspect = aspects[shownSrc] || 0;
   const previewW = Number(item.postText?.previewWidth) || 0;
   const previewH = Number(item.postText?.previewHeight) || 0;
-  const mediaAspect = fitToMedia ? (previewW > 0 && previewH > 0 ? previewW / previewH : naturalAspect) : 0;
+  const previewAspect = previewW > 0 && previewH > 0 ? previewW / previewH : 0;
+  // Saved text is placed on the editor's frame, so such posts size by that frame.
+  const hasTextOverlay = Boolean(item.postText?.overlays?.length);
+  const mediaAspect = hasTextOverlay || fitToMedia ? previewAspect || naturalAspect : naturalAspect;
   const boxHeight =
-    mediaAspect > 0 ? Math.round(Math.min(FIT_MEDIA_MAX_HEIGHT, AD_FRAME.width / mediaAspect)) : AD_FRAME.height;
-  const canvas =
-    mediaAspect > 0
+    fitToMedia && mediaAspect > 0
+      ? Math.round(Math.min(FIT_MEDIA_MAX_HEIGHT, AD_FRAME.width / mediaAspect))
+      : AD_FRAME.height;
+  // Wide media close to the box's shape (e.g. 16:9) fills it edge to edge, cropping a little;
+  // anything else (phone portrait, square, 4:3) is fitted whole over the blurred backdrop.
+  const boxAspect = AD_FRAME.width / boxHeight;
+  const coverBox = mediaAspect >= boxAspect * COVER_MIN_RATIO && mediaAspect <= boxAspect * COVER_MAX_RATIO;
+  const canvas = coverBox
+    ? {width: AD_FRAME.width, height: boxHeight, left: 0, top: 0}
+    : mediaAspect > 0
       ? postTextFrame(AD_FRAME.width, boxHeight, mediaAspect, 1)
       : editorCanvasFrame(AD_FRAME.width, AD_FRAME.height, item.postText);
+  const canvasMediaStyle = coverBox ? {objectFit: 'cover'} : undefined;
 
   return (
     <div
@@ -638,14 +655,16 @@ export function PostMedia({item, active, fitToMedia = false}) {
             muted
             loop
             playsInline
-            onLoadedMetadata={e => noteAspect(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
+            style={canvasMediaStyle}
+            onLoadedMetadata={e => noteAspect(item.videoUrl, e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
           />
         ) : still ? (
           <img
             className={styles.postCanvasMedia}
             src={still}
             alt={item.description || ''}
-            onLoad={e => noteAspect(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}
+            style={canvasMediaStyle}
+            onLoad={e => noteAspect(still, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}
           />
         ) : (
           <p className={styles.postFrameText} dir="auto">
