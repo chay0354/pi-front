@@ -16,12 +16,14 @@ import ProfileAvatar, {
   PROFILE_RING_COLORS,
 } from './ProfileAvatar';
 
-/** Figma 7:24450 — 78pt ring, 66pt photo (6pt inset), 20pt between rings. */
-const OUTER = 78;
-const ITEM_SPACING = 20;
+/** Android keeps the story sizes it had before the Figma 7:24450 resize; iOS uses the resize. */
+const STORY_LEGACY_SIZES = Platform.OS === 'android';
+/** iOS (Figma 7:24450): 78pt ring, 66pt photo (6pt inset), 20pt between rings. */
+const OUTER = STORY_LEGACY_SIZES ? 76 : 78;
+const ITEM_SPACING = STORY_LEGACY_SIZES ? 15 : 20;
 const PHOTO_INSET = 6;
-/** ProfileAvatar ring band is size·3.5/82; the gap fills the rest of the inset. */
-const STORY_RING_GAP = PHOTO_INSET - (OUTER * 3.5) / 82;
+/** ProfileAvatar ring band is size·3.5/82; on iOS the gap fills the rest of the inset. */
+const STORY_RING_GAP = STORY_LEGACY_SIZES ? 3.5 : PHOTO_INSET - (OUTER * 3.5) / 82;
 
 /**
  * App is forceRTL, so a horizontal FlatList naturally starts on the right and
@@ -101,7 +103,7 @@ const StoryRingItem = memo(function StoryRingItem({ring, onRingPress, playing}) 
           ) : null
         }
       />
-      <Text style={styles.label} numberOfLines={2}>
+      <Text style={styles.label} numberOfLines={STORY_LEGACY_SIZES ? 1 : 2}>
         {ring.display_name || 'משתמש'}
       </Text>
     </TouchableOpacity>
@@ -187,7 +189,7 @@ const styles = StyleSheet.create({
   row: {
     paddingHorizontal: 20,
     // Top-align so a two-line name grows downward and the ring stays put.
-    alignItems: 'flex-start',
+    alignItems: STORY_LEGACY_SIZES ? 'center' : 'flex-start',
     paddingVertical: 4,
     flexGrow: 1,
     ...(Platform.OS === 'web' ? {direction: 'ltr'} : null),
@@ -198,15 +200,14 @@ const styles = StyleSheet.create({
   item: {
     width: OUTER,
     alignItems: 'center',
-    gap: 12,
+    gap: STORY_LEGACY_SIZES ? 6 : 12,
   },
   label: {
     color: '#fff',
-    fontSize: 14,
-    lineHeight: 16,
-    letterSpacing: 0.14,
     textAlign: 'center',
-    width: OUTER,
+    ...(STORY_LEGACY_SIZES
+      ? {fontSize: 11, width: OUTER + 8}
+      : {fontSize: 14, lineHeight: 16, letterSpacing: 0.14, width: OUTER}),
     fontFamily: 'Rubik-Regular',
   },
   videoFill: {
