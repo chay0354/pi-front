@@ -264,6 +264,9 @@ export const scalePostTextOverlayBlock = (
   const isThumb = Number(feedWidth) > 0 && Number(feedWidth) < 220;
   const minFont = isThumb ? 5 : 10;
   const snapFont = raw => Math.max(minFont, Math.round(raw));
+  // On small frames the font stops at `minFont` while the box keeps shrinking, so text
+  // wrapped letter by letter. Grow the box by the same factor the font was held up.
+  const fontGrow = (raw, snapped) => (raw > 0 && snapped > raw ? snapped / raw : 1);
   const widthSlack = 2;
   const chipExtra = (fontSize, authoredFontSize) =>
     Number(block.bgMode) > 0 ? Math.ceil(20 * (fontSize / Math.max(1, authoredFontSize))) : 0;
@@ -290,7 +293,9 @@ export const scalePostTextOverlayBlock = (
         translateX: Math.round(stageX * scale),
         translateY: Math.round(stageY * (feedHeight / stageH)),
         width: Math.ceil(
-          (Number(block.maxWidth) > 0 ? Number(block.maxWidth) : stageW * 0.88) * scale +
+          (Number(block.maxWidth) > 0 ? Number(block.maxWidth) : stageW * 0.88) *
+            scale *
+            fontGrow(authoredFontSize * scale, fontSize) +
             widthSlack +
             chipExtra(fontSize, authoredFontSize),
         ),
@@ -308,15 +313,15 @@ export const scalePostTextOverlayBlock = (
       const relY = (nyStage * previewHeight - POST_STAGE_HEADER_BAND - POST_STAGE_MARGIN_TOP) / stageH;
       const nFontW = Number(block.nFontW);
       const scale = feedWidth / stageW;
-      const fontSize = snapFont(
-        Number.isFinite(nFontW) && nFontW > 0 ? nFontW * previewWidth * scale : authoredFontSize * scale,
-      );
+      const rawStageFont =
+        Number.isFinite(nFontW) && nFontW > 0 ? nFontW * previewWidth * scale : authoredFontSize * scale;
+      const fontSize = snapFont(rawStageFont);
       const nw = Number(block.nw);
       return {
         translateX: Math.round(relX * feedWidth),
         translateY: Math.round(relY * feedHeight),
         width: Math.ceil(
-          (Number.isFinite(nw) && nw > 0 ? nw * previewWidth : stageW * 0.88) * scale +
+          (Number.isFinite(nw) && nw > 0 ? nw * previewWidth : stageW * 0.88) * scale * fontGrow(rawStageFont, fontSize) +
             widthSlack +
             chipExtra(fontSize, authoredFontSize),
         ),
@@ -349,7 +354,8 @@ export const scalePostTextOverlayBlock = (
             ? nFont * feedHeight
             : authoredFontSize * (previewWidth > 0 ? feedWidth / previewWidth : 1);
     const fontSize = snapFont(rawFontSize);
-    const baseWidth = Number.isFinite(nw) && nw > 0 ? nw * feedWidth : feedWidth * 0.88;
+    const baseWidth =
+      (Number.isFinite(nw) && nw > 0 ? nw * feedWidth : feedWidth * 0.88) * fontGrow(rawFontSize, fontSize);
     return {
       translateX: Math.round(nx * feedWidth),
       translateY: Math.round(ny * feedHeight),
@@ -378,7 +384,9 @@ export const scalePostTextOverlayBlock = (
     translateX: hasPreview ? Math.round(baseX * scaleX) : baseX,
     translateY: hasPreview ? Math.round(baseY * scaleY) : baseY,
     width:
-      (block.maxWidth != null && hasPreview ? Math.round(block.maxWidth * scaleX) : Math.round(feedWidth * 0.88)) +
+      (block.maxWidth != null && hasPreview
+        ? Math.round(block.maxWidth * scaleX * fontGrow((block.fontSize ?? DEFAULT_FONT_SIZE) * fontScale, fontSize))
+        : Math.round(feedWidth * 0.88)) +
       widthSlack +
       chipExtra(fontSize, block.fontSize ?? DEFAULT_FONT_SIZE),
     padding: 0,
