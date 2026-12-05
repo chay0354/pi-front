@@ -14,6 +14,7 @@ import imgPrev from '../assets/figma/story/nav.svg';
 import imgNext from '../assets/figma/story/nav-next.svg';
 import imgRing from '../assets/figma/story/ring.svg';
 import imgRingSm from '../assets/figma/story/ring-sm.svg';
+import {ProfileAvatar} from '../profile/ProfileParts';
 import styles from './StoryScreen.module.css';
 
 const IMAGE_MS = 12000;
@@ -77,8 +78,10 @@ function storyClock(ring) {
   });
 }
 
-function Avatar({src, size, ring, ringSize, plain = false}) {
+function Avatar({src, size, ring, ringSize, plain = false, subscriptionType}) {
   const [failed, setFailed] = useState(false);
+  // No live story: the profile ring every other screen draws (gold or blue by account type).
+  if (plain) return <ProfileAvatar uri={src} size={size} subscriptionType={subscriptionType} />;
   return (
     <span className={`${styles.avatar} ${plain ? styles.avatarPlain : ''}`} style={{width: size, height: size}}>
       {plain ? null : <img className={styles.avatarRing} src={ring} alt="" width={ringSize} height={ringSize} />}
@@ -283,7 +286,14 @@ export default function StoryScreen({rings, subscriptionId, onClose, onOpenProfi
                 className={`${styles.railRow} ${active ? styles.railRowActive : ''}`}
                 data-active={active || undefined}
                 onClick={() => openUser(index)}>
-                <Avatar src={item.profile_image_url} size={78} ring={imgRing} ringSize={77} plain={!story} />
+                <Avatar
+                  src={item.profile_image_url}
+                  size={78}
+                  ring={imgRing}
+                  ringSize={77}
+                  plain={!story}
+                  subscriptionType={item.subscription_type}
+                />
                 <span className={styles.railText}>
                   {story && time ? <span className={styles.railTime}>{time}</span> : null}
                   {!story && role ? <span className={styles.railTime}>{role}</span> : null}
@@ -367,7 +377,7 @@ export default function StoryScreen({rings, subscriptionId, onClose, onOpenProfi
                   type="button"
                   className={styles.identity}
                   onClick={() => onOpenProfile?.(ring)}>
-                  <Avatar src={ring.profile_image_url} size={52} ring={imgRingSm} ringSize={52} plain={!hasStory} />
+                  <Avatar src={ring.profile_image_url} size={52} ring={imgRingSm} ringSize={52} plain={!hasStory} subscriptionType={ring.subscription_type} />
                   <span className={styles.identityName}>{ring.display_name}</span>
                 </button>
                 {hasStory ? (

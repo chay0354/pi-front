@@ -129,7 +129,7 @@ const proTitle = item => String(item?.display_name || (isBroker(item) ? 'תיו�
 const proPoster = (item, videoUri) => (videoUri && muxThumbnailUri(videoUri, {width: 720, time: 0})) || item?.profile_image_url || '';
 
 /** Regular view: one feed-sized card per professional, like the TikTok feed column. */
-function ProfessionalCard({item, active, muted, onToggleMute, onOpen}) {
+function ProfessionalCard({item, active, muted, onToggleMute, onMutedChange, onOpen}) {
   const videoUri = resolveVideoUri(item);
   const poster = proPoster(item, videoUri);
   const title = proTitle(item);
@@ -151,7 +151,9 @@ function ProfessionalCard({item, active, muted, onToggleMute, onOpen}) {
       if (play && typeof play.catch === 'function') {
         play.catch(() => {
           if (node.muted) return;
+          // The browser refused sound before a click: play muted, and say so on the button.
           node.muted = true;
+          onMutedChange?.(true);
           node.play?.().catch(() => {});
         });
       }
@@ -159,7 +161,7 @@ function ProfessionalCard({item, active, muted, onToggleMute, onOpen}) {
     start();
     node.addEventListener('loadeddata', start);
     return () => node.removeEventListener('loadeddata', start);
-  }, [active, muted, videoUri]);
+  }, [active, muted, videoUri, onMutedChange]);
 
   return (
     <article className={styles.feedCard} data-pro-id={item.id} aria-label={title}>
@@ -434,6 +436,7 @@ export default function ProfessionalsDirectoryScreen({
                   active={!filtersOpen && i === activeIndex}
                   muted={muted}
                   onToggleMute={() => setMuted(value => !value)}
+                  onMutedChange={setMuted}
                   onOpen={() => onOpenProfessional?.(item)}
                 />
               ))}

@@ -882,7 +882,8 @@ button.contactRow {
 .gridTile {
   position: relative;
   display: block;
-  aspect-ratio: 9 / 16;
+  /* Same cell shape as the app's profile grid (width / height = 0.78). */
+  aspect-ratio: 0.78;
   overflow: hidden;
   border-radius: 18px;
   background: #1e1d27;

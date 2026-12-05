@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import iconMute from '../assets/figma/piai/results/mute.svg';
+import iconUnmute from '../assets/figma/piai/results/unmute.svg';
 import iconPin from '../assets/figma/piai/results/pro-pin.svg';
 import iconChat from '../assets/figma/piai/results/pichat-union.svg';
 import iconChatMark from '../assets/figma/piai/results/pichat-mark.svg';
@@ -102,7 +103,7 @@ export default function AiProfessionalCard({item, onOpen, onMessage}) {
               event.stopPropagation();
               setMuted(value => !value);
             }}>
-            <img src={iconMute} alt="" width={24} height={24} />
+            <img src={muted ? iconMute : iconUnmute} alt="" width={24} height={24} />
           </button>
         ) : null}
       </div>

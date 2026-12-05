@@ -313,13 +313,16 @@
 }
 
 .embedded .fiveRing {
-  width: 32px;
-  height: 32px;
-  margin-left: -4px;
+  /* The ring art is mostly glow: 46px makes its star as tall as the 1–4 composites (36x28). */
+  width: 46px;
+  height: 46px;
+  margin: -9px 0 -9px -12px;
 }
 
 .embedded .fiveNum {
-  font-size: 13px;
+  font-size: 11px;
+  font-weight: 700;
+  margin-top: 4px;
 }
 
 .embedded .dismiss {
