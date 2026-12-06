@@ -59,6 +59,7 @@ export default function FeedScreen({
   const [sidebarFilterId, setSidebarFilterId] = useState(null);
   const [purposes, setPurposes] = useState({rent: true, sale: true});
   const [query, setQuery] = useState('');
+  const [piSearchOpen, setPiSearchOpen] = useState(false);
   const [feedFilters, setFeedFilters] = useState(EMPTY_FEED_FILTERS);
   const [searchQuery, setSearchQuery] = useState(null);
   const [openPanel, setOpenPanel] = useState(initialPanel);
@@ -476,24 +477,32 @@ export default function FeedScreen({
           selectedFilterId={sidebarFilterId}
           onSelectFilter={setSidebarFilterId}
           query={query}
-          onQueryChange={setQuery}
+          onQueryChange={value => {
+            setQuery(value);
+            if (String(value).trim()) setPiSearchOpen(true);
+          }}
           onSubmitQuery={() => {}}>
-          {query.trim() ? (
-            <UserSearchPanel
-              embedded
-              query={query}
-              onQueryChange={setQuery}
-              onClose={() => setQuery('')}
-              currentUser={currentUser}
-              onOpenPost={listing => {
-                setQuery('');
-                const index = entries.findIndex(entry => entry.item && String(entry.item.id) === String(listing?.id));
-                if (index >= 0) scrollToIndex(index);
-              }}
-            />
-          ) : null}
         </RightPanel>
       </div>
+
+      {piSearchOpen ? (
+        <UserSearchPanel
+          embedded
+          query={query}
+          onQueryChange={setQuery}
+          onClose={() => {
+            setPiSearchOpen(false);
+            setQuery('');
+          }}
+          currentUser={currentUser}
+          onOpenPost={listing => {
+            setPiSearchOpen(false);
+            setQuery('');
+            const index = entries.findIndex(entry => entry.item && String(entry.item.id) === String(listing?.id));
+            if (index >= 0) scrollToIndex(index);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

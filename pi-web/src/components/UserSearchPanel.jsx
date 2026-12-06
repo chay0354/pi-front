@@ -14,6 +14,9 @@ import {getListingFeedAvatarUrl, getUserProfileImageUrl, shouldForceGoldRingForL
 import {ProfileAvatar} from '../profile/ProfileParts';
 import MdiIcon from '../publish/MdiIcon';
 import styles from './UserSearchPanel.module.css';
+import sheet from './FilterPopup.module.css';
+import iconClose from '../assets/figma/filter-panel/close.svg';
+import divider from '../assets/figma/filter-panel/divider.svg';
 
 const listOf = value => {
   if (Array.isArray(value)) return value.map(v => String(v || '').trim()).filter(Boolean);
@@ -257,30 +260,8 @@ export default function UserSearchPanel({query, onQueryChange, onClose, currentU
     clearRecentUserSearches(currentUser.email);
   };
 
-  return (
+  const results = (
     <>
-      {embedded ? null : <div className={styles.backdrop} onClick={onClose} />}
-      <section
-        className={embedded ? styles.embedded : styles.panel}
-        role={embedded ? 'region' : 'dialog'}
-        aria-label="חיפוש משתמשים או האשטאגים"
-        id={embedded ? 'pi-user-search-results' : undefined}>
-        {embedded ? null : (
-        <div className={styles.field}>
-          <input
-            className={styles.input}
-            value={query}
-            onChange={e => onQueryChange(e.target.value)}
-            placeholder="חיפוש משתמשים או האשטאגים"
-            dir="rtl"
-            autoFocus
-          />
-          <button type="button" className={styles.iconBtn} aria-label="נקה חיפוש" onClick={() => onQueryChange('')}>
-            <MdiIcon path={mdiClose} size={23} color="#fff" />
-          </button>
-        </div>
-        )}
-
         {tag ? (
           <div className={styles.explore}>
             <button type="button" className={styles.back} onClick={() => setTag(null)}>
@@ -398,6 +379,93 @@ export default function UserSearchPanel({query, onQueryChange, onClose, currentU
             </div>
           </>
         )}
+    </>
+  );
+
+  if (embedded) {
+    const first = shown[0];
+    const save = () => {
+      if (first?.type === 'hashtag') setTag(first.tag);
+      else if (first) openUser(first);
+      else onClose?.();
+    };
+    return (
+      <>
+        <div className={sheet.backdrop} onClick={onClose} aria-hidden />
+        <section
+          className={`${sheet.popup} ${styles.sheet}`}
+          role="dialog"
+          aria-label="חיפוש בפאי"
+          id="pi-user-search-results"
+          onKeyDown={e => {
+            if (e.key === 'Enter' && e.target instanceof HTMLInputElement) save();
+          }}>
+          <header className={sheet.header}>
+            <span className={sheet.headerSpacer} aria-hidden />
+            <div className={sheet.heading}>
+              <h2 className={sheet.title}>חיפוש בפאי</h2>
+            </div>
+            <button type="button" className={sheet.close} aria-label="סגור" onClick={onClose}>
+              <img src={iconClose} alt="" />
+            </button>
+          </header>
+          <div className={sheet.slot}>
+            <div className={sheet.topDivider} aria-hidden>
+              <img src={divider} alt="" />
+            </div>
+            <div className={sheet.body}>
+              <label className={sheet.field}>
+                <span className={sheet.label}>מה לחפש?</span>
+                <input
+                  className={sheet.text}
+                  value={query}
+                  placeholder="חיפוש משתמשים או האשטאגים"
+                  dir="rtl"
+                  autoFocus
+                  onChange={e => onQueryChange(e.target.value)}
+                />
+              </label>
+              <div className={styles.sheetResults}>{results}</div>
+            </div>
+          </div>
+          <footer className={sheet.footer}>
+            <button type="button" className={sheet.save} onClick={save}>
+              שמור
+            </button>
+            <button type="button" className={sheet.clear} onClick={onClose}>
+              נקה
+            </button>
+          </footer>
+        </section>
+      </>
+    );
+  }
+
+  return (
+    <>
+      {embedded ? null : <div className={styles.backdrop} onClick={onClose} />}
+      <section
+        className={embedded ? styles.embedded : styles.panel}
+        role={embedded ? 'region' : 'dialog'}
+        aria-label="חיפוש משתמשים או האשטאגים"
+        id={embedded ? 'pi-user-search-results' : undefined}>
+        {embedded ? null : (
+        <div className={styles.field}>
+          <input
+            className={styles.input}
+            value={query}
+            onChange={e => onQueryChange(e.target.value)}
+            placeholder="חיפוש משתמשים או האשטאגים"
+            dir="rtl"
+            autoFocus
+          />
+          <button type="button" className={styles.iconBtn} aria-label="נקה חיפוש" onClick={() => onQueryChange('')}>
+            <MdiIcon path={mdiClose} size={23} color="#fff" />
+          </button>
+        </div>
+        )}
+
+        {results}
       </section>
     </>
   );
