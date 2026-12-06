@@ -7,7 +7,6 @@ import RightPanel from '../components/RightPanel';
 import FeedCard from '../components/FeedCard';
 import FeedArrows from '../components/FeedArrows';
 import GridCard from '../components/GridCard';
-import PiAiListingCard from '../home/PiAiListingCard';
 import EmptyState from '../components/EmptyState';
 import RecommendedPros from '../components/RecommendedPros';
 import RecommendedProjects from '../components/RecommendedProjects';
@@ -298,8 +297,6 @@ export default function FeedScreen({
     return null;
   };
 
-  const bnbGrid = Number(category) === 5 && !likedView;
-
   return (
     <div className={styles.screen}>
       <TopBar selectedCategory={category} onSelectCategory={selectCategory} onHome={onHome} onMenu={onMenu} />
@@ -313,15 +310,10 @@ export default function FeedScreen({
       {gridView ? (
         <div className={styles.gridColumn}>
           {statusMessage(gridItems.length)}
-          {/* BNB uses the Pi AI result card, at the same size as in Pi AI. */}
-          <div className={bnbGrid ? `${styles.grid} ${styles.piAiGrid}` : styles.grid}>
-            {gridItems.map(item =>
-              bnbGrid ? (
-                <PiAiListingCard key={item.id} item={item} />
-              ) : (
-                <GridCard key={item.id} item={item} onRequestUnlike={likedView ? setPendingUnlike : undefined} />
-              ),
-            )}
+          <div className={styles.grid}>
+            {gridItems.map(item => (
+              <GridCard key={item.id} item={item} onRequestUnlike={likedView ? setPendingUnlike : undefined} />
+            ))}
           </div>
         </div>
       ) : (
