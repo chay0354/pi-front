@@ -82,7 +82,7 @@ function subscriptionCopy(type, isAgreed) {
     case subscriptionTypes.broker:
     default:
       return {
-        headline: 'אמיר, אתה מתווך?',
+        headline: 'אתם מתווכים?',
         subLead: isAgreed ? 'אמת את חשבונך וקבל' : 'הירשמו למנוי וקבלו',
         subMid: ' ',
         featuresTitle: 'מה כלול בגישה המלאה?',

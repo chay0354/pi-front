@@ -100,7 +100,7 @@ function getFirstName(user) {
  *
  * For the broker flow the screen has two visual states:
  *   - Not agreed: generic headline ("מתווכים?") + invitation subtitle
- *   - Agreed:    personalized headline ("{שם}, אתה מתווך?") + verification subtitle
+ *   - Agreed:    headline ("אתם מתווכים?") + verification subtitle
  */
 function subscriptionCopy(type, isAgreed, user) {
   switch (type) {
@@ -138,7 +138,7 @@ function subscriptionCopy(type, isAgreed, user) {
     case subscriptionTypes.broker:
     default: {
       return {
-        headline: 'אמיר, אתה מתווך?',
+        headline: 'אתם מתווכים?',
         subLead: isAgreed ? 'אמת את חשבונך וקבל' : 'הירשמו למנוי וקבלו',
         subMid: ' ',
         featuresTitle: 'מה כלול בגישה המלאה?',
