@@ -166,10 +166,8 @@
 .grid {
   direction: rtl;
   display: grid;
-  /* Pi AI card size and spacing. */
-  grid-template-columns: repeat(3, 334px);
-  row-gap: 19px;
-  column-gap: 23px;
+  grid-template-columns: repeat(3, 400px);
+  gap: 24px;
   justify-content: center;
 }
 
