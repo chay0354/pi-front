@@ -53,9 +53,8 @@
   background: var(--blue-500, #33324a);
 }
 
-/* Without the specs row (BNB, partners) the photo takes the freed height instead of leaving it empty. */
-.noSpecs .media {
-  flex: 1 1 auto;
+/* Without the specs row (BNB, partners) the photo keeps its size and the card ends after the content. */
+.noSpecs {
   height: auto;
 }
 
