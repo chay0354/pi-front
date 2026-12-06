@@ -95,7 +95,10 @@ export default function GridCard({item, onRequestUnlike, onOpen, className = ''}
     );
   }
 
-  const showSpecs = !bnb && Number(item.raw?.category) !== 3;
+  // קרקעות: one line of רחוב | גודל | גוש | חלקה (like the large card) instead of rooms / floor.
+  const land = item.land;
+  const showSpecs = !bnb && !land && Number(item.raw?.category) !== 3;
+  const addressLine = land ? land.location || item.address : item.address;
 
   return (
     <article
@@ -157,16 +160,16 @@ export default function GridCard({item, onRequestUnlike, onOpen, className = ''}
           </p>
         )}
 
-        {item.address && (
+        {addressLine && (
           <p className={styles.address}>
             <span className={styles.addressText} dir="auto">
-              {item.address}
+              {addressLine}
             </span>
             <img src={iconLocation} alt="" width={18} height={18} />
           </p>
         )}
 
-        {/* BNB and partners hide rooms / m² / floor, like the app's grid card. */}
+        {/* BNB, partners and lands hide rooms / m² / floor. */}
         {showSpecs && (
         <div className={styles.specs}>
           {company ? (
