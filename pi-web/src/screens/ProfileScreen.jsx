@@ -864,9 +864,33 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
     );
   };
 
+  // When the thumbnail row would be cut off at the bottom, the first view ends exactly at the
+  // bottom of the main image instead; the thumbnails are below it, reached by scrolling.
+  const heroRef = useRef(null);
+  useEffect(() => {
+    const hero = heroRef.current;
+    const scroller = hero?.closest('[data-profile-main]');
+    if (!hero || !scroller) return undefined;
+    const fit = () => {
+      hero.style.height = '';
+      const box = scroller.getBoundingClientRect();
+      const scale = scroller.offsetHeight > 0 ? box.height / scroller.offsetHeight : 1;
+      const top = (hero.getBoundingClientRect().top - box.top) / (scale || 1) + scroller.scrollTop;
+      const thumbs = hero.parentElement?.querySelector('[data-hero-thumbs]');
+      const galleryBottom = thumbs ? top + hero.offsetHeight + 14 + thumbs.offsetHeight : top + hero.offsetHeight;
+      if (galleryBottom <= scroller.clientHeight) return;
+      const room = scroller.clientHeight - top - 20;
+      if (room > 320) hero.style.height = `${Math.round(room)}px`;
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(scroller);
+    return () => ro.disconnect();
+  });
+
   const renderHero = () => (
     <div className={styles.gallery}>
-    <div className={styles.hero}>
+    <div className={styles.hero} ref={heroRef}>
       {vm.lastAdImages.length > 0 ? (
         <>
           <div
@@ -953,7 +977,7 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
       ) : null}
     </div>
     {vm.lastAdImages.length > 1 ? (
-      <div className={styles.thumbs} dir="ltr">
+      <div className={styles.thumbs} dir="ltr" data-hero-thumbs="">
         {vm.lastAdImages.map((slide, i) => {
           const poster = slide.isVideo ? slide.posterUri : null;
           const posterIsImage = poster && !isVideoLikeMediaUrl(poster);
@@ -1568,7 +1592,7 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
             {showAdSummary || isOwn ? null : reportButton}
           </aside>
 
-          <main className={styles.main} ref={mainRef}>
+          <main className={styles.main} ref={mainRef} data-profile-main="">
             {showLastAdCard ? (
               <section className={styles.lastAdCard}>
                 <div className={styles.lastAdMain}>
