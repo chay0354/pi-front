@@ -60,6 +60,9 @@ import {
 } from '../profile/useUserProfile';
 import styles from './ProfileScreen.module.css';
 
+/** Browser windows shorter than this are old 720p / 768p screens. */
+const LOW_SCREEN_HEIGHT = 760;
+
 const CONSTRUCTION_STATUS_STEPS = [
   {name: 'on_paper', title: 'על הנייר'},
   {name: 'beginning_of_construction', title: 'תחילת בנייה'},
@@ -864,8 +867,9 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
     );
   };
 
-  // When the thumbnail row would be cut off at the bottom, the first view ends exactly at the
-  // bottom of the main image instead; the thumbnails are below it, reached by scrolling.
+  // Old low screens (720p / 768p monitors: a browser window under ~760px tall), or whenever the
+  // thumbnail row would be cut off: the first view ends exactly at the bottom of the main image,
+  // and the thumbnail row is hidden on those low screens.
   const heroRef = useRef(null);
   useEffect(() => {
     const hero = heroRef.current;
@@ -873,19 +877,26 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
     if (!hero || !scroller) return undefined;
     const fit = () => {
       hero.style.height = '';
+      const lowScreen = window.innerHeight < LOW_SCREEN_HEIGHT;
+      const thumbsRow = hero.parentElement?.querySelector('[data-hero-thumbs]');
+      if (thumbsRow) thumbsRow.style.display = lowScreen ? 'none' : '';
       const box = scroller.getBoundingClientRect();
       const scale = scroller.offsetHeight > 0 ? box.height / scroller.offsetHeight : 1;
       const top = (hero.getBoundingClientRect().top - box.top) / (scale || 1) + scroller.scrollTop;
       const thumbs = hero.parentElement?.querySelector('[data-hero-thumbs]');
       const galleryBottom = thumbs ? top + hero.offsetHeight + 14 + thumbs.offsetHeight : top + hero.offsetHeight;
-      if (galleryBottom <= scroller.clientHeight) return;
+      if (!lowScreen && galleryBottom <= scroller.clientHeight) return;
       const room = scroller.clientHeight - top - 20;
       if (room > 320) hero.style.height = `${Math.round(room)}px`;
     };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(scroller);
-    return () => ro.disconnect();
+    window.addEventListener('resize', fit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', fit);
+    };
   });
 
   const renderHero = () => (
