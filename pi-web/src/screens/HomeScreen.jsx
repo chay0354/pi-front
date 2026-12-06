@@ -533,13 +533,13 @@ export default function HomeScreen({onOpenCategory, onMenu, onOpenChat, unreadCh
         node.style.transformOrigin = node.dataset.homeEdge === 'left' ? 'top left' : 'top right';
         node.style.transform = `scale(${z})`;
       });
-      // The featured card starts on the line where the Pi AI / PiChat pills end, at a 16:9 video ratio.
+      // The featured card starts on the top line of the Pi AI / PiChat pills, at a 16:9 video ratio.
       const featured = stage.querySelector('[data-home-featured]');
       const pill = stage.querySelector('[data-home-pill]');
       if (featured && pill) {
         const box = featured.getBoundingClientRect();
         const scale = featured.offsetHeight > 0 ? box.height / featured.offsetHeight : 1;
-        const cardH = (box.bottom - pill.getBoundingClientRect().bottom) / (scale || 1);
+        const cardH = (box.bottom - pill.getBoundingClientRect().top) / (scale || 1);
         if (cardH > 200) {
           featured.style.setProperty('--card-h', `${Math.round(cardH)}px`);
           featured.dataset.cardFit = '';
