@@ -95,9 +95,11 @@ export default function GridCard({item, onRequestUnlike, onOpen, className = ''}
     );
   }
 
+  const showSpecs = !bnb && Number(item.raw?.category) !== 3;
+
   return (
     <article
-      className={`${styles.card} ${styles.clickable} ${className}`}
+      className={`${styles.card} ${styles.clickable} ${showSpecs ? '' : styles.noSpecs} ${className}`}
       aria-label={item.creatorName || 'מודעה'}
       role="button"
       tabIndex={0}
@@ -165,7 +167,7 @@ export default function GridCard({item, onRequestUnlike, onOpen, className = ''}
         )}
 
         {/* BNB and partners hide rooms / m² / floor, like the app's grid card. */}
-        {!bnb && Number(item.raw?.category) !== 3 && (
+        {showSpecs && (
         <div className={styles.specs}>
           {company ? (
             <>
