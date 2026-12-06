@@ -6,7 +6,7 @@ import panelHomeIcon from '../assets/figma/filter-panel/home.svg';
 import RightPanel from '../components/RightPanel';
 import FeedCard from '../components/FeedCard';
 import FeedArrows from '../components/FeedArrows';
-import GridCard from '../components/GridCard';
+import PiAiListingCard from '../home/PiAiListingCard';
 import EmptyState from '../components/EmptyState';
 import RecommendedPros from '../components/RecommendedPros';
 import RecommendedProjects from '../components/RecommendedProjects';
@@ -309,9 +309,10 @@ export default function FeedScreen({
       {gridView ? (
         <div className={styles.gridColumn}>
           {statusMessage(gridItems.length)}
+          {/* Every small view uses the Pi AI result card, at the same size as in Pi AI. */}
           <div className={styles.grid}>
             {gridItems.map(item => (
-              <GridCard key={item.id} item={item} onRequestUnlike={likedView ? setPendingUnlike : undefined} />
+              <PiAiListingCard key={item.id} item={item} onRequestUnlike={likedView ? setPendingUnlike : undefined} />
             ))}
           </div>
         </div>

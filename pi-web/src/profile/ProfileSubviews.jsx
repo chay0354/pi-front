@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {getListings} from '../api/client';
 import FeedCard from '../components/FeedCard';
-import GridCard from '../components/GridCard';
+import PiAiListingCard from '../home/PiAiListingCard';
 import {toFeedItem} from '../feed/listingRules';
 import {Icon, ProfileAvatar} from './ProfileParts';
 import VolumeIcon from '../components/VolumeIcon';
@@ -126,7 +126,7 @@ export function UserListingsView({subscriptionId, onClose, onOpenListing, active
         <div className={styles.grid}>
           {items.map(({listing, item}) => (
             <div key={item.id} className={styles.gridCell}>
-              <GridCard item={item} onOpen={() => onOpenListing(listing)} />
+              <PiAiListingCard item={item} onOpen={() => onOpenListing(listing)} />
             </div>
           ))}
         </div>

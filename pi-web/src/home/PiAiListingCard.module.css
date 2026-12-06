@@ -207,6 +207,23 @@
   white-space: nowrap;
 }
 
+.tagStay {
+  background: #ffc40a;
+  color: #1e1d27;
+}
+
+.tagHot {
+  background: #b13a46;
+  color: #fff;
+}
+
+.perNight {
+  margin-inline-start: 6px;
+  font-size: 14px;
+  font-weight: 400;
+  opacity: 0.8;
+}
+
 .price {
   display: flex;
   align-items: center;
