@@ -12,6 +12,7 @@ import {ProfileNavContext, resolveChatPeerProfile} from './profile/navigation';
 import {useSession} from './auth/session';
 import AccountFlow, {subscriptionEntry} from './account/AccountFlow';
 import {getChatUnreadCount} from './api/chat';
+import CookieConsent from './components/CookieConsent';
 import SplashScreen from './components/SplashScreen';
 
 const PublishFlow = lazy(() => import('./publish/PublishFlow'));
@@ -423,7 +424,8 @@ export default function App() {
         {account ? (
           // Sign-up / login sits above every other layer (chat over a profile is 6, profiles up to 7),
           // so a visitor sent here from a chat or a profile actually sees it.
-          <div style={{position: 'absolute', inset: 0, zIndex: 20, background: '#1e1d27'}}>
+          // Terms of use is a side drawer like the other menu screens: the site stays visible behind it.
+          <div style={{position: 'absolute', inset: 0, zIndex: 20, background: account.screen === 'terms' ? 'transparent' : '#1e1d27'}}>
             <AccountFlow key={account.key} start={account} onExit={exitAccount} />
           </div>
         ) : null}
@@ -539,6 +541,7 @@ export default function App() {
           );
         })}
         </FeedActionsContext.Provider>
+        <CookieConsent />
       </div>
     </div>
   );
