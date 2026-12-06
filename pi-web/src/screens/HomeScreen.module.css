@@ -238,6 +238,23 @@
   min-height: 0;
 }
 
+/* Card sized from the measured pill line (--card-h): its top meets the bottom of the Pi AI / PiChat
+   pills, its bottom stays with the side columns, and its width keeps the 16:9 video ratio. */
+.featured[data-card-fit] {
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.featured[data-card-fit] > * {
+  width: min(100%, calc(var(--card-h) * 16 / 9));
+}
+
+.featured[data-card-fit] .projectFrame {
+  flex: none;
+  align-self: center;
+  height: var(--card-h);
+}
+
 /* 16px wider than the column for the POPULAR fold; overflow to the right like the design. */
 .projectFrame {
   position: relative;
