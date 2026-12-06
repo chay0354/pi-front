@@ -51,7 +51,12 @@
 .grid {
   direction: rtl;
   display: grid;
-  /* Pi AI card size and spacing. */
+  grid-template-columns: repeat(3, 400px);
+  gap: 24px;
+}
+
+/* BNB: Pi AI card size and spacing. */
+.piAiGrid {
   grid-template-columns: repeat(3, 334px);
   row-gap: 19px;
   column-gap: 23px;
