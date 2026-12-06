@@ -1669,7 +1669,7 @@ export function Rectangle1({ className, property1 = "Variant20", selected = fals
       </div>
       <div style={tw(`-translate-x-1/2 absolute left-1/2 w-[110px] ${isVariant12 ? "h-[104px] top-0" : ["Variant19", "Variant17", "Variant16", "Variant15", "Variant13"].includes(property1) ? "-translate-y-1/2 h-[104px] top-[calc(50%-20.5px)]" : "bottom-[28.28%] top-0"}`)}>
         <div style={tw("absolute inset-[0_1.19%]")}>
-          <img style={tw("block max-w-none size-full")} alt="" src={isVariant12 ? imgRectangle9 : isVariant13 ? imgRectangle8 : isVariant14 ? imgRectangle7 : isVariant15 ? imgRectangle6 : isVariant16 ? imgRectangle5 : isVariant17 ? imgRectangle4 : isVariant18 ? imgRectangle3 : isVariant19 ? imgRectangle2 : imgRectangle1} />
+          <img data-tile-frame="" style={tw("block max-w-none size-full")} alt="" src={isVariant12 ? imgRectangle9 : isVariant13 ? imgRectangle8 : isVariant14 ? imgRectangle7 : isVariant15 ? imgRectangle6 : isVariant16 ? imgRectangle5 : isVariant17 ? imgRectangle4 : isVariant18 ? imgRectangle3 : isVariant19 ? imgRectangle2 : imgRectangle1} />
         </div>
       </div>
       <div style={tw(`content-stretch flex flex-col relative shrink-0 ${isVariant13 ? "items-start" : isVariant16 ? "gap-[10px] items-center justify-center" : ["Variant17", "Variant15", "Variant14", "Variant12"].includes(property1) ? "gap-[10px] items-start" : "gap-[10px] items-center justify-center w-full"}`)}>
@@ -2267,7 +2267,7 @@ export function ApartmentsTile({ selected = true }) {
           </div>
           <div style={tw("-translate-x-1/2 -translate-y-1/2 absolute h-[104px] left-1/2 top-[calc(50%-20.5px)] w-[110px]")}>
             <div style={tw("absolute inset-[0_1.19%]")}>
-              <img style={tw("block max-w-none size-full")} alt="" src={imgRectangle10} />
+              <img data-tile-frame="" style={tw("block max-w-none size-full")} alt="" src={imgRectangle10} />
             </div>
           </div>
           <div style={tw("content-stretch flex flex-col gap-[10px] items-start relative shrink-0")}>

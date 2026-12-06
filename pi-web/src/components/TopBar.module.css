@@ -53,10 +53,19 @@
   border-radius: 24px;
 }
 
-/* Colored under-glow while hovering. Apartments keeps it after the tile is selected. */
+/* Colored under-glow and a glow around the frame while hovering; every tile keeps both once it is selected. */
 .tile:hover [data-tile-glow],
-.apartmentsTile[aria-pressed='true'] [data-tile-glow] {
+.tile[aria-pressed='true'] [data-tile-glow] {
   opacity: 1 !important;
+}
+
+.tile [data-tile-frame] {
+  transition: filter 160ms ease;
+}
+
+.tile:hover [data-tile-frame],
+.tile[aria-pressed='true'] [data-tile-frame] {
+  filter: drop-shadow(0 0 4px var(--tile-color));
 }
 
 .logo {
