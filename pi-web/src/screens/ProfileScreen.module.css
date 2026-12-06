@@ -71,13 +71,15 @@
 /* Two panels like the web Figma: details aside on the right, media + content on the left. */
 .layout {
   display: grid;
-  grid-template-columns: 460px 1355px;
+  /* The media + content column takes any extra width, so wide windows keep the same small side margins. */
+  grid-template-columns: 460px minmax(1355px, 1fr);
   grid-template-rows: minmax(0, 1fr);
   column-gap: 25px;
   align-items: start;
   flex: 1;
   min-height: 0;
-  width: 1840px;
+  width: calc(100% - 80px);
+  min-width: 1840px;
   margin: 0 auto;
   padding: 8px 0 24px;
 }
