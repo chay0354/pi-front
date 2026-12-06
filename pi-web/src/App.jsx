@@ -421,7 +421,9 @@ export default function App() {
           </div>
         ) : null}
         {account ? (
-          <div style={{position: 'absolute', inset: 0, zIndex: 2, background: '#1e1d27'}}>
+          // Sign-up / login sits above every other layer (chat over a profile is 6, profiles up to 7),
+          // so a visitor sent here from a chat or a profile actually sees it.
+          <div style={{position: 'absolute', inset: 0, zIndex: 20, background: '#1e1d27'}}>
             <AccountFlow key={account.key} start={account} onExit={exitAccount} />
           </div>
         ) : null}

@@ -1320,12 +1320,13 @@ export default function ChatScreen({
   const handleSend = async () => {
     const text = (inputText || '').trim();
     if (!text || composerBlockedExclusive) return;
-    if (isWelcome) {
-      setInputText('');
-      return;
-    }
+    // A signed-out visitor who writes anywhere (also in the Pi welcome thread) gets the signup screen.
     if (!myEmail) {
       onNeedLogin?.();
+      return;
+    }
+    if (isWelcome) {
+      setInputText('');
       return;
     }
     const firstInThread = messages.length === 0;
