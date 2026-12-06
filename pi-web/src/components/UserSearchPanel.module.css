@@ -259,84 +259,84 @@
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
 }
 
-.embedded .section {
+.sheetResults .section {
   padding: 8px 14px 6px;
 }
 
-.embedded .sectionTitle,
-.embedded .clear {
+.sheetResults .sectionTitle,
+.sheetResults .clear {
   font-size: 15px;
 }
 
-.embedded .list,
-.embedded .explore {
+.sheetResults .list,
+.sheetResults .explore {
   flex: 1;
   min-height: 0;
 }
 
-.embedded .empty {
+.sheetResults .empty {
   margin: 14px 12px;
   font-size: 15px;
 }
 
-.embedded .userRow,
-.embedded .tagRow {
+.sheetResults .userRow,
+.sheetResults .tagRow {
   height: 64px;
   gap: 10px;
   padding: 0 12px;
 }
 
-.embedded .hash {
+.sheetResults .hash {
   width: 36px;
   height: 36px;
   font-size: 18px;
 }
 
-.embedded .userText {
+.sheetResults .userText {
   gap: 2px;
 }
 
-.embedded .userName,
-.embedded .tagTitle {
+.sheetResults .userName,
+.sheetResults .tagTitle {
   font-size: 16px;
   line-height: 20px;
 }
 
-.embedded .userSub,
-.embedded .tagCount {
+.sheetResults .userSub,
+.sheetResults .tagCount {
   font-size: 13px;
 }
 
-.embedded .stars {
+.sheetResults .stars {
   width: 36px;
   height: 28px;
 }
 
-.embedded .fiveRing {
+.sheetResults .fiveRing {
   /* The ring art is mostly glow: 46px makes its star as tall as the 1–4 composites (36x28). */
   width: 46px;
   height: 46px;
   margin: -9px 0 -9px -12px;
 }
 
-.embedded .fiveNum {
+.sheetResults .fiveNum {
   font-size: 11px;
   font-weight: 700;
   margin-top: 4px;
 }
 
-.embedded .dismiss {
+.sheetResults .dismiss {
   width: 22px;
   height: 22px;
 }
 
-.embedded .exploreTitle {
+.sheetResults .exploreTitle {
   font-size: 18px;
 }
 
-.embedded .exploreCount,
-.embedded .back,
-.embedded .caption {
+.sheetResults .exploreCount,
+.sheetResults .back,
+.sheetResults .caption {
   font-size: 14px;
 }
 
@@ -450,4 +450,39 @@
   color: #c9c7d6;
   font-size: 16px;
   font-weight: 500;
+}
+
+/* "חפשו בפאי" as the same docked sheet as "חיפוש מודעה" (FilterPopup), mirrored to the right edge. */
+.sheet {
+  left: auto;
+  right: 0;
+  border-radius: 16px 0 0 16px;
+}
+
+.sheetResults {
+  display: flex;
+  flex-direction: column;
+  margin: -10px -28px 0;
+}
+
+.sheetResults .section {
+  padding: 0 28px 8px;
+}
+
+.sheetResults .section .clear {
+  display: none;
+}
+
+.sheetResults .sectionTitle {
+  font-size: 18px;
+  color: var(--white-100);
+}
+
+.sheetResults .userRow,
+.sheetResults .tagRow {
+  padding: 0 28px;
+}
+
+.sheetResults .list {
+  overflow: visible;
 }
