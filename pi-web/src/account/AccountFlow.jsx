@@ -204,7 +204,7 @@ export default function AccountFlow({start, onExit}) {
               position: 'absolute',
               inset: 0,
               zIndex: index + 1,
-              background: '#1e1d27',
+              background: item.screen === 'terms' ? 'transparent' : '#1e1d27',
               visibility: isTop ? 'visible' : 'hidden',
             }}
             inert={isTop ? undefined : true}
