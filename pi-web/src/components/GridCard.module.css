@@ -181,6 +181,22 @@
   white-space: nowrap;
 }
 
+.tagStay {
+  background: #ffc40a;
+  color: #1e1d27;
+}
+
+.tagHot {
+  background: #b13a46;
+  color: #fff;
+}
+
+.perNight {
+  font-size: 0.6em;
+  font-weight: 400;
+  opacity: 0.8;
+}
+
 .openHouse {
   position: relative;
   display: block;
