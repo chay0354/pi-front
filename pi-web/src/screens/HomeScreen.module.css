@@ -238,7 +238,7 @@
   min-height: 0;
 }
 
-/* Card sized from the measured pill line (--card-h): its top meets the top of the Pi AI / PiChat
+/* Card sized from the measured pill line (--card-h): its tab top meets the top of the Pi AI / PiChat
    pills, its bottom stays with the side columns, and its width keeps the 16:9 video ratio. */
 .featured[data-card-fit] {
   justify-content: flex-end;

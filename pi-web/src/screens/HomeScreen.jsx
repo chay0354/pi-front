@@ -258,7 +258,7 @@ function FeaturedProject({projects, onOpen, onOpenProject, active, qrOpen, onQrO
     <div className={styles.featured} data-home-featured="">
       <SectionHeader title="פרויקטים נבחרים" />
       <div className={styles.projectFrame}>
-        <button type="button" className={styles.projectTag} onClick={onOpen} dir="rtl">
+        <button type="button" className={styles.projectTag} data-home-tag="" onClick={onOpen} dir="rtl">
           לכל הפרויקטים
           <svg className={styles.projectTagArrow} width="14" height="14" viewBox="0 0 24 24" aria-hidden>
             <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -533,13 +533,16 @@ export default function HomeScreen({onOpenCategory, onMenu, onOpenChat, unreadCh
         node.style.transformOrigin = node.dataset.homeEdge === 'left' ? 'top left' : 'top right';
         node.style.transform = `scale(${z})`;
       });
-      // The featured card starts on the top line of the Pi AI / PiChat pills, at a 16:9 video ratio.
+      // The featured card's tab starts on the top line of the Pi AI / PiChat pills, at a 16:9 video ratio.
       const featured = stage.querySelector('[data-home-featured]');
       const pill = stage.querySelector('[data-home-pill]');
       if (featured && pill) {
         const box = featured.getBoundingClientRect();
         const scale = featured.offsetHeight > 0 ? box.height / featured.offsetHeight : 1;
-        const cardH = (box.bottom - pill.getBoundingClientRect().top) / (scale || 1);
+        // The gold "לכל הפרויקטים" tab sits on the card's top edge; its top meets the pills' top.
+        const tag = featured.querySelector('[data-home-tag]');
+        const tagH = tag ? tag.offsetHeight - 1 : 0;
+        const cardH = (box.bottom - pill.getBoundingClientRect().top) / (scale || 1) - tagH;
         if (cardH > 200) {
           featured.style.setProperty('--card-h', `${Math.round(cardH)}px`);
           featured.dataset.cardFit = '';
