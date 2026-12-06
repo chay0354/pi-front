@@ -12,6 +12,11 @@ const TILE_COLORS = {
   apartments: '#60E7FF',
 };
 
+/** Frame color of a tile variant, for the frame glow around a hovered or selected tile. */
+export function tileColor(variant) {
+  return TILE_COLORS[variant] || TILE_COLORS.Variant20;
+}
+
 const cache = new Map();
 
 /** Selected-tile glow ellipse (same geometry as the Figma one), tinted with the tile's color. */

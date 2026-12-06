@@ -6,6 +6,7 @@ import {
   imgMenu,
 } from './figma/topbar.generated';
 import homeLogo from '../assets/homeLogo.png';
+import {tileColor} from './figma/tileGlow';
 import {LEFT_CATEGORIES, RIGHT_CATEGORIES} from '../feed/categories';
 import styles from './TopBar.module.css';
 
@@ -16,7 +17,8 @@ function CategoryTile({category, selected, onSelect}) {
   return (
     <button
       type="button"
-      className={category.tile === 'apartments' ? `${styles.tile} ${styles.apartmentsTile}` : styles.tile}
+      className={styles.tile}
+      style={{'--tile-color': tileColor(category.tile)}}
       aria-pressed={selected}
       aria-label={category.name}
       onClick={() => onSelect(category.id)}>
