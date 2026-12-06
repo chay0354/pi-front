@@ -127,6 +127,26 @@ function storyRingVideoUri(ring) {
   return String(chosen.media_playback_url || chosen.media_hls_url || direct).trim();
 }
 
+/**
+ * Story circle video (like the app's StoryRingVideo). React doesn't write the `muted`
+ * attribute, so browsers block autoplay; set it on the element and start playback here.
+ */
+function RingVideo({className, src, poster}) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return undefined;
+    v.muted = true;
+    v.defaultMuted = true;
+    v.setAttribute('muted', '');
+    const play = () => v.play().catch(() => {});
+    play();
+    v.addEventListener('canplay', play);
+    return () => v.removeEventListener('canplay', play);
+  }, [src]);
+  return <video ref={ref} className={className} src={src} poster={poster} muted loop autoPlay playsInline preload="auto" />;
+}
+
 /** `ringOutset` is the ring SVG's overflow past its frame, in percent (Figma inset). */
 function ProfilePic({src, size, ring, ringOutset = 0, video = ''}) {
   const [failed, setFailed] = useState(false);
@@ -144,15 +164,7 @@ function ProfilePic({src, size, ring, ringOutset = 0, video = ''}) {
         </span>
       )}
       {video ? (
-        <video
-          className={styles.profilePhoto}
-          src={video}
-          poster={photo}
-          muted
-          loop
-          autoPlay
-          playsInline
-        />
+        <RingVideo className={styles.profilePhoto} src={video} poster={photo} />
       ) : (
         <img
           className={styles.profilePhoto}
@@ -422,7 +434,7 @@ function ProItem({pro, hidden, onOpen}) {
       aria-hidden={hidden || undefined}
       tabIndex={hidden ? -1 : undefined}
       onClick={() => onOpen(pro)}>
-      <ProfilePic src={pro.image} video={hidden ? '' : pro.video} size={96} ring={imgRingLarge} ringOutset={1.72} />
+      <ProfilePic src={pro.image} video={pro.video} size={96} ring={imgRingLarge} ringOutset={1.72} />
       <p className={styles.proLabel} dir="auto">
         <span>{pro.name}</span>
         {pro.profession && <span>{pro.profession}</span>}
