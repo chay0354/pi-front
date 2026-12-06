@@ -82,6 +82,18 @@ export default function GridCard({item, onRequestUnlike, onOpen, className = ''}
   let tag = <span className={styles.tag}>{item.purposeTag || PURPOSE_LABEL[item.purpose]}</span>;
   if (company?.openHouse) tag = <OpenHouseTag />;
   else if (company?.preSale) tag = <PreSaleTag />;
+  // BNB: the stay tag and the unit type, like the large BNB card — not "for sale / for rent".
+  const bnb = item.bnb;
+  if (bnb) {
+    tag = (
+      <>
+        <span className={`${styles.tag} ${bnb.hotDeal ? styles.tagHot : styles.tagStay}`}>{bnb.hotDeal ? 'Hot deal' : 'לינה'}</span>
+        <span className={styles.tag} dir="auto">
+          {bnb.typeLabel}
+        </span>
+      </>
+    );
+  }
 
   return (
     <article
@@ -139,6 +151,7 @@ export default function GridCard({item, onRequestUnlike, onOpen, className = ''}
         {title && (
           <p className={styles.title} dir="auto">
             {title}
+            {bnb && item.price != null ? <span className={styles.perNight}> ללילה</span> : null}
           </p>
         )}
 
@@ -151,6 +164,8 @@ export default function GridCard({item, onRequestUnlike, onOpen, className = ''}
           </p>
         )}
 
+        {/* BNB and partners hide rooms / m² / floor, like the app's grid card. */}
+        {!bnb && Number(item.raw?.category) !== 3 && (
         <div className={styles.specs}>
           {company ? (
             <>
@@ -170,6 +185,7 @@ export default function GridCard({item, onRequestUnlike, onOpen, className = ''}
           )}
           {!company && item.area != null && <Spec icon={sqmIcon}>{`${item.area} מ״ר`}</Spec>}
         </div>
+        )}
       </div>
     </article>
   );
