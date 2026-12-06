@@ -255,7 +255,7 @@ function FeaturedProject({projects, onOpen, onOpenProject, active, qrOpen, onQrO
   }, [projects.length]);
 
   return (
-    <div className={styles.featured}>
+    <div className={styles.featured} data-home-featured="">
       <SectionHeader title="פרויקטים נבחרים" />
       <div className={styles.projectFrame}>
         <button type="button" className={styles.projectTag} onClick={onOpen} dir="rtl">
@@ -533,12 +533,27 @@ export default function HomeScreen({onOpenCategory, onMenu, onOpenChat, unreadCh
         node.style.transformOrigin = node.dataset.homeEdge === 'left' ? 'top left' : 'top right';
         node.style.transform = `scale(${z})`;
       });
+      // The featured card starts on the line where the Pi AI / PiChat pills end, at a 16:9 video ratio.
+      const featured = stage.querySelector('[data-home-featured]');
+      const pill = stage.querySelector('[data-home-pill]');
+      if (featured && pill) {
+        const box = featured.getBoundingClientRect();
+        const scale = featured.offsetHeight > 0 ? box.height / featured.offsetHeight : 1;
+        const cardH = (box.bottom - pill.getBoundingClientRect().bottom) / (scale || 1);
+        if (cardH > 200) {
+          featured.style.setProperty('--card-h', `${Math.round(cardH)}px`);
+          featured.dataset.cardFit = '';
+        } else {
+          delete featured.dataset.cardFit;
+        }
+      }
     };
     const ro = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(fit);
     });
     ro.observe(stage);
+    stage.querySelectorAll('[data-home-fit], [data-home-featured]').forEach(node => ro.observe(node));
     fit();
     return () => {
       cancelAnimationFrame(frame);
@@ -659,7 +674,7 @@ export default function HomeScreen({onOpenCategory, onMenu, onOpenChat, unreadCh
 
         <div className={styles.leftColumn}>
           <div className={styles.colFit} data-home-fit="" data-home-edge="left">
-          <button type="button" className={styles.piAiPill} aria-label="Pi AI" onClick={onOpenPiAi}>
+          <button type="button" className={styles.piAiPill} data-home-pill="" aria-label="Pi AI" onClick={onOpenPiAi}>
             <img src={imgPiAiLogo} alt="" width={87} height={35} />
           </button>
           <div className={styles.promo}>
