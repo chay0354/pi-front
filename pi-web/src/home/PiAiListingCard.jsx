@@ -17,8 +17,8 @@ import styles from './PiAiListingCard.module.css';
 const PURPOSE_LABEL = {rent: 'להשכרה', sale: 'למכירה'};
 const formatPrice = n => `₪${Math.round(n).toLocaleString('en-US')}`;
 
-/** Pi AI listing result (Figma search results - piai, 334×529). */
-export default function PiAiListingCard({item}) {
+/** Pi AI listing result (Figma search results - piai, 334×529). Also the card of every small (grid) view. */
+export default function PiAiListingCard({item, onOpen, onRequestUnlike}) {
   const liked = useIsLiked(item.id);
   const {currentUser} = useSession();
   const {onNeedLogin} = useFeedActions();
@@ -27,15 +27,22 @@ export default function PiAiListingCard({item}) {
   const avatar = item.creatorAvatar && failedSrc !== item.creatorAvatar ? item.creatorAvatar : noProfileImage;
   const company = item.company;
   const project = Boolean(company);
-  const rooms =
-    item.rooms != null ? `${item.rooms} חד׳` : company?.apartments != null ? formatCompanyApartments(company.apartments) : '';
+  const bnb = item.bnb;
+  // BNB shows the stay tag, the unit type and a nightly price — no rooms, like the large BNB card.
+  const rooms = bnb
+    ? ''
+    : item.rooms != null ? `${item.rooms} חד׳` : company?.apartments != null ? formatCompanyApartments(company.apartments) : '';
   const price = item.price != null ? formatPrice(item.price) : company?.projectName || '';
   const image = item.images[0];
   const rating = project ? item.piRating ?? 5 : item.piRating;
 
-  const open = () => nav.open(feedListingProfilePayload(item.raw));
+  const open = () => (onOpen ? onOpen() : nav.open(feedListingProfilePayload(item.raw)));
   const toggleLike = event => {
     event.stopPropagation();
+    if (liked && onRequestUnlike) {
+      onRequestUnlike(item.id);
+      return;
+    }
     const userId = currentUser?.id || currentUser?.subscription_id;
     if (!userId) {
       onNeedLogin();
@@ -72,7 +79,14 @@ export default function PiAiListingCard({item}) {
         <img className={styles.line} src={iconLine} alt="" width={306} height={1} />
         <div className={styles.specRow}>
           <span className={styles.actions}>
-            {item.purposeTag || PURPOSE_LABEL[item.purpose] ? (
+            {bnb ? (
+              <>
+                <span className={`${styles.tag} ${bnb.hotDeal ? styles.tagHot : styles.tagStay}`}>{bnb.hotDeal ? 'Hot deal' : 'לינה'}</span>
+                <span className={styles.tag} dir="auto">
+                  {bnb.typeLabel}
+                </span>
+              </>
+            ) : item.purposeTag || PURPOSE_LABEL[item.purpose] ? (
               <span className={styles.tag}>{item.purposeTag || PURPOSE_LABEL[item.purpose]}</span>
             ) : null}
             <button type="button" className={styles.heart} aria-label="מועדפים" aria-pressed={liked} onClick={toggleLike}>
@@ -88,6 +102,7 @@ export default function PiAiListingCard({item}) {
         </div>
         <p className={styles.price}>
           <span dir="ltr">{price}</span>
+          {bnb && item.price != null ? <span className={styles.perNight}>ללילה</span> : null}
         </p>
         <div className={styles.facts}>
           {item.address ? (
