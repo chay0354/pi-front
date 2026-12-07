@@ -76,6 +76,7 @@ import {
   SecretCodeRecoveryScreen,
   SecretCodeRecoverySentScreen,
   FavoritesScreen,
+  PropertyAlertsScreen,
   FeedbackSuggestionScreen,
   SupportChatScreen,
   TermsOfUseScreen,
@@ -216,6 +217,7 @@ const screenName = {
   secretCodeRecovery: 'secretCodeRecovery',
   secretCodeRecoverySent: 'secretCodeRecoverySent',
   favorites: 'favorites',
+  propertyAlerts: 'propertyAlerts',
   feedbackSuggestion: 'feedbackSuggestion',
   supportChat: 'supportChat',
   termsOfUse: 'termsOfUse',
@@ -2818,6 +2820,14 @@ function App() {
                   setFavoritesCategoryFilter(null);
                   setCurrentScreen(screenName.favorites);
                 }}
+                onOpenPropertyAlerts={() => {
+                  if (!currentUser) {
+                    setReturnToScreenAfterAuth('settings');
+                    setCurrentScreen(screenName.userRegistration);
+                    return;
+                  }
+                  setCurrentScreen(screenName.propertyAlerts);
+                }}
                 onOpenFeedback={() => {
                   if (!currentUser) {
                     setReturnToScreenAfterAuth('settings');
@@ -2983,6 +2993,17 @@ function App() {
                 }}
                 onOpenListing={listing => {
                   setProfileReturnScreen(screenName.favorites);
+                  setProfileUser(enrichListingForUserProfile(listing));
+                  setCurrentScreen(screenName.userProfile);
+                }}
+              />
+            )}
+            {currentScreen === screenName.propertyAlerts && (
+              <PropertyAlertsScreen
+                currentUser={currentUser}
+                onClose={() => setCurrentScreen(screenName.settings)}
+                onOpenListing={listing => {
+                  setProfileReturnScreen(screenName.propertyAlerts);
                   setProfileUser(enrichListingForUserProfile(listing));
                   setCurrentScreen(screenName.userProfile);
                 }}

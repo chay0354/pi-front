@@ -39,6 +39,7 @@ export {default as CompanyReportScreen} from './CompanyReportScreen';
 export {default as SecretCodeRecoveryScreen} from './SecretCodeRecoveryScreen';
 export {default as SecretCodeRecoverySentScreen} from './SecretCodeRecoverySentScreen';
 export {default as FavoritesScreen} from './FavoritesScreen';
+export {default as PropertyAlertsScreen} from './PropertyAlertsScreen';
 export {default as FeedbackSuggestionScreen} from './FeedbackSuggestionScreen';
 export {default as SupportChatScreen} from './SupportChatScreen';
 export {default as TermsOfUseScreen} from './TermsOfUseScreen';

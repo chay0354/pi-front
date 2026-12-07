@@ -22,7 +22,6 @@ import {
   getUserProfileImageUrl,
 } from '../utils/userProfileImage';
 import {getCurrentUser, getFollowHubRows, toSubscriptionId} from '../utils/api';
-import PropertyAlertModal from '../components/PropertyAlertModal';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {flexStart} from '../utils/rtlLayout';
 
@@ -69,6 +68,7 @@ const SettingsScreen = ({
   onOpenLogin,
   onOpenSecretCodeRecovery,
   onOpenFavorites,
+  onOpenPropertyAlerts,
   onOpenFeedback,
   onOpenSupportChat,
   onOpenTermsOfUse,
@@ -100,7 +100,6 @@ const SettingsScreen = ({
   const isMarketingManagerUser = isMarketingManager(currentUser);
   const [followingPreviewRows, setFollowingPreviewRows] = useState([]);
   const [followingPreviewLoading, setFollowingPreviewLoading] = useState(false);
-  const [propertyAlertsOpen, setPropertyAlertsOpen] = useState(false);
   const viewerId = toSubscriptionId(
     currentUser?.id || currentUser?.subscription_id || currentUser?.owner_id,
   );
@@ -261,7 +260,7 @@ const SettingsScreen = ({
     );
   };
   const openBrokerUpdates = () => {
-    setPropertyAlertsOpen(true);
+    onOpenPropertyAlerts?.();
   };
 
   return (
@@ -684,12 +683,6 @@ const SettingsScreen = ({
         </View>
       </View>
     </ScrollView>
-      <PropertyAlertModal
-        visible={propertyAlertsOpen}
-        onClose={() => setPropertyAlertsOpen(false)}
-        subscriptionId={viewerId}
-        email={currentUser?.email || ''}
-      />
     </>
   );
 };
