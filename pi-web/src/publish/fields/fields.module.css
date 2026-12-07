@@ -488,11 +488,11 @@ button:hover > span > .uploadPill {
   height: 29px;
   padding: 0 13px;
   border-radius: 1000px;
-  background: #ffc40a;
+  background: #ff7a1a;
 }
 
 .hotDealBadgeText {
-  color: #1e1d27;
+  color: #fff;
   font-size: 18px;
   line-height: 21px;
   font-weight: 500;
