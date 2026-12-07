@@ -44,21 +44,38 @@ function SwipeRow({disabled, onRemove, children}) {
   const [x, setX] = useState(0);
   const start = useRef(null);
   const origin = useRef(0);
+  const captured = useRef(false);
+  const suppressClick = useRef(false);
 
   const onPointerDown = e => {
     if (disabled || e.button !== 0) return;
     start.current = e.clientX;
     origin.current = x;
-    e.currentTarget.setPointerCapture(e.pointerId);
+    captured.current = false;
   };
   const onPointerMove = e => {
     if (start.current == null) return;
     const dx = e.clientX - start.current;
+    // Capture only once it is really a swipe: capturing on press swallowed clicks on the card.
+    if (!captured.current) {
+      if (Math.abs(dx) < 6) return;
+      captured.current = true;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        /* pointer already gone */
+      }
+    }
     const next = Math.max(0, Math.min(SWIPE_REVEAL * 1.35, origin.current + dx));
     setX(next);
   };
   const finish = e => {
     if (start.current == null) return;
+    if (!captured.current) {
+      start.current = null;
+      return;
+    }
+    suppressClick.current = true;
     const dx = e.clientX - start.current;
     const next = Math.max(0, Math.min(SWIPE_REVEAL * 1.35, origin.current + dx));
     start.current = null;
@@ -81,6 +98,12 @@ function SwipeRow({disabled, onRemove, children}) {
       <div
         className={styles.swipeFront}
         style={{transform: `translateX(${x}px)`}}
+        onClickCapture={e => {
+          if (!suppressClick.current) return;
+          suppressClick.current = false;
+          e.preventDefault();
+          e.stopPropagation();
+        }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={finish}
@@ -180,7 +203,18 @@ export default function FavoritesScreen({currentUser, onClose, onOpenListing}) {
             const busy = removingId != null && String(removingId) === String(item.id);
             return (
               <SwipeRow key={item.id} disabled={busy} onRemove={() => handleUnlike(item.id)}>
-                <article className={styles.card}>
+                <article
+                  className={styles.card}
+                  role="button"
+                  tabIndex={0}
+                  style={{cursor: 'pointer'}}
+                  onClick={() => onOpenListing?.(item)}
+                  onKeyDown={e => {
+                    if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                      e.preventDefault();
+                      onOpenListing?.(item);
+                    }
+                  }}>
                   <div className={styles.imageWrap}>
                     {uri ? <img src={uri} alt="" /> : <MdiIcon path={mdiImageOutline} size={40} color="rgba(255,255,255,0.35)" />}
                     <button
@@ -201,7 +235,13 @@ export default function FavoritesScreen({currentUser, onClose, onOpenListing}) {
                       <span>{listingAddress(item)}</span>
                       <MdiIcon path={mdiMapMarker} size={18} color="#FFC40A" />
                     </p>
-                    <button type="button" className={styles.cta} onClick={() => onOpenListing?.(item)}>
+                    <button
+                      type="button"
+                      className={styles.cta}
+                      onClick={e => {
+                        e.stopPropagation();
+                        onOpenListing?.(item);
+                      }}>
                       צפה במודעה
                     </button>
                   </div>
