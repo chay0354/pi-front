@@ -2173,6 +2173,7 @@ export const getListings = async (options = {}) => {
       subscription_id: subscriptionId,
       user_id: userId,
       favorites_only: favoritesOnly,
+      alert_matches_for: alertMatchesFor,
       search_purpose: searchPurpose,
       feed_post: feedPost,
       hospitality_nature: hospitalityNature,
@@ -2203,6 +2204,9 @@ export const getListings = async (options = {}) => {
     }
     if (favoritesOnly === true) {
       params.append('favorites_only', 'true');
+    }
+    if (alertMatchesFor != null && String(alertMatchesFor).trim() !== '') {
+      params.append('alert_matches_for', String(alertMatchesFor).trim());
     }
     if (searchPurpose != null && String(searchPurpose).trim() !== '') {
       params.append('search_purpose', String(searchPurpose).trim().toLowerCase());
@@ -3663,11 +3667,11 @@ export async function getPropertyAlerts(subscriptionId) {
   return data;
 }
 
-export async function savePropertyAlerts({subscriptionId, enabled, categories}) {
+export async function savePropertyAlerts({subscriptionId, enabled, categories, criteria}) {
   const response = await apiFetch(`${apiBase()}/api/property-alerts`, {
     method: 'PUT',
     headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({subscriptionId, enabled: enabled === true, categories}),
+    body: JSON.stringify({subscriptionId, enabled: enabled === true, categories, criteria: criteria || {}}),
     timeoutMs: 15000,
   });
   const data = await response.json().catch(() => ({}));
