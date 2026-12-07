@@ -1098,3 +1098,18 @@ button.ncWizardCancelWrap:hover {
 .hiddenFile {
   display: none;
 }
+
+/* Desktop: keep the new chat / group creation screen in a centered column. */
+.ncHeader,
+.ncSearchFullBleed,
+.ncChipsSection,
+.ncScrollContent {
+  width: 100%;
+  max-width: 980px;
+  margin-inline: auto;
+}
+
+.ncGroupStep2Card {
+  max-width: 938px;
+  margin-inline: auto;
+}
