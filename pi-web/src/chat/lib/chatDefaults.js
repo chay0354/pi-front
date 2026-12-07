@@ -24,13 +24,17 @@ export const CHAT_PEER_UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export const PROFESSIONAL_UPDATES_SENDER_EMAIL = 'updates@pi-professional-alerts.internal';
+/** System sender for broker "עדכון נכסים חדשים" alerts (sync with pi-back server.js). */
+export const PROPERTY_ALERTS_SENDER_EMAIL = 'alerts@pi-property-alerts.internal';
+const SYSTEM_UPDATE_SENDERS = new Set([PROFESSIONAL_UPDATES_SENDER_EMAIL, PROPERTY_ALERTS_SENDER_EMAIL]);
 
+/** Direct chat with a system updates bot (post updates / new-property alerts): gold ring, read-only. */
 export function isProfessionalUpdatesConversation(conv) {
   if (!conv || conv.isGroup === true || conv.id === '1') return false;
   const fromApi = conv.otherUserEmail != null ? String(conv.otherUserEmail).trim().toLowerCase() : '';
-  if (fromApi === PROFESSIONAL_UPDATES_SENDER_EMAIL) return true;
+  if (SYSTEM_UPDATE_SENDERS.has(fromApi)) return true;
   const rawId = conv.id != null ? String(conv.id).trim().toLowerCase() : '';
-  return rawId === PROFESSIONAL_UPDATES_SENDER_EMAIL;
+  return SYSTEM_UPDATE_SENDERS.has(rawId);
 }
 
 export function normalizeConversationForOpen(conv) {

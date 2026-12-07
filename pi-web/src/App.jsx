@@ -18,6 +18,7 @@ import SplashScreen from './components/SplashScreen';
 const PublishFlow = lazy(() => import('./publish/PublishFlow'));
 const ChatFlow = lazy(() => import('./chat/ChatFlow'));
 const FavoritesScreen = lazy(() => import('./profile/FavoritesScreen'));
+const PropertyAlertsScreen = lazy(() => import('./profile/PropertyAlertsScreen'));
 const EditProfileScreen = lazy(() => import('./profile/EditProfileScreen'));
 const FollowHubScreen = lazy(() => import('./profile/FollowHubScreen'));
 const AgencyMembersScreen = lazy(() => import('./profile/AgencyMembersScreen'));
@@ -340,6 +341,7 @@ export default function App() {
                 openAccount('recovery', {userEmail: currentUser?.email || '', fromLogin: false}),
               )}
               onOpenFavorites={requireUser(() => openPersonal('favorites'))}
+              onOpenPropertyAlerts={requireUser(() => openPersonal('propertyAlerts'))}
               onOpenFeedback={requireUser(() => openPersonal('feedback'))}
               onOpenTermsOfUse={() => openAccount('terms')}
               onOpenAccessibilityStatement={() => openPersonal('statement')}
@@ -443,6 +445,15 @@ export default function App() {
                     onOpenListing={listing => openProfile({...listing, _forceListingAdProfile: true}, {overPersonal: true})}
                   />
                 </RightDrawer>
+              ) : personal.screen === 'propertyAlerts' ? (
+                <RightDrawer label="עדכון נכסים חדשים" onClose={() => setPersonal(null)}>
+                  <PropertyAlertsScreen
+                    key={personal.key}
+                    currentUser={currentUser}
+                    onClose={() => setPersonal(null)}
+                    onOpenListing={listing => openProfile({...listing, _forceListingAdProfile: true}, {overPersonal: true})}
+                  />
+                </RightDrawer>
               ) : personal.screen === 'edit' ? (
                 <EditProfileScreen
                   key={personal.key}
@@ -523,6 +534,7 @@ export default function App() {
                   active={isTop}
                   onClose={() => closeProfile(p.key)}
                   onOpenFavorites={requireUser(() => openPersonal('favorites'))}
+              onOpenPropertyAlerts={requireUser(() => openPersonal('propertyAlerts'))}
                   onOpenFollowHub={tab =>
                     setPersonal({key: Date.now(), screen: 'follow', tab: tab || 'followers', user: p.user})
                   }
