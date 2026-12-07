@@ -17,7 +17,7 @@ import {useFeaturedProjects} from '../feed/useHome';
 import {sidebarFiltersForCategory} from '../feed/sidebarFilters';
 import {isVideoAdListing, toFeedItem} from '../feed/listingRules';
 import {useFeed} from '../feed/useFeed';
-import {markLikedSeen, persistAdLike, toggleLiked, useLikedListings} from '../feed/likedListings';
+import {persistAdLike, toggleLiked, useLikedListings} from '../feed/likedListings';
 import {useSession} from '../auth/session';
 import RemoveLikedDialog from '../components/RemoveLikedDialog';
 import {usePiAiSearch} from '../feed/usePiAiSearch';
@@ -283,7 +283,6 @@ export default function FeedScreen({
 
   const selectViewMode = mode => {
     if (mode === 'liked') {
-      markLikedSeen();
       setViewMode(prev => (prev === 'liked' ? 'feed' : 'liked'));
       return;
     }
@@ -351,7 +350,7 @@ export default function FeedScreen({
         <LeftRail
           viewMode={viewMode}
           onViewMode={selectViewMode}
-          unseenLikedCount={liked.unseen}
+          unseenLikedCount={liked.ids.size}
           purposes={purposes}
           onTogglePurpose={togglePurpose}
           showPurposeFilters={showPurposeFilters}
