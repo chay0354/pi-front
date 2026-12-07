@@ -760,7 +760,7 @@ export function useUserProfile(user) {
       (isCompany && isBnbListingAdProfile && isListingFromFeed && !openedFromPost) ||
       !isDedicatedListingAdProfile ||
       showProfileRatingFeatures);
-  const showContactDetailsBlock = isBnbListingAdProfile || (!isRegularUserAdView && showListingContactAndReviews);
+  const showContactDetailsBlock = isBnbListingAdProfile || isPartnersListingAdProfile || (!isRegularUserAdView && showListingContactAndReviews);
   const showListingFeedbackSection =
     isBnbCommentsOnly || isBnbReviewsWithStars || (showProfileRatingFeatures && showListingContactAndReviews);
 
