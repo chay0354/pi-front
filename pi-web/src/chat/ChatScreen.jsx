@@ -624,6 +624,8 @@ export default function ChatScreen({
       ),
     [groupMembersList],
   );
+  // Same members → same key, so the periodic message refresh doesn't reload the add-members list.
+  const groupMemberEmailsKey = useMemo(() => [...groupMemberEmailsSet].sort().join(','), [groupMemberEmailsSet]);
   const visibleGroupMembers = useMemo(() => {
     const seen = new Set();
     const out = [];
@@ -727,13 +729,14 @@ export default function ChatScreen({
   useEffect(() => {
     if (!showAddMembersModal || !isGroupThread || !groupConversationId || !myEmail) return undefined;
     let cancelled = false;
+    const memberEmails = new Set(groupMemberEmailsKey ? groupMemberEmailsKey.split(',') : []);
     setAddMembersLoading(true);
     getUsersForGroupPicker(addMembersSearch, myEmail, groupAddAudience)
       .then(res => {
         if (cancelled) return;
         const list = (res?.users || []).filter(u => {
           const em = String(u?.email || '').trim().toLowerCase();
-          return !!em && !groupMemberEmailsSet.has(em);
+          return !!em && !memberEmails.has(em);
         });
         setAddMembersCandidates(list);
       })
@@ -753,7 +756,7 @@ export default function ChatScreen({
     myEmail,
     addMembersSearch,
     groupAddAudience,
-    groupMemberEmailsSet,
+    groupMemberEmailsKey,
   ]);
 
   const getChatDisplays = useCallback(() => {
@@ -3228,7 +3231,7 @@ export default function ChatScreen({
           ) : null}
           <div className={styles.addMembersScroll}>
             <div className={styles.addMembersScrollContent}>
-              {addMembersLoading ? (
+              {addMembersLoading && addMembersCandidates.length === 0 ? (
                 <div className={styles.addMembersLoadingWrap}>
                   <span className={styles.spinnerGold} />
                 </div>
@@ -3249,24 +3252,24 @@ export default function ChatScreen({
                         type="button"
                         className={`${styles.addMemberRow} ${i > 0 ? styles.addMemberRowBorder : ''}`}
                         onClick={() => toggleAddMember(email)}>
-                        <span className={styles.addMemberCheckCol}>
-                          <span className={`${styles.addMemberCheckOuter} ${checked ? styles.addMemberCheckOuterOn : ''}`}>
-                            {checked ? <MdiIcon path={mdiCheck} size={18} color={GOLD} /> : null}
-                          </span>
-                        </span>
-                        <span className={styles.addMemberTextCol}>
-                          <span className={styles.addMemberName}>{title}</span>
-                          {!hideSub ? <span className={styles.addMemberSub}>{sub}</span> : null}
-                        </span>
                         <ProfileAvatar
                           uri={pic}
-                          size={73}
+                          size={60}
                           subscriptionType={
                             row?.subscriptionType ||
                             row?.subscription_type ||
                             (groupAddAudience === 'regular' ? 'user' : 'broker')
                           }
                         />
+                        <span className={styles.addMemberTextCol}>
+                          <span className={styles.addMemberName}>{title}</span>
+                          {!hideSub ? <span className={styles.addMemberSub}>{sub}</span> : null}
+                        </span>
+                        <span className={styles.addMemberCheckCol}>
+                          <span className={`${styles.addMemberCheckOuter} ${checked ? styles.addMemberCheckOuterOn : ''}`}>
+                            {checked ? <MdiIcon path={mdiCheck} size={18} color={GOLD} /> : null}
+                          </span>
+                        </span>
                       </button>
                     );
                   })}
