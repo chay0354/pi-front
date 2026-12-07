@@ -861,8 +861,37 @@ button.contactRow {
   user-select: none;
 }
 
-.postGridViewport:hover .heroArrow {
-  opacity: 1;
+/* Same round arrows as "בעלי מקצוע מומלצים": always shown, in the middle of the row. */
+.postArrow {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  padding: 10px;
+  translate: 0 -50%;
+  border-radius: var(--radius-full);
+  background: var(--blue-100);
+  filter: drop-shadow(0 0 10px rgba(0, 0, 0, 0.45));
+}
+
+.postArrow:hover {
+  filter: drop-shadow(0 0 10px rgba(0, 0, 0, 0.45)) brightness(1.15);
+}
+
+.postArrowPrev {
+  left: 17px;
+}
+
+.postArrowNext {
+  right: 17px;
+}
+
+.postArrowIconLeft {
+  rotate: 180deg;
 }
 
 .postGridViewport img {
