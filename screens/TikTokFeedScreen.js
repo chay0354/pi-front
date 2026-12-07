@@ -2703,6 +2703,28 @@ const TikTokFeedScreen = ({
     load();
   }, [currentUser?.id]);
 
+  // Favorites badge = how many ads are in favorites right now (stays after viewing them).
+  const likedBadgeCount =
+    currentUser?.id != null ? likedListingIds.size : 0;
+
+  // Back from favorites / a profile: re-read the liked set so unlikes made there update the badge.
+  useEffect(() => {
+    if (!isScreenActive) return;
+    const uid = currentUser?.id != null ? String(currentUser.id).trim() : null;
+    if (!uid) return;
+    let cancelled = false;
+    loadTikTokLikedState(uid)
+      .then(st => {
+        if (cancelled) return;
+        likedListingIdsRef.current = st.likedListingIds;
+        setLikedListingIds(st.likedListingIds);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isScreenActive, currentUser?.id]);
+
   // Guest must not stay on "liked" feed (would show empty / wrong)
   useEffect(() => {
     if (currentUser?.id == null && selectedTopBarFilter === 'liked') {
@@ -8276,13 +8298,6 @@ const TikTokFeedScreen = ({
                   onPress={() => {
                     if (f.id === 'liked') {
                       if (!ensureSignedInOrRegister()) return;
-                      setUnseenLikedCount(0);
-                      if (currentUser?.id != null) {
-                        persistUnseenLikedCount(
-                          String(currentUser.id),
-                          0,
-                        ).catch(() => {});
-                      }
                       // Already on liked → back to default leftmost tab (pics).
                       if (selectedTopBarFilter === 'liked') {
                         setSelectedTopBarFilter(DEFAULT_TOP_BAR_FILTER);
@@ -8327,12 +8342,12 @@ const TikTokFeedScreen = ({
                     ]}
                     resizeMode="contain"
                   />
-                  {f.id === 'liked' && unseenLikedCount > 0 ? (
+                  {f.id === 'liked' && likedBadgeCount > 0 ? (
                     <View style={styles.likedBadge} pointerEvents="none">
                       <Text style={styles.likedBadgeText}>
-                        {unseenLikedCount > 99
+                        {likedBadgeCount > 99
                           ? '99+'
-                          : String(unseenLikedCount)}
+                          : String(likedBadgeCount)}
                       </Text>
                     </View>
                   ) : null}
