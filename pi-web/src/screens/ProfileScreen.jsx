@@ -59,6 +59,7 @@ import {
   useUserProfile,
 } from '../profile/useUserProfile';
 import styles from './ProfileScreen.module.css';
+import iconProsArrow from '../assets/figma/pros/arrow.svg';
 
 /** Browser windows shorter than this are old 720p / 768p screens. */
 const LOW_SCREEN_HEIGHT = 760;
@@ -215,19 +216,19 @@ function PostGrid({pages, onOpen}) {
         {page > 0 ? (
           <button
             type="button"
-            className={`${styles.heroArrow} ${styles.heroArrowPrev}`}
+            className={`${styles.postArrow} ${styles.postArrowPrev}`}
             onClick={() => go(page - 1)}
             aria-label="העמוד הקודם">
-            <Icon name="chevron-left" size={30} />
+            <img className={styles.postArrowIconLeft} src={iconProsArrow} alt="" width={36} height={36} />
           </button>
         ) : null}
         {page < count - 1 ? (
           <button
             type="button"
-            className={`${styles.heroArrow} ${styles.heroArrowNext}`}
+            className={`${styles.postArrow} ${styles.postArrowNext}`}
             onClick={() => go(page + 1)}
             aria-label="העמוד הבא">
-            <Icon name="chevron-right" size={30} />
+            <img src={iconProsArrow} alt="" width={36} height={36} />
           </button>
         ) : null}
       </div>
