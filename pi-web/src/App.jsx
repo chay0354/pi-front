@@ -439,15 +439,8 @@ export default function App() {
                     key={personal.key}
                     currentUser={currentUser}
                     onClose={() => setPersonal(null)}
-                    onOpenListing={listing => {
-                      setPersonal(null);
-                      setMenuOpen(false);
-                      const category = Number(listing?.category);
-                      openFeed({
-                        category: Number.isFinite(category) && category > 0 ? category : DEFAULT_CATEGORY_ID,
-                        listingId: listing?.id ?? null,
-                      });
-                    }}
+                    // Opens the ad screen over the favorites list; back returns to the list.
+                    onOpenListing={listing => openProfile({...listing, _forceListingAdProfile: true}, {overPersonal: true})}
                   />
                 </RightDrawer>
               ) : personal.screen === 'edit' ? (
