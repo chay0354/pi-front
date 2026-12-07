@@ -34,6 +34,7 @@ export async function getListings(options = {}) {
     subscription_id: subscriptionId,
     user_id: userId,
     favorites_only: favoritesOnly,
+    alert_matches_for: alertMatchesFor,
     search_purpose: searchPurpose,
     feed_post: feedPost,
     hospitality_nature: hospitalityNature,
@@ -63,6 +64,9 @@ export async function getListings(options = {}) {
     params.append('user_id', String(userId).trim());
   }
   if (favoritesOnly === true) params.append('favorites_only', 'true');
+  if (alertMatchesFor != null && String(alertMatchesFor).trim() !== '') {
+    params.append('alert_matches_for', String(alertMatchesFor).trim());
+  }
   const trimmed = v => (v != null ? String(v).trim() : '');
   if (trimmed(searchPurpose)) {
     params.append('search_purpose', trimmed(searchPurpose).toLowerCase());
@@ -1165,11 +1169,11 @@ export async function getPropertyAlerts(subscriptionId) {
   return data;
 }
 
-export async function savePropertyAlerts({subscriptionId, enabled, categories}) {
+export async function savePropertyAlerts({subscriptionId, enabled, categories, criteria}) {
   const response = await apiFetch(`${apiBase()}/api/property-alerts`, {
     method: 'PUT',
     headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({subscriptionId, enabled: enabled === true, categories}),
+    body: JSON.stringify({subscriptionId, enabled: enabled === true, categories, criteria: criteria || {}}),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data?.error || 'השמירה נכשלה');
