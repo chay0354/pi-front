@@ -12,7 +12,7 @@ import {
 /** Mobile Home: featured projects are company video ads from חדש מקבלן. */
 export const FEATURED_CATEGORY_ID = 1;
 
-const TOP_RATED_CANDIDATES = 6;
+const TOP_RATED_MAX = 20;
 
 const text = v => (v == null ? '' : String(v).trim());
 const firstText = list => (Array.isArray(list) ? list.map(text).find(Boolean) : '') || '';
@@ -78,25 +78,25 @@ function byPhotoFirst(pros) {
     .map(x => x.pro);
 }
 
-/** Highest-rated profile of a type, preferring one whose latest written review can be quoted. */
+/**
+ * Top-rated profiles of a type for the rotating "כוכבי פאי" card: every 5-star profile (else the
+ * best few), each with its latest written review when there is one; ones with a review come first.
+ */
 async function topRated(pros, type, signal) {
-  const candidates = pros
+  const ranked = pros
     .filter(p => p.type === type)
     .map((pro, order) => ({pro, order}))
     .sort((a, b) => b.pro.rating - a.pro.rating || Number(Boolean(b.pro.image)) - Number(Boolean(a.pro.image)) || a.order - b.order)
-    .slice(0, TOP_RATED_CANDIDATES)
     .map(x => x.pro);
-  if (!candidates.length) return null;
-  const reviews = await Promise.all(
-    candidates.map(pro => getReviews(pro.id, {signal}).catch(() => [])),
-  );
-  const pick = candidates.findIndex((_, i) => reviews[i].some(r => text(r.comment)));
-  if (pick < 0) return {pro: candidates[0], review: null};
-  const review = reviews[pick].find(r => text(r.comment));
-  return {
-    pro: candidates[pick],
-    review: {text: text(review.comment), avatar: text(review.reviewer_image_url) || null},
-  };
+  if (!ranked.length) return [];
+  const fives = ranked.filter(p => p.rating >= 5);
+  const candidates = (fives.length ? fives : ranked).slice(0, TOP_RATED_MAX);
+  const reviews = await Promise.all(candidates.map(pro => getReviews(pro.id, {signal}).catch(() => [])));
+  const entries = candidates.map((pro, i) => {
+    const review = (reviews[i] || []).find(r => text(r.comment));
+    return {pro, review: review ? {text: text(review.comment), avatar: text(review.reviewer_image_url) || null} : null};
+  });
+  return [...entries.filter(e => e.review), ...entries.filter(e => !e.review)];
 }
 
 export function useFeaturedProjects() {
@@ -228,7 +228,7 @@ export function useHomeStories() {
 
 /** Professionals strip plus the two "כוכבי פאי" cards (brokers on the right, professionals on the left). */
 export function useHomeProfessionals() {
-  const [state, setState] = useState({pros: [], topBroker: null, topProfessional: null});
+  const [state, setState] = useState({pros: [], topBrokers: [], topProfessionals: []});
   useEffect(() => {
     const controller = new AbortController();
     const {signal} = controller;
@@ -236,11 +236,11 @@ export function useHomeProfessionals() {
       .then(async data => {
         const pros = (Array.isArray(data?.professionals) ? data.professionals : []).map(toPro).filter(p => p.name);
         setState(prev => ({...prev, pros: byPhotoFirst(pros)}));
-        const [topBroker, topProfessional] = await Promise.all([
+        const [topBrokers, topProfessionals] = await Promise.all([
           topRated(pros, 'broker', signal),
           topRated(pros, 'professional', signal),
         ]);
-        if (!signal.aborted) setState(prev => ({...prev, topBroker, topProfessional}));
+        if (!signal.aborted) setState(prev => ({...prev, topBrokers, topProfessionals}));
       })
       .catch(() => {});
     return () => controller.abort();

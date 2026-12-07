@@ -806,6 +806,15 @@
   box-shadow: var(--shadow-1);
 }
 
+/* Rotation: the card stays, its content cross-fades. */
+.topRated > * {
+  transition: opacity 340ms ease;
+}
+
+.topRatedFading > * {
+  opacity: 0;
+}
+
 .topRated.left {
   border-radius: 0 24px 24px 0;
 }

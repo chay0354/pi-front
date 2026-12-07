@@ -371,8 +371,55 @@ function StarBadge({value}) {
   );
 }
 
+const TOP_RATED_ROTATE_MS = 10000;
+
+/**
+ * Cycles the 5-star profiles every 10 seconds (cross-fade). The two sides are offset by `delay`
+ * so they don't change at the same moment; hovering a card holds it.
+ */
+function RotatingTopRated({entries, side, onOpenPro, delay = 0}) {
+  const [index, setIndex] = useState(0);
+  const [fading, setFading] = useState(false);
+  const paused = useRef(false);
+  const count = entries?.length || 0;
+  useEffect(() => {
+    if (count < 2) return undefined;
+    let interval = 0;
+    let fadeTimer = 0;
+    const step = () => {
+      if (paused.current) return;
+      setFading(true);
+      fadeTimer = window.setTimeout(() => {
+        setIndex(i => (i + 1) % count);
+        setFading(false);
+      }, 350);
+    };
+    const start = window.setTimeout(() => {
+      step();
+      interval = window.setInterval(step, TOP_RATED_ROTATE_MS);
+    }, TOP_RATED_ROTATE_MS + delay);
+    return () => {
+      window.clearTimeout(start);
+      window.clearInterval(interval);
+      window.clearTimeout(fadeTimer);
+    };
+  }, [count, delay]);
+  const entry = count ? entries[index % count] : null;
+  return (
+    <TopRatedCard
+      entry={entry}
+      side={side}
+      onOpenPro={onOpenPro}
+      fading={fading}
+      onHover={hover => {
+        paused.current = hover;
+      }}
+    />
+  );
+}
+
 /** "כוכבי פאי" card; `side` is the screen edge the card is attached to. */
-function TopRatedCard({entry, side, onOpenPro}) {
+function TopRatedCard({entry, side, onOpenPro, fading = false, onHover}) {
   if (!entry) return <div className={`${styles.topRated} ${styles[side]} ${styles.topRatedEmpty}`} />;
   const {pro, review} = entry;
   const identity = (
@@ -392,7 +439,11 @@ function TopRatedCard({entry, side, onOpenPro}) {
     </span>
   );
   return (
-    <section className={`${styles.topRated} ${styles[side]}`} aria-label="כוכבי פאי">
+    <section
+      className={`${styles.topRated} ${styles[side]} ${fading ? styles.topRatedFading : ''}`}
+      aria-label="כוכבי פאי"
+      onMouseEnter={() => onHover?.(true)}
+      onMouseLeave={() => onHover?.(false)}>
       <div className={styles.topRatedHeader}>
         <span dir="auto">מדורגים</span>
         <StarBadge value={pro.rating} />
@@ -511,7 +562,7 @@ function ProsStrip({pros, onOpenPro, onOpenDirectory}) {
 /** Home screen (Figma 244:33110) — shown before a category feed, like mobile Home. */
 export default function HomeScreen({onOpenCategory, onMenu, onOpenChat, unreadChatCount = 0}) {
   const projects = useFeaturedProjects();
-  const {topBroker, topProfessional} = useHomeProfessionals();
+  const {topBrokers, topProfessionals} = useHomeProfessionals();
   const storyRings = useHomeStories();
   const {currentUser} = useSession();
   const [piAiOpen, setPiAiOpen] = useState(false);
@@ -704,7 +755,7 @@ export default function HomeScreen({onOpenCategory, onMenu, onOpenChat, unreadCh
             </div>
             <PiAiMascot />
           </div>
-          <TopRatedCard entry={topProfessional} side="left" onOpenPro={openPro} />
+          <RotatingTopRated entries={topProfessionals} side="left" onOpenPro={openPro} />
           </div>
         </div>
 
@@ -718,7 +769,7 @@ export default function HomeScreen({onOpenCategory, onMenu, onOpenChat, unreadCh
             <PiChatMark unread={unreadChatCount > 0} />
           </button>
           <ProPromo onOpen={type => openDirectory([type])} />
-          <TopRatedCard entry={topBroker} side="right" onOpenPro={openPro} />
+          <RotatingTopRated entries={topBrokers} side="right" onOpenPro={openPro} delay={5000} />
           </div>
         </div>
         </div>
