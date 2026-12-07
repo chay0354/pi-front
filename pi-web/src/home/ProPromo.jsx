@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {MortgageIcon} from '../components/figma/home.generated';
-import {AppraisalIcon, ArchitectIcon, BrokerIcon, InteriorIcon, LawyerIcon} from './promoIcons';
+import {AppraisalIcon, ArchitectIcon, BrokerIcon, InteriorIcon, InvestorIcon, LawyerIcon} from './promoIcons';
 import {isReduceMotion} from '../a11y/prefs';
 import styles from '../screens/HomeScreen.module.css';
 
@@ -15,9 +15,10 @@ const SLIDES = [
   {type: 'עיצוב פנים', question: 'מחפשים מעצבי פנים?', Icon: InteriorIcon},
   {type: 'שמאות', question: 'מחפשים שמאי מקרקעין?', Icon: AppraisalIcon},
   {type: 'עורך דין', question: 'מחפשים עורך דין?', Icon: LawyerIcon},
+  {type: 'מלווה משקיעים', question: 'מחפשים מלווה משקיעים?', Icon: InvestorIcon},
 ];
 
-/** Cycles the six professional cards; click opens the directory filtered to the one on screen. */
+/** Cycles the professional cards; click opens the directory filtered to the one on screen. */
 export default function ProPromo({onOpen}) {
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState('shown');

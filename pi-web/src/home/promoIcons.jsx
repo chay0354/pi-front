@@ -299,3 +299,40 @@ export function LawyerIcon() {
     </Icon>
   );
 }
+
+/** מלווה משקיעים — rising bars with a growth arrow and a coin, in the same gold / turquoise line style. */
+export function InvestorIcon() {
+  return (
+    <Icon>
+      <svg viewBox="0 0 100 100" width="100" height="100" fill="none" style={{position: 'absolute', inset: 0}} aria-hidden>
+        <defs>
+          <linearGradient id="investorTeal" x1="0" y1="0" x2="1" y2="1">
+            <stop stopColor="#34F3E0" />
+            <stop offset="1" stopColor="#04CFE1" />
+          </linearGradient>
+        </defs>
+        {/* ground line */}
+        <path d="M6 90H94" stroke="#FFC40A" strokeWidth="1.875" strokeLinecap="round" />
+        {/* bars */}
+        <rect x="14" y="66" width="12" height="24" rx="2" stroke="url(#investorTeal)" strokeWidth="1.875" fill="#2B2A39" />
+        <rect x="34" y="54" width="12" height="36" rx="2" stroke="url(#investorTeal)" strokeWidth="1.875" fill="#2B2A39" />
+        <rect x="54" y="42" width="12" height="48" rx="2" stroke="url(#investorTeal)" strokeWidth="1.875" fill="#2B2A39" />
+        {/* growth arrow */}
+        <path d="M10 56L30 40L44 48L70 22" stroke="#FFC40A" strokeWidth="1.875" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M60 22H70V32" stroke="#FFC40A" strokeWidth="1.875" strokeLinecap="round" strokeLinejoin="round" />
+        {/* coin */}
+        <circle cx="82" cy="70" r="11" stroke="#FFC40A" strokeWidth="1.875" fill="#2B2A39" />
+        <path
+          d="M85.5 65.5C84.6 64.6 83.4 64.3 82 64.3C80 64.3 78.6 65.3 78.6 66.8C78.6 70.2 85.6 68.6 85.6 72.4C85.6 74 84 75.2 82 75.2C80.4 75.2 79.2 74.7 78.3 73.8M82 62V64.3M82 75.2V78"
+          stroke="#FFC40A"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+        {/* sparkle + dots */}
+        <path d="M84 8V18M79 13H89" stroke="#FFC40A" strokeWidth="1.875" strokeLinecap="round" />
+        <circle cx="94" cy="26" r="1.875" fill="#FFC40A" />
+        <circle cx="74" cy="8" r="1.875" fill="#FFC40A" />
+      </svg>
+    </Icon>
+  );
+}
