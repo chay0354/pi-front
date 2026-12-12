@@ -248,7 +248,7 @@ function buildCat8CommercialRepeatGroups(count) {
   }
   rows.push({
     title: 'הוסף שטח מסחרי',
-    titleRequired: true,
+    titleRequired: false,
     isSelected: true,
     fields: [],
     isAddRepeatRow: true,
