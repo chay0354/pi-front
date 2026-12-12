@@ -97,17 +97,19 @@
 }
 
 .ratingFive {
+  --w: 72px;
   display: inline-flex;
   flex-direction: row;
   align-items: center;
   flex-shrink: 0;
   gap: 0;
-  height: 58px;
   direction: ltr;
 }
 
 .ratingNum {
-  font-size: 22px;
+  font-size: calc(var(--w) * 0.3);
+  /* The 1–4 art sets its digit a little below the star's center. */
+  margin-top: calc(var(--w) * 0.17);
   font-weight: 500;
   letter-spacing: 0.2px;
   line-height: 1;
@@ -116,25 +118,17 @@
 
 .ratingRing {
   display: block;
-  width: 58px;
-  height: 58px;
-  margin-left: -6px;
+  /* 5-ring art is mostly glow (its star is 36% of the image): size it from --w, the width the
+     1–4 composite has in the same spot, so the 5 star and digit match the other ratings. */
+  width: calc(var(--w) * 1.327);
+  height: calc(var(--w) * 1.327);
+  margin: calc(var(--w) * -0.264) calc(var(--w) * -0.251) calc(var(--w) * -0.264) calc(var(--w) * -0.311);
   object-fit: contain;
   pointer-events: none;
 }
 
 .ratingFiveLarge {
-  height: 108px;
-}
-
-.ratingFiveLarge .ratingNum {
-  font-size: 32px;
-}
-
-.ratingFiveLarge .ratingRing {
-  width: 108px;
-  height: 108px;
-  margin-left: -15px;
+  --w: 108px;
 }
 
 .ratingCompositeLarge {
