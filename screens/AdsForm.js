@@ -227,7 +227,7 @@ function buildCat8CommercialRepeatGroups(count) {
   for (let i = 1; i <= count; i++) {
     rows.push({
       title: `שטח מסחרי ${i}`,
-      titleRequired: true,
+      titleRequired: false,
       isSelected: true,
       fields: [
         {
