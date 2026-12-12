@@ -41,8 +41,9 @@
   width: 62px;
 }
 
-/* Digit plus the glowing ring. Two sizes only: small and large. */
+/* Digit plus the glowing ring, sized from --w = the 1–4 composite width of the same variant. */
 .piFive {
+  --w: 72px;
   display: inline-flex;
   flex-direction: row;
   align-items: center;
@@ -51,7 +52,22 @@
   direction: ltr;
 }
 
+.piFive.piListing {
+  --w: 66px;
+}
+
+.piFive.piCard {
+  --w: 92px;
+}
+
+.piFive.piList {
+  --w: 62px;
+}
+
 .piDigit {
+  font-size: calc(var(--w) * 0.3);
+  /* The 1–4 art sets its digit a little below the star's center. */
+  margin-top: calc(var(--w) * 0.17);
   font-weight: 500;
   line-height: 1;
   letter-spacing: 0.2px;
@@ -63,34 +79,11 @@
   flex-shrink: 0;
   pointer-events: none;
   object-fit: contain;
-}
-
-.piListing .piDigit,
-.piList .piDigit {
-  font-size: 22px;
-}
-
-.piListing .piRing,
-.piList .piRing {
-  width: 72px;
-  height: 72px;
-  margin-left: -8px;
-}
-
-.piProfile .piDigit,
-.piCard .piDigit {
-  font-size: 32px;
-}
-
-.piFive.piCard {
-  margin-top: -18px;
-}
-
-.piProfile .piRing,
-.piCard .piRing {
-  width: 108px;
-  height: 108px;
-  margin-left: -15px;
+  /* 5-ring art is mostly glow (its star is 36% of the image): size it from --w, the width the
+     1–4 composite has in the same spot, so the 5 star and digit match the other ratings. */
+  width: calc(var(--w) * 1.327);
+  height: calc(var(--w) * 1.327);
+  margin: calc(var(--w) * -0.264) calc(var(--w) * -0.251) calc(var(--w) * -0.264) calc(var(--w) * -0.311);
 }
 
 /* Rating picker */
