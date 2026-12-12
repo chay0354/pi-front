@@ -354,7 +354,7 @@ export const userCategoryForm = {
         title: 'סוג הנכס',
         data: [
           {name: 'store', title: 'חנות'},
-          {name: 'shopping_center', title: 'קומה שלמה'},
+          {name: 'shopping_center', title: 'מרכז קניות'},
           {name: 'industrial_buildings', title: 'מבני תעשייה'},
           {name: 'warehouse', title: 'מחסן'},
           {name: 'commercial_space', title: 'שטח מסחרי'},
@@ -1078,7 +1078,7 @@ export const brokerCategoryForm = {
         title: 'סוג הנכס',
         data: [
           {name: 'store', title: 'חנות'},
-          {name: 'shopping_center', title: 'קומה שלמה'},
+          {name: 'shopping_center', title: 'מרכז קניות'},
           {name: 'industrial_buildings', title: 'מבני תעשייה'},
           {name: 'warehouse', title: 'מחסן'},
           {name: 'commercial_space', title: 'שטח מסחרי'},
