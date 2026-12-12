@@ -3126,7 +3126,7 @@ export const companyCategoryForm = {
         key: 'generaldetailswithradio',
         groups: {
           title: 'הפרוייקט מציע קומה שלמה',
-          titleRequired: true,
+          titleRequired: false,
           groups: [],
         },
       },
