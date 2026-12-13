@@ -5,6 +5,7 @@ import {parsePostTextOverlayPayload} from '../publish/lib/postTextOverlay';
 import {attachPlayback} from '../profile/lib/attachPlayback';
 import {filterSlidesLast24h} from '../feed/useHome';
 import {isHlsUri, muxThumbnailUri, resolveStorySlideUri} from '../profile/lib/videoPlayback';
+import {supabaseThumbUri} from '../profile/lib/imageThumb';
 import noProfileImage from '../assets/noprofileimage.png';
 import imgClose from '../assets/figma/story/close.svg';
 import imgPause from '../assets/figma/story/pause.svg';
@@ -68,6 +69,40 @@ function isVideoSlide(slide) {
   return isHlsUri(uri) || /\.(mp4|mov|webm|m4v)(\?|$)/i.test(uri);
 }
 
+/** Screen-sized copy of a story image (a phone photo upload can be several MB). */
+function storyImageSrc(uri) {
+  return supabaseThumbUri(uri, {width: 1080, quality: 80}) || uri;
+}
+
+/** Start fetching the slide after this one, so it is ready when the current one ends. */
+function preloadSlide(slide) {
+  if (!slide) return () => {};
+  const uri = resolveStorySlideUri(slide) || '';
+  if (!uri) return () => {};
+  if (!isVideoSlide(slide)) {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = storyImageSrc(uri);
+    return () => {};
+  }
+  if (isHlsUri(uri)) {
+    // Mux: the poster paints at once, and hls.js is already in memory.
+    const poster = muxThumbnailUri(uri, {time: 0, width: 720});
+    if (poster) new Image().src = poster;
+    import('hls.js').catch(() => {});
+    return () => {};
+  }
+  // Plain MP4: only the header and the first frames, so it does not compete with the slide on screen.
+  const v = document.createElement('video');
+  v.preload = 'metadata';
+  v.muted = true;
+  v.src = uri;
+  return () => {
+    v.removeAttribute('src');
+    v.load();
+  };
+}
+
 function storyClock(ring) {
   const stamps = (ring?.slides || []).map(slide => new Date(slide?.created_at || 0).getTime()).filter(t => t > 0);
   if (!stamps.length) return '';
@@ -110,6 +145,8 @@ export default function StoryScreen({rings, subscriptionId, onClose, onOpenProfi
   const [progress, setProgress] = useState(0);
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(true);
+  // Media of the current slide is still loading: show a spinner, and hold the image timer.
+  const [buffering, setBuffering] = useState(true);
   const videoRef = useRef(null);
   const cardRef = useRef(null);
   const [frame, setFrame] = useState(null);
@@ -161,7 +198,20 @@ export default function StoryScreen({rings, subscriptionId, onClose, onOpenProfi
 
   useEffect(() => {
     elapsedRef.current = 0;
+    setBuffering(true);
   }, [userIndex, slideIndex]);
+
+  // Next slide of this user, or the first slide of the next user with a story.
+  const nextSlide = useMemo(() => {
+    if (slideIndex < slides.length - 1) return slides[slideIndex + 1];
+    for (let i = userIndex + 1; i < ordered.length; i += 1) {
+      const next = liveSlides(ordered[i]);
+      if (next.length) return next[0];
+    }
+    return null;
+  }, [ordered, slides, slideIndex, userIndex]);
+
+  useEffect(() => preloadSlide(nextSlide), [nextSlide]);
 
   useLayoutEffect(() => {
     const card = cardRef.current;
@@ -187,7 +237,8 @@ export default function StoryScreen({rings, subscriptionId, onClose, onOpenProfi
   }, [userIndex]);
 
   useEffect(() => {
-    if (paused || video || !slide) return undefined;
+    // An image with no file still advances; one that is loading waits for it.
+    if (paused || video || !slide || (buffering && uri)) return undefined;
     const started = performance.now();
     let frame = 0;
     const tick = now => {
@@ -204,7 +255,7 @@ export default function StoryScreen({rings, subscriptionId, onClose, onOpenProfi
       elapsedRef.current += performance.now() - started;
       cancelAnimationFrame(frame);
     };
-  }, [paused, video, slide, userIndex, slideIndex]);
+  }, [paused, video, slide, userIndex, slideIndex, buffering, uri]);
 
   useEffect(() => {
     const el = videoRef.current;
@@ -330,6 +381,10 @@ export default function StoryScreen({rings, subscriptionId, onClose, onOpenProfi
                   poster={poster || undefined}
                   muted={muted}
                   playsInline
+                  preload="auto"
+                  onWaiting={() => setBuffering(true)}
+                  onPlaying={() => setBuffering(false)}
+                  onCanPlay={() => setBuffering(false)}
                   onTimeUpdate={event => {
                     const el = event.currentTarget;
                     if (!paused && el.duration) setProgress(Math.min(1, el.currentTime / el.duration));
@@ -337,8 +392,23 @@ export default function StoryScreen({rings, subscriptionId, onClose, onOpenProfi
                   onEnded={() => goNextRef.current()}
                 />
               ) : uri ? (
-                <img className={styles.media} src={uri} alt="" />
+                <img
+                  key={uri}
+                  className={styles.media}
+                  src={storyImageSrc(uri)}
+                  alt=""
+                  decoding="async"
+                  fetchPriority="high"
+                  onLoad={() => setBuffering(false)}
+                  onError={event => {
+                    // Resized copy unavailable: fall back to the original file.
+                    const img = event.currentTarget;
+                    if (img.src !== uri) img.src = uri;
+                    else setBuffering(false);
+                  }}
+                />
               ) : null}
+              {buffering ? <span className={styles.spinner} role="status" aria-label="טוען" /> : null}
               {frame && overlayPayload ? (
                 <PostTextOverlays
                   overlays={overlayPayload.overlays}
