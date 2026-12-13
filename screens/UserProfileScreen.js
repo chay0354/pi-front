@@ -4229,24 +4229,7 @@ const UserProfileScreen = ({
                   value={selectedRating}
                   onChange={setSelectedRating}
                 />
-                <Pressable
-                  onPress={() => {
-                    handleRate();
-                  }}
-                  disabled={submitReviewLoading}
-                  style={({pressed}) => [
-                    styles.reviewsRateBtnWrap,
-                    pressed && styles.reviewsRateBtnPressed,
-                  ]}>
-                  <LinearGradient
-                    colors={['#FFE56A', '#F7C63A', '#E5A80F']}
-                    locations={[0.04, 0.51, 0.88]}
-                    start={{x: 0.4, y: 0}}
-                    end={{x: 0.4, y: 1}}
-                    style={styles.reviewsRateBtnGradient}>
-                    <Text style={styles.reviewsRateBtnLabel}>דרג</Text>
-                  </LinearGradient>
-                </Pressable>
+                <View style={styles.reviewsRatePickerGap} />
               </>
             ) : null}
 
@@ -4263,7 +4246,8 @@ const UserProfileScreen = ({
                 onFocus={scrollReviewsIntoView}
               />
             ) : null}
-            {!isOwnProfile && isBnbCommentsOnly ? (
+            {/* One button sends the stars and the written review together. */}
+            {!isOwnProfile ? (
               <Pressable
                 onPress={() => {
                   handleRate();
@@ -4280,7 +4264,11 @@ const UserProfileScreen = ({
                   end={{x: 0.4, y: 1}}
                   style={styles.reviewsRateBtnGradient}>
                   <Text style={styles.reviewsRateBtnLabel}>
-                    {submitReviewLoading ? '...' : 'שלח'}
+                    {submitReviewLoading
+                      ? '...'
+                      : isBnbCommentsOnly
+                        ? 'שלח'
+                        : 'ביקורת/דרג'}
                   </Text>
                 </LinearGradient>
               </Pressable>
@@ -5179,8 +5167,9 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
   },
+  reviewsRatePickerGap: {height: 28},
   reviewsRateBtnWrap: {
-    marginTop: 28,
+    marginTop: 0,
     marginBottom: 24,
     alignSelf: 'center',
     width: '94%',

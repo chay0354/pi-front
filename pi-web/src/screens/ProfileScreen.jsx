@@ -1405,9 +1405,6 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
         <>
           <p className={styles.reviewsPiTitle}>כמה כוכבי פאי היית נותן על השירות שקיבלת?</p>
           <RatingImprovePicker className={styles.ratePicker} value={selectedRating} onChange={setSelectedRating} />
-          <GoldButton className={styles.rateBtn} onClick={handleRate} disabled={submittingReview}>
-            {submittingReview ? 'שולח...' : 'דרג'}
-          </GoldButton>
         </>
       ) : null}
       <h3 className={styles.reviewsListTitle}>{vm.isBnbCommentsOnly ? 'תגובות' : 'ביקורות'}</h3>
@@ -1418,11 +1415,10 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
         placeholder={vm.isBnbCommentsOnly ? 'הוסף תגובה' : 'הוסף ביקורת'}
         dir="rtl"
       />
-      {vm.isBnbCommentsOnly ? (
-        <GoldButton className={styles.rateBtn} onClick={handleRate} disabled={submittingReview}>
-          {submittingReview ? 'שולח...' : 'שלח'}
-        </GoldButton>
-      ) : null}
+      {/* One button sends the stars and the written review together. */}
+      <GoldButton className={styles.rateBtn} onClick={handleRate} disabled={submittingReview}>
+        {submittingReview ? 'שולח...' : vm.isBnbCommentsOnly ? 'שלח' : 'ביקורת/דרג'}
+      </GoldButton>
       {vm.reviewsLoading ? (
         <p className={styles.reviewsPlaceholder}>{vm.isBnbCommentsOnly ? 'טוען תגובות...' : 'טוען ביקורות...'}</p>
       ) : vm.listingReviews.length === 0 ? (
