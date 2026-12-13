@@ -615,14 +615,7 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
   }, [vm.lastAd?.id]);
 
   const heroCount = vm.lastAdImages.length;
-  useEffect(() => {
-    if (heroCount <= 1 || vm.lastAdHasVideo || !screenActive || isReduceMotion()) return undefined;
-    const t = setInterval(() => {
-      if (isReduceMotion()) return;
-      setHeroIndex(prev => (prev + 1) % heroCount);
-    }, 4000);
-    return () => clearInterval(t);
-  }, [heroCount, vm.lastAdHasVideo, screenActive]);
+  // No auto-advance on the profile's last-ad gallery: photos change only by swipe/arrows (client request).
 
   useEffect(() => {
     if (!screenActive) return undefined;
