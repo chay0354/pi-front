@@ -76,6 +76,7 @@ async function runPiAiSearch(q, signal) {
       c.price != null ||
       c.amenities != null ||
       c.noBroker ||
+      c.privateOnly ||
       c.nearSea;
     if (hasHardNumbers) {
       const ranked = rankListingsByQuery(q, searchPool, {topN: 20}).ranked;

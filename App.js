@@ -1370,10 +1370,33 @@ function App() {
                 : 'professional',
       });
       setShowCompanyReportSuccess(false);
-      setCurrentScreen(screenName.companyReport);
+      // Opens over the profile (like the reviews list), not as its own screen:
+      // as a screen, leaving the profile afterwards landed on a black page.
     },
     [profileUser],
   );
+
+  const closeCompanyReport = useCallback(() => {
+    setCompanyReportPayload(null);
+    // Older builds pushed the report as its own screen. Pop that entry if we're on it.
+    if (currentScreen === screenName.companyReport) {
+      goBack(screenName.userProfile);
+    }
+  }, [currentScreen, goBack]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return undefined;
+    const onBackPress = () => {
+      if (!companyReportPayload) return false;
+      closeCompanyReport();
+      return true;
+    };
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      onBackPress,
+    );
+    return () => subscription.remove();
+  }, [closeCompanyReport, companyReportPayload]);
 
   const openProfileReviewsFromProfile = useCallback((list, opts) => {
     setProfileReviewsList(Array.isArray(list) ? list : []);
@@ -2274,8 +2297,10 @@ function App() {
                 />
               </View>
             ) : null}
-            {currentScreen === screenName.companyReport &&
-              companyReportPayload && (
+            {companyReportPayload &&
+              (currentScreen === screenName.userProfile ||
+                currentScreen === screenName.companyReport) && (
+              <View style={styles.profileReviewsOverlay}>
                 <CompanyReportScreen
                   reportedSubscriptionId={
                     companyReportPayload.reportedSubscriptionId
@@ -2293,16 +2318,13 @@ function App() {
                           : 'company'
                   }
                   currentUser={currentUser}
-                  onClose={() => {
-                    setCompanyReportPayload(null);
-                    goBack(screenName.userProfile);
-                  }}
+                  onClose={closeCompanyReport}
                   onSubmittedSuccessfully={() => {
-                    setCompanyReportPayload(null);
-                    goBack(screenName.userProfile);
+                    closeCompanyReport();
                     setShowCompanyReportSuccess(true);
                   }}
                 />
+              </View>
               )}
             <CompanyReportSuccessModal
               visible={showCompanyReportSuccess}

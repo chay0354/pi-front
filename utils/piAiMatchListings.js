@@ -900,7 +900,24 @@ export function inferPiAiQueryConstraints(query) {
     floor: inferFloorFromQuery(norm),
     price: inferPriceFromQuery(norm),
     amenities: inferAmenitiesFromQuery(norm),
+    // "ללא תיווך" / "בלי מתווך": private ads only (same rule as the website).
+    noBroker: /(?:ללא|בלי|בלא|לא)\s+(?:תיווך|מתווך|מתווכים)/.test(norm),
+    // "מפרטי" / "מבעלים": only ads a private person published (not brokers or companies).
+    privateOnly: /(?:^|\s)מ(?:ה)?(?:פרטי|פרטיים|בעלים)(?:\s|$)|מבעל(?:י)?\s+ה?נכס/.test(norm),
   };
+}
+
+/** Publisher account type of an ad ('broker', 'user', ...), lower case. */
+function listingSubscriptionType(listing) {
+  const candidates = [
+    listing?.subscription_type,
+    listing?.creator_subscription_type,
+    listing?.created_by_subscription_type,
+  ];
+  for (const value of candidates) {
+    if (typeof value === 'string' && value.trim()) return value.toLowerCase().trim();
+  }
+  return '';
 }
 
 function listingFitsPiAiConstraints(listing, constraints) {
@@ -929,6 +946,8 @@ function listingFitsPiAiConstraints(listing, constraints) {
       if (listingHasAmenity(listing, rule.keys) === false) return false;
     }
   }
+  if (constraints.noBroker && listingSubscriptionType(listing) === 'broker') return false;
+  if (constraints.privateOnly && listingSubscriptionType(listing) !== 'user') return false;
   return true;
 }
 
@@ -994,6 +1013,8 @@ export function buildPiAiFilterEmptyMessage(parsed, totalBefore, query) {
   if (constraints.amenities) {
     for (const rule of constraints.amenities) parts.push(rule.label);
   }
+  if (constraints.noBroker) parts.push('ללא תיווך');
+  if (constraints.privateOnly) parts.push('מפרטיים');
 
   if (!parts.length) return null;
   return `לא נמצאו מודעות ${parts.join(' · ')} מתוך ${totalBefore} מודעות שפורסמו.`;
