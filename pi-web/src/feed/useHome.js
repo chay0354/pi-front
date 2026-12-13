@@ -207,17 +207,21 @@ export function useHomeStories() {
   const [rings, setRings] = useState([]);
   useEffect(() => {
     let cancelled = false;
-    Promise.all([
-      getStoriesFeed().catch(() => ({rings: []})),
-      getBusinessProfiles().catch(() => []),
-    ]).then(([stories, accounts]) => {
+    const storiesP = getStoriesFeed().catch(() => ({rings: []}));
+    const accountsP = getBusinessProfiles().catch(() => []);
+    const ringsOf = stories => (Array.isArray(stories?.rings) ? stories.rings : []);
+    // Rings with a story paint as soon as the stories feed answers; the list of
+    // every business account (the empty circles) joins when it arrives.
+    storiesP.then(stories => {
       if (cancelled) return;
-      setRings(
-        mergeHomeRings(
-          Array.isArray(stories?.rings) ? stories.rings : [],
-          Array.isArray(accounts) ? accounts : [],
-        ),
-      );
+      setRings(prev => (prev.length ? prev : mergeHomeRings(ringsOf(stories), [])));
+      const live = ringsOf(stories).some(ring => (ring?.slides || []).some(s => s?.kind !== 'portrait'));
+      // Story videos stream through hls.js: have it in memory before the first click.
+      if (live) import('hls.js').catch(() => {});
+    });
+    Promise.all([storiesP, accountsP]).then(([stories, accounts]) => {
+      if (cancelled) return;
+      setRings(mergeHomeRings(ringsOf(stories), Array.isArray(accounts) ? accounts : []));
     });
     return () => {
       cancelled = true;
