@@ -14,6 +14,7 @@
     "android:fix-network": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/fix-emulator-network.ps1",
     "android:dev": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-android-dev.ps1",
     "ios": "expo run:ios",
+    "ios:testflight": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/ios-testflight.ps1",
     "ios:dev": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-ios-dev.ps1",
     "web": "expo start --web --port 8084",
     "web:9000": "expo start --web --port 9000",
