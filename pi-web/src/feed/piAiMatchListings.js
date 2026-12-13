@@ -938,6 +938,8 @@ export function inferPiAiQueryConstraints(query) {
   else if (sale && !rent) purpose = 'sale';
 
   const noBroker = /(?:ללא|בלי|בלא|לא)\s+(?:תיווך|מתווך|מתווכים)/.test(norm);
+  // "מפרטי" / "מבעלים": only ads a private person published (not brokers or companies).
+  const privateOnly = /(?:^|\s)מ(?:ה)?(?:פרטי|פרטיים|בעלים)(?:\s|$)|מבעל(?:י)?\s+ה?נכס/.test(norm);
   // "על יד הים", and the common typos "יד הים" / "כל יד הים".
   const nearSea = /(?:על\s*יד|ליד|מול|קרוב\s*ל)\s*ה?ים|(?:כל\s*)?יד\s*הים/.test(norm);
 
@@ -950,6 +952,7 @@ export function inferPiAiQueryConstraints(query) {
     price: inferPriceFromQuery(norm),
     amenities: inferAmenitiesFromQuery(norm),
     noBroker,
+    privateOnly,
     nearSea,
   };
 }
@@ -970,6 +973,7 @@ export function shouldReturnFullPiAiPool(query, parsed) {
     constraints.price != null ||
     constraints.amenities != null ||
     constraints.noBroker ||
+    constraints.privateOnly ||
     constraints.nearSea;
   const asksAll = /(?:^|\s)כל(?:\s|$)/.test(q);
   if (asksAll && !hasRankingHints) return true;
@@ -1004,6 +1008,7 @@ function listingFitsPiAiConstraints(listing, constraints) {
     }
   }
   if (constraints.noBroker && subscriptionType(listing) === 'broker') return false;
+  if (constraints.privateOnly && subscriptionType(listing) !== 'user') return false;
   if (constraints.nearSea && !listingIsNearSea(listing)) return false;
   return true;
 }
@@ -1071,6 +1076,7 @@ export function buildPiAiFilterEmptyMessage(parsed, totalBefore, query) {
     for (const rule of constraints.amenities) parts.push(rule.label);
   }
   if (constraints.noBroker) parts.push('ללא תיווך');
+  if (constraints.privateOnly) parts.push('מפרטיים');
   if (constraints.nearSea) parts.push('ליד הים');
 
   if (!parts.length) return null;

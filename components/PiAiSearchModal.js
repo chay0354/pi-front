@@ -431,7 +431,9 @@ const PiAiSearchModal = ({
           constraints.area != null ||
           constraints.floor != null ||
           constraints.price != null ||
-          constraints.amenities != null;
+          constraints.amenities != null ||
+          constraints.noBroker ||
+          constraints.privateOnly;
         if (hasHardNumbers) {
           const rankedResult = rankListingsByQuery(q, searchPool, {topN: 20});
           rows = rankedResult.ranked.length

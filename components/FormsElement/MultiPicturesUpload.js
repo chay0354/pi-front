@@ -7,6 +7,7 @@ import {
   Image,
   ActivityIndicator,
   Platform,
+  Alert,
 } from 'react-native';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {Title} from './Title';
@@ -24,6 +25,8 @@ export const MultiPicturesUpload = ({
   additionalImageInputRefs,
   onEditMainImage,
   onEditAdditionalImage,
+  onRemoveMainImage,
+  onRemoveAdditionalImage,
   allowMoreImages = false,
   coverTitle = 'תמונת נושא',
 }) => {
@@ -33,6 +36,21 @@ export const MultiPicturesUpload = ({
   );
   const extraVisible = (allowMoreImages && showAdditionalImages) || hasExtraImages;
 
+  const confirmRemove = onConfirm => {
+    if (typeof onConfirm !== 'function') return;
+    if (Platform.OS === 'web') {
+      // eslint-disable-next-line no-alert
+      if (typeof window !== 'undefined' && window.confirm('למחוק את התמונה?')) {
+        onConfirm();
+      }
+      return;
+    }
+    Alert.alert('מחיקת תמונה', 'למחוק את התמונה?', [
+      {text: 'ביטול', style: 'cancel'},
+      {text: 'מחק', style: 'destructive', onPress: onConfirm},
+    ]);
+  };
+
   const MoreImagesRender = array => {
     return (
       <View style={styles.additionalImagesGrid}>
@@ -41,6 +59,13 @@ export const MultiPicturesUpload = ({
             <TouchableOpacity
               style={styles.imagePlaceholderHit}
               onPress={() => handleAdditionalImageUpload(index)}
+              onLongPress={
+                additionalImages[index]?.uri &&
+                typeof onRemoveAdditionalImage === 'function'
+                  ? () => confirmRemove(() => onRemoveAdditionalImage(index))
+                  : undefined
+              }
+              delayLongPress={450}
               disabled={uploadProgress[`additional-${index}`]}>
               {uploadProgress[`additional-${index}`] ? (
                 <View style={styles.uploadingContainer}>
@@ -95,6 +120,12 @@ export const MultiPicturesUpload = ({
         <TouchableOpacity
           style={styles.imageUploadHit}
           onPress={handleMainImageUpload}
+          onLongPress={
+            mainImage?.uri && typeof onRemoveMainImage === 'function'
+              ? () => confirmRemove(onRemoveMainImage)
+              : undefined
+          }
+          delayLongPress={450}
           disabled={uploadProgress.mainImage}>
           {uploadProgress.mainImage ? (
             <View style={styles.uploadingContainer}>

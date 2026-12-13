@@ -34,6 +34,8 @@ export const MultiImageWithVideo = ({
   profilePictureInputRef,
   onEditMainImage,
   onEditAdditionalImage,
+  onRemoveMainImage,
+  onRemoveAdditionalImage,
   allowMoreImages = false,
   coverTitle,
 }) => {
@@ -74,6 +76,8 @@ export const MultiImageWithVideo = ({
         additionalImageInputRefs={resolvedAdditionalImageInputRefs}
         onEditMainImage={onEditMainImage}
         onEditAdditionalImage={onEditAdditionalImage}
+        onRemoveMainImage={onRemoveMainImage}
+        onRemoveAdditionalImage={onRemoveAdditionalImage}
         allowMoreImages={allowMoreImages}
         coverTitle={coverTitle}
       />

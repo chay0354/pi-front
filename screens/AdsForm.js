@@ -1325,6 +1325,7 @@ const AdsForm = ({
   const [adImageCrop, setAdImageCrop] = useState(null);
   const adImageSourceRef = useRef({main: null, extra: {}});
   const adImageCropRectRef = useRef({main: null, extra: {}});
+  const mainImageRemovedRef = useRef(false);
   const [partnerPhotoSourceUri, setPartnerPhotoSourceUri] = useState(null);
   /** Sales image (תמונה מכירתית) — stored in ads.sales_image_url. */
   const salesImageInputRef = useRef(null);
@@ -1863,6 +1864,29 @@ const AdsForm = ({
     });
   };
 
+  const handleRemoveMainImage = () => {
+    adImageSourceRef.current.main = null;
+    adImageCropRectRef.current.main = null;
+    mainImageRemovedRef.current = true;
+    setMainImage(null);
+    setMainImageUrl(null);
+  };
+
+  const handleRemoveAdditionalImage = index => {
+    adImageSourceRef.current.extra[index] = null;
+    adImageCropRectRef.current.extra[index] = null;
+    setAdditionalImages(prev => {
+      const next = [...prev];
+      next[index] = null;
+      return next;
+    });
+    setAdditionalImageUrls(prev => {
+      const next = [...(prev || [])];
+      next[index] = null;
+      return next;
+    });
+  };
+
   const handleAdditionalImageUpload = async index => {
     if (Platform.OS === 'web' && additionalImageInputRefs.current[index]) {
       additionalImageInputRefs.current[index].click();
@@ -2188,6 +2212,7 @@ const AdsForm = ({
       } else if (
         initialListing &&
         !mainImage?.uri &&
+        !mainImageRemovedRef.current &&
         (mainImageUrl ||
           initialListing.main_image_url ||
           initialListing.mainImageUrl)
@@ -2901,6 +2926,8 @@ const AdsForm = ({
                     additionalImageInputRefs={additionalImageInputRefs}
                     onEditMainImage={() => openAdImageEditor('main')}
                     onEditAdditionalImage={openAdImageEditor}
+                    onRemoveMainImage={handleRemoveMainImage}
+                    onRemoveAdditionalImage={handleRemoveAdditionalImage}
                     allowMoreImages={
                       resolveSubscriptionType(currentUser) === subscriptionTypes.broker ||
                       isCompanySubscriptionType(currentUser) ||
