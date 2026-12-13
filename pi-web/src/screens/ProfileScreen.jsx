@@ -1466,14 +1466,15 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
 
   const openReport = () => {
     const listingId = vm.lastAd?.id || (user && isAdsListingRecord(user) ? user.id : null);
-    if (vm.isBnbListingAdProfile) {
+    // Partners and private users have no reasons list of their own: they get BnB's form, as in the app.
+    if (vm.isBnbListingAdProfile || vm.isPartnersListingAdProfile) {
       setReport({subjectType: 'bnb', reportedListingId: listingId});
       return;
     }
     if (vm.isBroker) setReport({subjectType: 'broker', reportedListingId: listingId});
     else if (vm.isProfessional) setReport({subjectType: 'professional', reportedListingId: listingId});
     else if (vm.isCompany || vm.isProjectMarketer) setReport({subjectType: 'company', reportedListingId: listingId});
-    else showAlert('דיווח', 'הדיווח נשלח בהצלחה.');
+    else setReport({subjectType: 'bnb', reportedListingId: listingId});
   };
 
   const reportButton = (
