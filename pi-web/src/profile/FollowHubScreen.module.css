@@ -52,20 +52,23 @@
 
 .tabs {
   display: flex;
-  gap: 8px;
-  padding: 0 24px 12px;
+  gap: 4px;
+  padding: 0 16px 12px;
 }
 
+/* Four tabs ("הצעות", "עוקבים", "עוקב", "לייקים"): each label stays on one line. */
 .tab,
 .tabOn {
-  flex: 1;
-  padding: 10px 4px 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  padding: 10px 2px 12px;
   border: 0;
   border-bottom: 3px solid transparent;
   background: transparent;
   color: rgba(255, 255, 255, 0.55);
   font-family: inherit;
-  font-size: 18px;
+  font-size: 17px;
   cursor: pointer;
 }
 
