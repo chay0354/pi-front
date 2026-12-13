@@ -1077,6 +1077,16 @@ export function buildPiAiFilterEmptyMessage(parsed, totalBefore, query) {
   return `לא נמצאו מודעות ${parts.join(' · ')} מתוך ${totalBefore} מודעות שפורסמו.`;
 }
 
+const PI_AI_TYPE_WORDS = {
+  2: 'משרדים',
+  3: 'שותפים',
+  4: 'נכסים בחו״ל',
+  5: 'צימרים',
+  7: 'מגרשים',
+  8: 'נכסים מסחריים',
+  12: 'נכסי יוקרה',
+};
+
 /**
  * Dynamic loading copy while Pi AI ranks results.
  * @param {string} query
@@ -1087,20 +1097,19 @@ export function buildPiAiSearchingMessage(query, parsed) {
   const q = String(query || '').trim();
   if (!q) return 'מחפש עבורך';
 
-  if (parsed?.city && parsed?.purpose === 'rent') {
-    return `מחפש דירה להשכרה ב${parsed.city}`;
-  }
-  if (parsed?.city && parsed?.purpose === 'sale') {
-    return `מחפש דירה למכירה ב${parsed.city}`;
+  // Name the asset type the user asked for — "משרדים להשכרה" is not "דירות".
+  const cats = inferPiAiQueryConstraints(q).cats;
+  const typeWord = (cats && cats.length === 1 && PI_AI_TYPE_WORDS[cats[0]]) || 'דירות';
+  const purposeWord = parsed?.purpose === 'rent' ? 'להשכרה' : parsed?.purpose === 'sale' ? 'למכירה' : '';
+
+  if (parsed?.city && purposeWord) {
+    return `מחפש ${typeWord} ${purposeWord} ב${parsed.city}`;
   }
   if (parsed?.city) {
     return `מחפש ב${parsed.city}`;
   }
-  if (parsed?.purpose === 'rent') {
-    return 'מחפש דירות להשכרה';
-  }
-  if (parsed?.purpose === 'sale') {
-    return 'מחפש דירות למכירה';
+  if (purposeWord) {
+    return `מחפש ${typeWord} ${purposeWord}`;
   }
 
   const snippet = q.length > 56 ? `${q.slice(0, 53).trim()}…` : q;
