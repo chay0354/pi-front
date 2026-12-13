@@ -3,7 +3,6 @@ import './rtlInit';
 import {disableAndroidImageFade} from './utils/preloadAppAssets';
 
 disableAndroidImageFade();
-import './utils/devIosMirror'; // TEMP-IOS-MIRROR
 
 import {registerRootComponent} from 'expo';
 import App from './App';
