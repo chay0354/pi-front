@@ -1566,12 +1566,12 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
                     <button type="button" className={styles.actionBtn} onClick={handleChatPress} aria-label="הודעה">
                       <img src={asset('chatWithText.png')} alt="" />
                     </button>
-                    <button type="button" className={styles.actionBtn} onClick={revealContactPhones} aria-label="הצג מספר">
+                    <button type="button" className={styles.actionBtn} onClick={revealContactPhones} aria-label="טלפון">
                       <span className={styles.actionCall}>
                         <span className={styles.actionCallBubble}>
                           <img src={asset('callWithText.png')} alt="" />
                         </span>
-                        <span className={styles.actionCallLabel}>הצג מספר</span>
+                        <span className={styles.actionCallLabel}>טלפון</span>
                       </span>
                     </button>
                   </div>
