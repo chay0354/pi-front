@@ -7730,23 +7730,28 @@ const TikTokFeedScreen = ({
         ) : o.isPartnersListing ? (
           <View style={styles.partnersOverlayInfo} pointerEvents="box-none">
             <View style={styles.partnersTopRow} pointerEvents="box-none">
-              <TouchableOpacity
-                style={[styles.actionIconButton, styles.brokerHeartButton]}
-                onPress={() => toggleLiked(video)}>
-                <TikTokHeartIcon
-                  liked={isItemLiked(video)}
-                  size={TIKTOK_OVERLAY_HEART_SIZE}
-                  style={[
-                    styles.overlayHeartIcon,
-                    isItemLiked(video) && styles.actionIconLiked,
-                  ]}
-                />
-              </TouchableOpacity>
-              <View style={styles.partnersMetaColumn}>
-                <View style={styles.partnersPurposePill}>
-                  <Text style={styles.partnersPurposeText}>
-                    {o.partnersPurposeText}
-                  </Text>
+              <View style={styles.partnersMetaColumn} pointerEvents="box-none">
+                {/* Heart sits right next to the purpose pill (מחפש להיכנס / מחפש שותף).
+                    Beside the whole column it hugged the long name instead and
+                    ended up far from the pill. */}
+                <View style={styles.partnersPillRow} pointerEvents="box-none">
+                  <TouchableOpacity
+                    style={[styles.actionIconButton, styles.partnersHeartButton]}
+                    onPress={() => toggleLiked(video)}>
+                    <TikTokHeartIcon
+                      liked={isItemLiked(video)}
+                      size={TIKTOK_OVERLAY_HEART_SIZE}
+                      style={[
+                        styles.overlayHeartIcon,
+                        isItemLiked(video) && styles.actionIconLiked,
+                      ]}
+                    />
+                  </TouchableOpacity>
+                  <View style={styles.partnersPurposePill}>
+                    <Text style={styles.partnersPurposeText}>
+                      {o.partnersPurposeText}
+                    </Text>
+                  </View>
                 </View>
                 <Text
                   style={styles.partnersNameText}
@@ -10688,6 +10693,16 @@ const styles = StyleSheet.create({
     gap: 10,
     flexShrink: 1,
     minWidth: 0,
+  },
+  partnersPillRow: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    alignSelf: flexStart,
+    gap: 10,
+  },
+  partnersHeartButton: {
+    marginLeft: 0,
+    marginRight: 0,
   },
   partnersPurposePill: {
     backgroundColor: '#FFFFFF',
