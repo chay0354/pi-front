@@ -400,6 +400,18 @@ const Carusel = ({
   if (!scrollAnimRef.current) {
     scrollAnimRef.current = new Animated.Value(0);
   }
+  // The scroll value is driven on the native thread, so by default its JS copy
+  // never moves. When Home comes back after another screen (or a list
+  // re-renders), RN 0.81 re-attaches the animated nodes from that stale JS
+  // copy: the native value jumps away from the real scroll offset and every
+  // card shows half-faded until the next swipe. A listener keeps the JS copy
+  // in step with the native value.
+  useEffect(() => {
+    const value = scrollAnimRef.current;
+    if (Platform.OS === 'web' || !value) return undefined;
+    const id = value.addListener(() => {});
+    return () => value.removeListener(id);
+  }, []);
 
   const emitCategorySelect = useCallback(id => {
     onCategorySelectRef.current?.(id);
