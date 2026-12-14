@@ -15,7 +15,7 @@ import {
   Easing,
 } from 'react-native';
 import {useSafeAreaFrame, useSafeAreaInsets} from 'react-native-safe-area-context';
-import {Video, ResizeMode} from 'expo-av';
+import NativeStreamVideo from './NativeStreamVideo';
 import {LinearGradient} from 'expo-linear-gradient';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {
@@ -27,7 +27,7 @@ import PostTextOverlays from './PostTextOverlays';
 import {
   cappedMuxUri,
   muxThumbnailUri,
-  resolveStorySlideFallbackUri,
+  resolveStorySlidePlayback,
   resolveStorySlideUri,
 } from '../utils/videoPlayback';
 import {
@@ -163,16 +163,17 @@ function StorySlideMedia({
   const rawUri = resolveStorySlideUri(slide);
   const hlsOrRawUri =
     slide?.media_type === 'video' ? cappedMuxUri(rawUri) || rawUri : rawUri;
-  // App: play the uploaded file directly, like before Mux. Mux HLS inside the
-  // story viewer stayed frozen / zoomed / black on iPhone (TestFlight 1.0.11),
-  // with both the story's own player and the feed player. Web keeps HLS.
-  const fileUri =
+  // App: expo-video plays Mux HLS (720p cap) with the uploaded file as
+  // fallback when HLS errors or stalls. Web keeps its <video> path.
+  const nativePlayback =
     Platform.OS !== 'web' && slide?.media_type === 'video'
-      ? resolveStorySlideFallbackUri(slide)
+      ? resolveStorySlidePlayback(slide)
       : null;
-  const uri = fileUri || hlsOrRawUri;
+  const uri = nativePlayback?.uri || hlsOrRawUri;
+  const fallbackUri = nativePlayback?.fallbackUri || null;
   const posterUri =
-    slide?.media_type === 'video' ? storyPosterUri(hlsOrRawUri) : '';
+    slide?.media_type === 'video' ? storyPosterUri(uri) : '';
+  const [hasFrame, setHasFrame] = useState(false);
   const [videoLayout, setVideoLayout] = useState(null);
   const [imageLayout, setImageLayout] = useState(null);
   const sizedRef = useRef(false);
@@ -183,6 +184,7 @@ function StorySlideMedia({
 
   useEffect(() => {
     sizedRef.current = false;
+    setHasFrame(false);
     setVideoLayout(null);
     setImageLayout(null);
     onMediaLayoutRef.current?.(null);
@@ -316,9 +318,12 @@ function StorySlideMedia({
       );
     }
 
+    // Full-screen view with contentFit contain: the picture is never cropped
+    // or shown half-size while the HLS size is still unknown. The size, when
+    // known, only tells the text overlay where the picture is.
     return (
       <View style={styles.mediaVideoClip}>
-        {posterUri && !sized ? (
+        {posterUri && !hasFrame ? (
           <Image
             source={{uri: posterUri}}
             style={styles.mediaFullScreen}
@@ -328,52 +333,28 @@ function StorySlideMedia({
             }}
           />
         ) : null}
-        <Video
-          key={String(uri)}
-          source={{uri: String(uri)}}
-          style={[
-            sized ? videoLayout : styles.mediaFullScreen,
-            {opacity: sized ? 1 : 0},
-          ]}
-          resizeMode={ResizeMode.CONTAIN}
-          shouldPlay={!isPaused}
-          isMuted={isMuted}
-          useNativeControls={false}
-          isLooping={!onVideoEnd}
-          progressUpdateIntervalMillis={100}
-          onPlaybackStatusUpdate={status => {
-            if (!status?.isLoaded) return;
-            if (status.durationMillis > 0) {
-              onVideoProgress?.(
-                Math.min(1, status.positionMillis / status.durationMillis),
-              );
+        <NativeStreamVideo
+          uri={String(uri)}
+          fallbackUri={fallbackUri}
+          playing={!isPaused}
+          muted={isMuted}
+          loop={!onVideoEnd}
+          contentFit="contain"
+          style={[styles.mediaFullScreen, {opacity: hasFrame ? 1 : 0}]}
+          progressIntervalSec={0.1}
+          onVideoSize={size => applyNaturalSize(size.width, size.height)}
+          onFirstFrame={() => {
+            setHasFrame(true);
+            if (!sizedRef.current) {
+              const {width: screenW, height: screenH} =
+                Dimensions.get('window');
+              applyNaturalSize(screenW, screenH);
             }
-            if (status.didJustFinish) onVideoEnd?.();
+            onReadyRef.current?.();
           }}
-          posterSource={posterUri ? {uri: posterUri} : undefined}
-          usePoster={Boolean(posterUri)}
-          onLoad={status => {
-            const ns = status?.naturalSize;
-            if (ns?.width && ns?.height) {
-              let nw = ns.width;
-              let nh = ns.height;
-              if (ns.orientation === 'portrait' && nw > nh) {
-                nw = ns.height;
-                nh = ns.width;
-              }
-              applyNaturalSize(nw, nh);
-            } else {
-              onReadyRef.current?.();
-            }
-          }}
-          onReadyForDisplay={event => {
-            const ns = event?.naturalSize;
-            if (ns?.width && ns?.height) {
-              applyNaturalSize(ns.width, ns.height);
-            } else {
-              onReadyRef.current?.();
-            }
-          }}
+          onProgress={p => onVideoProgress?.(p)}
+          onEnd={() => onVideoEnd?.()}
+          onFailed={() => onVideoEnd?.()}
         />
       </View>
     );

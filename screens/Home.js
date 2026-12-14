@@ -37,7 +37,11 @@ import {
   withDefaultStoryRings,
 } from '../utils/defaultStories';
 import {firstVideoUrl} from '../utils/listingGridCardFigma';
-import {cappedMuxUri, muxThumbnailUri} from '../utils/videoPlayback';
+import {
+  cappedMuxUri,
+  muxThumbnailUri,
+  resolveAdVideoPlayback,
+} from '../utils/videoPlayback';
 import {prefetchFeedVideoUri} from '../utils/feedVideoPreload';
 import {
   getBnbBusinessLogoUrl,
@@ -132,10 +136,14 @@ const resolveFeatureProjectVideoMedia = listing => {
   if (!listing) return null;
   const videoUri = firstVideoUrl(listing);
   if (!videoUri) return null;
-  // Same Mux path as TikTok feed: capped HLS + first-frame poster.
-  const uri = cappedMuxUri(videoUri, '540p');
+  // Same Mux path as TikTok feed: capped HLS + first-frame poster. In the app
+  // (expo-video) play HLS with the uploaded file as fallback.
+  const native =
+    Platform.OS !== 'web' ? resolveAdVideoPlayback(listing, '540p') : null;
+  const uri = native?.uri || cappedMuxUri(videoUri, '540p');
+  const fallbackUri = native?.fallbackUri || null;
   const posterUri = muxThumbnailUri(uri, {time: 0, width: 720}) || null;
-  return {type: 'video', uri, posterUri};
+  return {type: 'video', uri, fallbackUri, posterUri};
 };
 
 const getFeatureProjectName = listing => {
@@ -169,6 +177,7 @@ const FeatureHeroMedia = memo(function FeatureHeroMedia({
     return (
       <FeedVideoPlayer
         uri={media.uri}
+        fallbackUri={media.fallbackUri || null}
         posterUri={media.posterUri || ''}
         isActive={!paused}
         prewarm={paused}

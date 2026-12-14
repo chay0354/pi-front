@@ -7,11 +7,12 @@
 import {Platform} from 'react-native';
 
 /**
- * App (iOS/Android): play the raw uploaded file when there is one, and use Mux
- * HLS only when there is no file. On the TestFlight iPhone (iOS 26, expo-av,
- * SDK 50) Mux HLS froze, zoomed into the top half, or stayed black in the feed,
- * ad screen and stories after all videos moved to Mux; the same files played
- * fine as MP4 before. Mux is still used for posters and animated previews.
+ * `resolveAdVideoUri` / `resolveStorySlideUri` (single URL, used by expo-av
+ * players and "has video" checks): in the app they return the raw uploaded
+ * file when there is one. expo-av on iOS 26 froze / zoomed / went black on
+ * Mux HLS. The feed, ad screen and story viewer play through expo-video
+ * instead and use `resolveAdVideoPlayback` / `resolveStorySlidePlayback`,
+ * which return Mux HLS first with the raw file as fallback.
  * Web keeps HLS (hls.js works there).
  */
 const PREFER_FILE_PLAYBACK = Platform.OS !== 'web';
@@ -200,6 +201,34 @@ export function resolveStorySlideFallbackUri(slide) {
   const direct = directVideoFromStorySlide(slide);
   if (!direct || direct === main) return null;
   return direct;
+}
+
+/**
+ * expo-video playback (feed, ad screen, stories): Mux HLS capped to 720p when
+ * ready, with the raw uploaded file as fallback if HLS errors or stalls.
+ * Returns {uri, fallbackUri}; uri is null when there is no video.
+ */
+export function resolveAdVideoPlayback(listing, maxResolution = '720p') {
+  const hls = hlsFromListing(listing);
+  const file = directVideoFromListing(listing);
+  if (hls && file) rememberMuxIdForFile(file, hls);
+  const uri = hls ? cappedMuxUri(hls, maxResolution) : file;
+  return {uri: uri || null, fallbackUri: hls && file ? file : null};
+}
+
+/** Same as resolveAdVideoPlayback, for a video story slide. */
+export function resolveStorySlidePlayback(slide) {
+  if (!slide || slide.media_type !== 'video') {
+    return {uri: resolveStorySlideUri(slide), fallbackUri: null};
+  }
+  const hls = hlsFromStorySlide(slide);
+  const file = directVideoFromStorySlide(slide);
+  if (hls && file) rememberMuxIdForFile(file, hls);
+  const uri = hls ? cappedMuxUri(hls, '720p') : file;
+  return {
+    uri: uri || resolveStorySlideUri(slide),
+    fallbackUri: hls && file ? file : null,
+  };
 }
 
 export function isVideoProcessing(item) {

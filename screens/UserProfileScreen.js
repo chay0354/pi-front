@@ -77,7 +77,8 @@ import {
   reviewHasStarRating,
 } from '../utils/listingGridCardFigma';
 import {resolveFeedVideoPosterUri, resolveFeedVideoUri} from '../utils/feedVideoPreload';
-import {muxThumbnailUri} from '../utils/videoPlayback';
+import {muxThumbnailUri, resolveAdVideoPlayback} from '../utils/videoPlayback';
+import NativeStreamVideo from '../components/NativeStreamVideo';
 import {supabaseThumbUri} from '../utils/imageThumb';
 import {
   getListingFeedAvatarUrl,
@@ -246,8 +247,90 @@ const resolveLastAdHeroVideoUri = ad => {
   return null;
 };
 
+/**
+ * App: Mux HLS (expo-video) with the uploaded file as fallback.
+ * Web: the single URL as before.
+ */
+const resolveLastAdHeroVideoSources = ad => {
+  const single = resolveLastAdHeroVideoUri(ad);
+  if (Platform.OS === 'web' || !ad) return {uri: single, fallbackUri: null};
+  const playback = resolveAdVideoPlayback(ad);
+  if (!playback.uri) return {uri: single, fallbackUri: null};
+  let fallbackUri = playback.fallbackUri || single || null;
+  if (fallbackUri && String(fallbackUri) === String(playback.uri)) {
+    fallbackUri = null;
+  }
+  return {uri: playback.uri, fallbackUri};
+};
+
 /** Hero / fullscreen ad carousel video — sound on when active; imperative play/pause. */
-const ProfileAdHeroVideo = React.memo(function ProfileAdHeroVideo({
+const ProfileAdHeroVideo = React.memo(function ProfileAdHeroVideo(props) {
+  return Platform.OS === 'web' ? (
+    <ProfileAdHeroVideoWeb {...props} />
+  ) : (
+    <ProfileAdHeroVideoNative {...props} />
+  );
+});
+
+/** iOS/Android: expo-video, Mux HLS with the uploaded file as fallback. */
+function ProfileAdHeroVideoNative({
+  uri,
+  fallbackUri = null,
+  isActive,
+  posterUri,
+  width,
+  resizeMode = ResizeMode.COVER,
+  fillHeight = false,
+  showPlayBadge = true,
+}) {
+  const [hasFrame, setHasFrame] = useState(false);
+  useEffect(() => {
+    setHasFrame(false);
+  }, [uri]);
+
+  const slideStyle = fillHeight
+    ? {
+        width,
+        height: Dimensions.get('window').height,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#000',
+      }
+    : [styles.lastAdImage, {width}];
+
+  return (
+    <View style={slideStyle}>
+      <NativeStreamVideo
+        uri={uri}
+        fallbackUri={fallbackUri}
+        playing={!!isActive}
+        muted={!isActive}
+        loop
+        contentFit={resizeMode === ResizeMode.CONTAIN ? 'contain' : 'cover'}
+        style={fillHeight ? {width: '100%', height: '100%'} : StyleSheet.absoluteFill}
+        onFirstFrame={() => setHasFrame(true)}
+      />
+      {posterUri && (!isActive || !hasFrame) ? (
+        <Image
+          source={{uri: posterUri}}
+          style={StyleSheet.absoluteFill}
+          resizeMode={fillHeight ? 'contain' : 'cover'}
+        />
+      ) : null}
+      {showPlayBadge ? (
+        <View style={styles.lastAdHeroVideoBadge} pointerEvents="none">
+          <MaterialCommunityIcons
+            name="play-circle"
+            size={28}
+            color="rgba(255,255,255,0.9)"
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const ProfileAdHeroVideoWeb = function ProfileAdHeroVideoWeb({
   uri,
   isActive,
   posterUri,
@@ -345,7 +428,7 @@ const ProfileAdHeroVideo = React.memo(function ProfileAdHeroVideo({
       ) : null}
     </View>
   );
-});
+};
 
 const isWeb = Platform.OS === 'web';
 const baseUrl =
@@ -1511,7 +1594,8 @@ const UserProfileScreen = ({
     const mainStill = String(lastAd.main_image_url || '').trim();
     if (mainStill) pushStill(stills, mainStill);
 
-    const videoUri = resolveLastAdHeroVideoUri(lastAd);
+    const {uri: videoUri, fallbackUri: videoFallbackUri} =
+      resolveLastAdHeroVideoSources(lastAd);
     if (videoUri) {
       const posterUri =
         muxThumbnailUri(videoUri, {time: 0, width: 720}) ||
@@ -1519,10 +1603,12 @@ const UserProfileScreen = ({
         stills[0]?.uri ||
         null;
       const filteredStills = stills.filter(
-        s => String(s.uri || '').trim() !== String(videoUri).trim(),
+        s =>
+          String(s.uri || '').trim() !== String(videoUri).trim() &&
+          String(s.uri || '').trim() !== String(videoFallbackUri || '').trim(),
       );
       return [
-        {uri: videoUri, isVideo: true, posterUri},
+        {uri: videoUri, fallbackUri: videoFallbackUri, isVideo: true, posterUri},
         ...filteredStills,
       ];
     }
@@ -3183,6 +3269,7 @@ const UserProfileScreen = ({
                           <View style={{width: lastAdCardWidth}}>
                             <ProfileAdHeroVideo
                               uri={item.uri}
+                              fallbackUri={item.fallbackUri || null}
                               isActive={
                                 index === lastAdImageIndex &&
                                 !fullScreenImageModalVisible
@@ -4499,6 +4586,7 @@ const UserProfileScreen = ({
                 {item.isVideo ? (
                   <ProfileAdHeroVideo
                     uri={item.uri}
+                    fallbackUri={item.fallbackUri || null}
                     isActive={index === fullScreenImageIndex}
                     posterUri={item.posterUri}
                     width={Dimensions.get('window').width}

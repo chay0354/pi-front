@@ -65,6 +65,7 @@ import {
   prefetchFeedWindowMedia,
   resolveFeedVideoPosterUri,
   resolveFeedVideoUri,
+  resolveFeedVideoSources,
   feedScrollFocusIndex,
 } from '../utils/feedVideoPreload';
 import {fitWidthMediaLayout} from '../utils/fitWidthMedia';
@@ -7935,7 +7936,10 @@ const TikTokFeedScreen = ({
     const isActiveFeedPage = index === currentIndex;
     const isActiveVideoPage = index === currentIndex;
     if (video.isUploaded) {
-      const feedVideoUri = resolveFeedVideoUri(video);
+      const feedVideoSources =
+        Platform.OS === 'web' ? null : resolveFeedVideoSources(video);
+      const feedVideoUri =
+        feedVideoSources?.uri || resolveFeedVideoUri(video);
       if (video.type === 'video' && feedVideoUri) {
         // Active page always mounts its player. Neighbors (±1) mount paused
         // players immediately (no settle delay) so they decode their first
@@ -7970,6 +7974,7 @@ const TikTokFeedScreen = ({
           <FeedVideoPlayer
             ref={node => bindFeedVideoRef(index, node)}
             uri={feedVideoUri}
+            fallbackUri={feedVideoSources?.fallbackUri || null}
             posterUri={posterUri}
             isActive={feedVideoActive}
             prewarm={inPlayerWindow && !feedVideoActive}
