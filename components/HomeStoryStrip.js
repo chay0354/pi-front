@@ -44,20 +44,57 @@ function isRingVideoSlide(slide) {
   return VIDEO_FILE.test(uri);
 }
 
-/** Newest video slide in the ring, preferring the uploaded file over HLS. */
-function ringVideoUri(ring) {
+/** Mux playback id of a slide, from its HLS URL (stream.mux.com/<id>.m3u8). */
+function muxPlaybackId(slide) {
+  for (const value of [slide?.media_hls_url, slide?.media_playback_url, slide?.media_url]) {
+    const m = String(value || '').match(/stream\.mux\.com\/([A-Za-z0-9]+)/i);
+    if (m) return m[1];
+  }
+  return '';
+}
+
+/**
+ * What the ring shows for its newest video slide. Mux videos get a small looping GIF
+ * from Mux (a few KB, no video decoder), so many rings can move at once without
+ * stalling. Without Mux the ring falls back to playing the uploaded file.
+ */
+function ringMedia(ring) {
   const slides = Array.isArray(ring?.slides) ? ring.slides : [];
   let chosen = null;
   for (const slide of slides) {
     if (isRingVideoSlide(slide)) chosen = slide;
   }
-  if (!chosen) return '';
+  if (!chosen) return null;
   const direct = String(chosen.media_url || '').trim();
-  if (/\.(mp4|mov|webm|m4v)(\?|#|$)/i.test(direct)) return direct;
-  return String(resolveStorySlideUri(chosen) || direct).trim();
+  const video = /\.(mp4|mov|webm|m4v)(\?|#|$)/i.test(direct)
+    ? direct
+    : String(resolveStorySlideUri(chosen) || direct).trim();
+  const playbackId = muxPlaybackId(chosen);
+  const gif = playbackId
+    ? `https://image.mux.com/${playbackId}/animated.gif?width=160&fps=12&start=0&end=6`
+    : '';
+  return {video, gif};
 }
 
-const StoryRingVideo = memo(function StoryRingVideo({uri, poster, playing}) {
+const StoryRingVideo = memo(function StoryRingVideo({uri, gif, poster, playing}) {
+  const [gifFailed, setGifFailed] = useState(false);
+  const onGifError = useCallback(() => setGifFailed(true), []);
+  if (gif && !gifFailed) {
+    return (
+      <View style={styles.videoFill} pointerEvents="none">
+        {poster ? (
+          <Image source={{uri: poster}} style={styles.videoFill} resizeMode="cover" />
+        ) : null}
+        <Image
+          source={{uri: gif}}
+          style={styles.videoFill}
+          resizeMode="cover"
+          onError={onGifError}
+        />
+      </View>
+    );
+  }
+  if (!uri) return null;
   return (
     <View style={styles.videoFill} pointerEvents="none">
       {poster ? (
@@ -79,7 +116,7 @@ const StoryRingVideo = memo(function StoryRingVideo({uri, poster, playing}) {
 
 const StoryRingItem = memo(function StoryRingItem({ring, onRingPress, playing}) {
   const onPress = useCallback(() => onRingPress(ring), [onRingPress, ring]);
-  const videoUri = ringVideoUri(ring);
+  const media = ringMedia(ring);
 
   return (
     <TouchableOpacity
@@ -94,9 +131,10 @@ const StoryRingItem = memo(function StoryRingItem({ring, onRingPress, playing}) 
         ringGap={STORY_RING_GAP}
         subscriptionType={ring}
         content={
-          videoUri ? (
+          media ? (
             <StoryRingVideo
-              uri={videoUri}
+              uri={media.video}
+              gif={media.gif}
               poster={ring.profile_image_url}
               playing={playing}
             />

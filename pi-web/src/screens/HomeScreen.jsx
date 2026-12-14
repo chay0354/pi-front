@@ -114,6 +114,30 @@ function isStoryVideoSlide(slide) {
   return STORY_VIDEO_FILE.test(uri);
 }
 
+/** Mux playback id of a slide, from its HLS URL (stream.mux.com/<id>.m3u8). */
+function muxPlaybackId(slide) {
+  for (const value of [slide?.media_hls_url, slide?.media_playback_url, slide?.media_url]) {
+    const m = String(value || '').match(/stream\.mux\.com\/([A-Za-z0-9]+)/i);
+    if (m) return m[1];
+  }
+  return '';
+}
+
+/**
+ * Small looping animated WebP from Mux for the newest video story in the ring.
+ * Many circles move at once (and the conveyor shows each one twice), so an image is far
+ * lighter than one <video> per circle. Empty when the video isn't on Mux.
+ */
+function storyRingAnimation(ring) {
+  const slides = Array.isArray(ring?.slides) ? ring.slides : [];
+  let chosen = null;
+  for (const slide of slides) {
+    if (isStoryVideoSlide(slide)) chosen = slide;
+  }
+  const id = chosen ? muxPlaybackId(chosen) : '';
+  return id ? `https://image.mux.com/${id}/animated.webp?width=200&fps=12&start=0&end=6` : '';
+}
+
 /** Newest video story in the ring. The circle plays the file itself, not the profile photo. */
 function storyRingVideoUri(ring) {
   const slides = Array.isArray(ring?.slides) ? ring.slides : [];
@@ -148,8 +172,9 @@ function RingVideo({className, src, poster}) {
 }
 
 /** `ringOutset` is the ring SVG's overflow past its frame, in percent (Figma inset). */
-function ProfilePic({src, size, ring, ringOutset = 0, video = ''}) {
+function ProfilePic({src, size, ring, ringOutset = 0, video = '', animation = ''}) {
   const [failed, setFailed] = useState(false);
+  const [animationFailed, setAnimationFailed] = useState(false);
   const ringBox = `${100 + 2 * ringOutset}%`;
   const photo = src && !failed ? src : noProfileImage;
   return (
@@ -163,7 +188,16 @@ function ProfilePic({src, size, ring, ringOutset = 0, video = ''}) {
           />
         </span>
       )}
-      {video ? (
+      {animation && !animationFailed ? (
+        <img
+          className={styles.profilePhoto}
+          src={animation}
+          alt=""
+          decoding="async"
+          style={{background: `center / cover no-repeat url("${photo}")`}}
+          onError={() => setAnimationFailed(true)}
+        />
+      ) : video ? (
         <RingVideo className={styles.profilePhoto} src={video} poster={photo} />
       ) : (
         <img
@@ -485,7 +519,7 @@ function ProItem({pro, hidden, onOpen}) {
       aria-hidden={hidden || undefined}
       tabIndex={hidden ? -1 : undefined}
       onClick={() => onOpen(pro)}>
-      <ProfilePic src={pro.image} video={pro.video} size={96} ring={imgRingLarge} ringOutset={1.72} />
+      <ProfilePic src={pro.image} video={pro.video} animation={pro.animation} size={96} ring={imgRingLarge} ringOutset={1.72} />
       <p className={styles.proLabel} dir="auto">
         <span>{pro.name}</span>
         {pro.profession && <span>{pro.profession}</span>}
@@ -781,6 +815,7 @@ export default function HomeScreen({onOpenCategory, onMenu, onOpenChat, unreadCh
             profession: STORY_TYPE_LABEL[String(ring.subscription_type || '').toLowerCase()] || '',
             image: ring.profile_image_url || null,
             video: storyRingVideoUri(ring),
+            animation: storyRingAnimation(ring),
           }))}
           onOpenPro={pro => {
             const id = String(pro?.id || '');
