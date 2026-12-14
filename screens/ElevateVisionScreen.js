@@ -49,6 +49,7 @@ const ElevateVisionScreen = ({onClose}) => {
   const insets = useSafeAreaInsets();
   const {width: windowWidth} = useWindowDimensions();
   const contentWidth = Math.min(windowWidth - 40, 420);
+  const logoWidth = Math.round(Math.min(contentWidth * 0.5, 190));
 
   return (
     <View style={styles.container}>
@@ -70,7 +71,7 @@ const ElevateVisionScreen = ({onClose}) => {
         ]}>
         <Image
           source={LOGO}
-          style={{width: Math.min(contentWidth * 0.62, 240), aspectRatio: LOGO_RATIO}}
+          style={{width: logoWidth, height: logoWidth / LOGO_RATIO}}
           resizeMode="contain"
           accessibilityLabel="Elevate Vision"
         />

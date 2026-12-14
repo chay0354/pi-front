@@ -118,6 +118,7 @@ const SettingsScreen = ({
   /** Team plans (5 / 10 seats) may issue join codes and manage their marketers. */
   const isMarketingManagerUser = isMarketingManager(currentUser);
   const [followingPreviewRows, setFollowingPreviewRows] = useState([]);
+  const [elevateSlotWidth, setElevateSlotWidth] = useState(0);
   const [followingPreviewLoading, setFollowingPreviewLoading] = useState(false);
   const viewerId = toSubscriptionId(
     currentUser?.id || currentUser?.subscription_id || currentUser?.owner_id,
@@ -494,25 +495,46 @@ const SettingsScreen = ({
 
       {/* Partner: Elevate Vision virtual tours — for everyone, signed in or not */}
       <View style={styles.section}>
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={() => onOpenElevateVision && onOpenElevateVision()}
-          style={styles.elevateBarWrap}
-          accessibilityRole="button"
-          accessibilityLabel="הפקת סיור Elevate Vision">
-          <LinearGradient
-            colors={['#2E2E33', '#0B0B0D', '#000000']}
-            start={{x: 0.5, y: 0}}
-            end={{x: 0.5, y: 1}}
-            style={styles.elevateBar}>
-            <Text style={styles.elevateBarText}>הפקת סיור</Text>
-            <Image
-              source={ELEVATE_VISION_LOGO}
-              style={styles.elevateBarLogo}
-              resizeMode="contain"
-            />
-          </LinearGradient>
-        </TouchableOpacity>
+        <View
+          style={styles.elevateBarSlot}
+          onLayout={e => setElevateSlotWidth(e.nativeEvent.layout.width)}>
+          {elevateSlotWidth > 0 ? (() => {
+            // Same footprint as the Pi Chat bar image (1076x144, pill at x 5-1069,
+            // y 8-136), drawn with resizeMode contain inside a PI_CHAT_BAR_HEIGHT box.
+            const imgW = Math.min(
+              elevateSlotWidth,
+              PI_CHAT_BAR_HEIGHT * (1076 / 144),
+            );
+            const k = imgW / 1076;
+            const barH = 128 * k;
+            return (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => onOpenElevateVision && onOpenElevateVision()}
+                style={[
+                  styles.elevateBarWrap,
+                  {width: 1064 * k, height: barH, borderRadius: barH / 2},
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel="הפקת סיור Elevate Vision">
+                <LinearGradient
+                  colors={['#2E2E33', '#0B0B0D', '#000000']}
+                  start={{x: 0.5, y: 0}}
+                  end={{x: 0.5, y: 1}}
+                  style={[styles.elevateBar, {paddingHorizontal: 60 * k}]}>
+                  <Text style={[styles.elevateBarText, {fontSize: 46 * k}]}>
+                    הפקת סיור
+                  </Text>
+                  <Image
+                    source={ELEVATE_VISION_LOGO}
+                    style={{height: barH * 0.56, width: barH * 0.56 * (444 / 153)}}
+                    resizeMode="contain"
+                  />
+                </LinearGradient>
+              </TouchableOpacity>
+            );
+          })() : null}
+        </View>
       </View>
 
       {/* Subscriptions Section — guests only; hidden for all signed-in account types */}
@@ -797,10 +819,13 @@ const styles = StyleSheet.create({
     width: '100%',
     gap: 12,
   },
-  elevateBarWrap: {
+  elevateBarSlot: {
     width: '100%',
     height: PI_CHAT_BAR_HEIGHT,
-    borderRadius: PI_CHAT_BAR_HEIGHT / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  elevateBarWrap: {
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.18)',
@@ -811,16 +836,10 @@ const styles = StyleSheet.create({
     flexDirection: Platform.OS === 'web' ? 'row-reverse' : 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 22,
   },
   elevateBarText: {
-    fontSize: 22,
     fontFamily: 'Rubik-Bold',
     color: '#FFFFFF',
-  },
-  elevateBarLogo: {
-    height: 38,
-    width: 38 * (444 / 153),
   },
   buttonsImageWrap: {
     width: '100%',
