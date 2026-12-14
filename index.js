@@ -1,4 +1,6 @@
-// Must stay first: keeps a fatal JS error from aborting the release app.
+// Must stay first: crash reporting, then the guard that keeps a fatal JS
+// error from aborting the release app.
+import './utils/sentry';
 import './utils/fatalErrorGuard';
 import './i18nManagerWebPatch';
 import './rtlInit';

@@ -201,6 +201,11 @@ module.exports = {
       'expo-apple-authentication',
       // Feed / ad / story playback (Mux HLS); replaces expo-av for those.
       'expo-video',
+      // Crash and error reports (sentry.io, org chay-9q, project pi-app).
+      [
+        '@sentry/react-native/expo',
+        { organization: 'chay-9q', project: 'pi-app', url: 'https://sentry.io/' },
+      ],
       ['expo-notifications', { color: '#F7C63A' }],
       [
         'expo-location',
