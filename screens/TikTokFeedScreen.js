@@ -151,9 +151,10 @@ function iosPagingOffset(index, count, pageSize) {
   const n = Math.max(1, Number(count) || 1);
   const size = Math.max(1, Number(pageSize) || 1);
   const i = Math.max(0, Math.min(n - 1, Number(index) || 0));
-  // RN 0.81 (Expo 54): an LTR-styled horizontal list scrolls LTR on iOS too,
-  // so the old iOS mirroring put the last slide first and reversed the dots.
-  return i * size;
+  if (Platform.OS !== 'ios' || n <= 1) return i * size;
+  // iOS pagers lay pages out right-to-left (IOS_RTL_PAGER_CONTENT), so the
+  // first page sits at the far end of the content.
+  return (n - 1 - i) * size;
 }
 
 function iosPagingIndex(scrollX, count, pageSize) {
@@ -161,8 +162,15 @@ function iosPagingIndex(scrollX, count, pageSize) {
   const size = Math.max(1, Number(pageSize) || 1);
   const raw = Math.round((Number(scrollX) || 0) / size);
   const clamped = Math.max(0, Math.min(n - 1, raw));
-  return clamped;
+  if (Platform.OS !== 'ios' || n <= 1) return clamped;
+  return n - 1 - clamped;
 }
+
+/** iOS: pages right-to-left (first page at the right, swipe like Hebrew), laid
+ *  out explicitly so it doesn't depend on how the RN version handles RTL
+ *  scrolling. Pair with iosPagingOffset / iosPagingIndex. */
+const IOS_RTL_PAGER_CONTENT =
+  Platform.OS === 'ios' ? {flexDirection: 'row-reverse'} : null;
 
 import {
   formatCompanyApartmentsLabel,
@@ -2179,6 +2187,7 @@ const ImageSwiper = ({
         onMomentumScrollEnd={handleSlideshowScrollEnd}
         scrollEventThrottle={16}
         style={[styles.imageSwiper, forceLtrStyle]}
+        contentContainerStyle={[forceLtrStyle, IOS_RTL_PAGER_CONTENT]}
         scrollEnabled={!isSingleImage}
         pointerEvents="auto"
       >
