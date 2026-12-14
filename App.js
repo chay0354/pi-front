@@ -2792,8 +2792,9 @@ function App() {
                     setCompanyPlan(null);
                     setCurrentScreen(screenName.companyPlan);
                   } else if (type === subscriptionTypes.business) {
+                    // Like the website: no plan picker for business, straight to the subscription screen.
                     setCompanyPlan(null);
-                    setCurrentScreen(screenName.businessPlan);
+                    setCurrentScreen(screenName.subscriptionBusiness);
                   } else if (type === subscriptionTypes.professional) {
                     setCurrentScreen(screenName.subscriptionProfessional);
                   } else if (type === subscriptionTypes.projectMarketer) {
@@ -3374,7 +3375,7 @@ function App() {
             )}
             {currentScreen === screenName.subscriptionBusiness && (
               <SubscriptionScreen
-                onClose={() => setCurrentScreen(screenName.businessPlan)}
+                onClose={() => setCurrentScreen(screenName.settings)}
                 onStart={() =>
                   setCurrentScreen(screenName.subscriptionFormBusiness)
                 }
