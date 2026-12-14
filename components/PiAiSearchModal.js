@@ -104,6 +104,7 @@ if (
 
 /** Mirrored from UserProfileScreen: bundled assets (web URI paths 404 on subpaths). */
 import {PiRatingBadge} from './PiRatingBadge';
+import {normalizePiRating} from '../utils/piRatingBadgeAssets';
 
 /** Shown next to the grid/list toggle: count of items in the current result set. */
 const formatResultsCountHe = n => {
@@ -772,11 +773,20 @@ const PiAiSearchModal = ({
           </View>
         ) : showPiRating ? (
           <View style={[styles.listResultActions, listRtlDirection]}>
-            <PiRatingBadge
-              rating={displayPi}
-              variant="list"
-              style={piBadgeLtrDirection}
-            />
+            {Platform.OS === 'ios' && normalizePiRating(displayPi) >= 5 ? (
+              // The 5-star badge is just the digit with the star drawn
+              // outside it, and on iOS it hugs the column's right edge. A
+              // left-to-right box as wide as digit+star centres it like 1-4.
+              <View style={[forceLtrStyle, styles.listResultFiveStarBox]}>
+                <PiRatingBadge rating={displayPi} variant="list" />
+              </View>
+            ) : (
+              <PiRatingBadge
+                rating={displayPi}
+                variant="list"
+                style={piBadgeLtrDirection}
+              />
+            )}
           </View>
         ) : null}
       </TouchableOpacity>
@@ -1420,6 +1430,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 10,
     ...forceRtlStyle,
+  },
+  listResultFiveStarBox: {
+    width: 30,
+    alignSelf: 'center',
+    alignItems: 'flex-start',
   },
   listResultPiRow: {
     flexDirection: 'row-reverse',
