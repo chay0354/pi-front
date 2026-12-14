@@ -11,6 +11,7 @@ import {
   DEFAULT_ACCESSIBILITY_PREFS,
   normalizeAccessibilityPrefs,
 } from './accessibilityPrefs';
+import {patchNativeFunctionComponents} from './patchFunctionComponents';
 
 let livePrefs = {...DEFAULT_ACCESSIBILITY_PREFS};
 let patched = false;
@@ -203,6 +204,11 @@ function wrapClassRender(Component, decorate) {
 
 function ensurePatched() {
   if (patched) return;
+  patchNativeFunctionComponents({
+    text: decorateTextProps,
+    input: decorateInputProps,
+    link: decorateLinkContainerProps,
+  });
   wrapForwardRefRender(Text, decorateTextProps);
   wrapForwardRefRender(TextInput, decorateInputProps);
   wrapForwardRefRender(Pressable, decorateLinkContainerProps);
