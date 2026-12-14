@@ -721,8 +721,21 @@ const FeedVideoPlayerNative = React.forwardRef(function FeedVideoPlayerNative(
   const shouldLoad = (isActive || prewarm) && !failed;
   const isAudible = muted === undefined ? isActive : !muted;
 
+  // Back on screen (feed after a profile, home after another screen): iOS can
+  // keep a frozen picture, so kick the player and give it a fresh surface.
+  const wasActiveRef = useRef(isActive);
   useEffect(() => {
-    if (!isActive) setUserPaused(false);
+    const wasActive = wasActiveRef.current;
+    wasActiveRef.current = isActive;
+    if (!isActive) {
+      setUserPaused(false);
+      return undefined;
+    }
+    if (wasActive) return undefined;
+    const t = setTimeout(() => {
+      if (isActiveRef.current) videoRef.current?.nudge?.();
+    }, 450);
+    return () => clearTimeout(t);
   }, [isActive]);
 
   useEffect(() => {

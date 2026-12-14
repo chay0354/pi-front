@@ -18,6 +18,7 @@ import {
   Dimensions,
   FlatList,
   Platform,
+  I18nManager,
   Alert,
   Share,
   KeyboardAvoidingView,
@@ -130,6 +131,18 @@ import {
   forceRtlStyle,
 } from '../utils/rtlLayout';
 
+
+/**
+ * Profile back button: always on the physical left (the chevron points left),
+ * whatever RTL mode the native build starts in. Under forceRTL +
+ * swapLeftAndRightInRTL, `right` is drawn on the left; without the swap it is not.
+ */
+const BACK_BTN_PHYSICAL_LEFT = (() => {
+  if (Platform.OS === 'web') return {left: 10};
+  const c = I18nManager.getConstants?.() || {};
+  const swaps = I18nManager.isRTL && c.doLeftAndRightSwapInRTL !== false;
+  return swaps ? {right: 10, left: undefined} : {left: 10, right: undefined};
+})();
 const TEAL = '#2DD4BF';
 const GOLD = '#ffc40a';
 const CARD_BG = '#252436';
@@ -3139,7 +3152,7 @@ const UserProfileScreen = ({
           !useFixedListingTopNav && (
             <TouchableOpacity
               onPress={onClose}
-              style={[styles.backBtn, {right: 10}]}
+              style={[styles.backBtn, BACK_BTN_PHYSICAL_LEFT]}
               hitSlop={{top: 20, bottom: 20, left: 20, right: 20}}>
               <MaterialCommunityIcons
                 name="chevron-left"
@@ -4525,7 +4538,7 @@ const UserProfileScreen = ({
             <TouchableOpacity
               onPress={onClose}
               activeOpacity={0.8}
-              style={[styles.backBtn, {top: top + 10, left: 10}]}
+              style={[styles.backBtn, {top: top + 10}, BACK_BTN_PHYSICAL_LEFT]}
               hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
               <MaterialCommunityIcons
                 name="chevron-left"

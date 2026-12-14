@@ -10,6 +10,8 @@ import {useVideoPlayer, VideoView} from 'expo-video';
 
 /** Without a first frame after this long while playing, try the fallback file. */
 const DEFAULT_STALL_MS = 8000;
+/** How often a playing video checks that its clock is moving. */
+const LIVENESS_CHECK_MS = 1500;
 
 function sizeFromTrack(track) {
   const w = Number(track?.size?.width) || 0;
@@ -46,6 +48,12 @@ const NativeStreamVideo = React.forwardRef(function NativeStreamVideo(
 ) {
   const [useFallback, setUseFallback] = useState(false);
   const [hasFrame, setHasFrame] = useState(false);
+  // Bumped to give the player a fresh native surface (iOS can leave a frozen
+  // picture after the screen was hidden or another player was released).
+  const [surfaceKey, setSurfaceKey] = useState(0);
+  const playingRef = useRef(playing);
+  playingRef.current = playing;
+  const endedRef = useRef(false);
   const hasFrameRef = useRef(false);
   const failedRef = useRef(false);
   const sizeSentRef = useRef(false);
@@ -75,6 +83,7 @@ const NativeStreamVideo = React.forwardRef(function NativeStreamVideo(
 
   useEffect(() => {
     hasFrameRef.current = false;
+    endedRef.current = false;
     sizeSentRef.current = false;
     setHasFrame(false);
   }, [activeUri]);
@@ -148,6 +157,60 @@ const NativeStreamVideo = React.forwardRef(function NativeStreamVideo(
     }
   });
 
+  // iOS pauses an AVPlayer on its own (another player released, audio
+  // session change, screen hidden). If we still want it playing, resume it.
+  useEventListener(player, 'playingChange', ({isPlaying}) => {
+    if (isPlaying) {
+      endedRef.current = false;
+      return;
+    }
+    if (!playingRef.current || endedRef.current) return;
+    setTimeout(() => {
+      if (!playingRef.current || endedRef.current) return;
+      if (!player || player.playing) return;
+      if (player.status === 'error') return;
+      try {
+        player.play();
+      } catch (_) {}
+    }, 250);
+  });
+
+  // Liveness: playing, picture shown, but the clock stopped. First kick the
+  // player; if it is still stuck, give it a fresh native surface.
+  useEffect(() => {
+    if (!playing || !hasFrame || !player) return undefined;
+    let lastTime = -1;
+    let strikes = 0;
+    const id = setInterval(() => {
+      let t = 0;
+      try {
+        t = Number(player.currentTime) || 0;
+      } catch (_) {
+        return;
+      }
+      const status = player.status;
+      if (endedRef.current || status === 'loading' || status === 'error') {
+        lastTime = t;
+        return;
+      }
+      if (lastTime >= 0 && Math.abs(t - lastTime) < 0.05) {
+        strikes += 1;
+        try {
+          player.currentTime = t;
+          player.play();
+        } catch (_) {}
+        if (strikes >= 2) {
+          strikes = 0;
+          setSurfaceKey(k => k + 1);
+        }
+      } else {
+        strikes = 0;
+      }
+      lastTime = t;
+    }, LIVENESS_CHECK_MS);
+    return () => clearInterval(id);
+  }, [player, playing, hasFrame]);
+
   useEventListener(player, 'sourceLoad', payload => {
     const tracks = payload?.availableVideoTracks || [];
     reportSize(tracks[0]);
@@ -168,6 +231,7 @@ const NativeStreamVideo = React.forwardRef(function NativeStreamVideo(
   });
 
   useEventListener(player, 'playToEnd', () => {
+    if (!loop) endedRef.current = true;
     cbRef.current.onEnd?.();
   });
 
@@ -212,6 +276,8 @@ const NativeStreamVideo = React.forwardRef(function NativeStreamVideo(
           player.currentTime = Number(player.currentTime) || 0;
           if (playing) player.play();
         } catch (_) {}
+        // Fresh native surface: the old one can keep a frozen picture.
+        setSurfaceKey(k => k + 1);
       },
       get hasFrame() {
         return hasFrameRef.current;
@@ -224,6 +290,7 @@ const NativeStreamVideo = React.forwardRef(function NativeStreamVideo(
 
   return (
     <VideoView
+      key={surfaceKey}
       player={player}
       style={style}
       contentFit={contentFit}

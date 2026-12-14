@@ -5571,8 +5571,9 @@ const TikTokFeedScreen = ({
   useEffect(() => {
     if (isScreenActive) {
       activateFeedVideoAt(currentIndexRef.current);
-      // Back from a profile (or any screen over the feed): the active clip
-      // sometimes stayed frozen. Check it once it has had time to resume.
+      // Back from a profile: on native the player revives itself when it
+      // becomes active again (FeedVideoPlayerNative). Web still needs a kick.
+      if (Platform.OS !== 'web') return undefined;
       const reviveTimer = setTimeout(() => {
         if (!isScreenActiveRef.current) return;
         feedVideoRefs.current.get(currentIndexRef.current)?.revive?.();
