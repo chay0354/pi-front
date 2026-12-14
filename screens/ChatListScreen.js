@@ -2433,7 +2433,9 @@ const styles = StyleSheet.create({
     paddingTop: 54,
     paddingBottom: 10,
   },
-  headerBtn: {padding: 0, marginRight: 10},
+  // Both sides: under Yoga 3 a one-sided margin in this row-reverse header
+  // flipped to the inner side and the plus touched the screen edge.
+  headerBtn: {padding: 0, marginHorizontal: 16},
   headerBackBtn: {
     width: 44,
     height: 44,
