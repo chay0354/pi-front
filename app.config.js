@@ -81,6 +81,8 @@ module.exports = {
     slug: 'pi-frontend',
     version: '1.0.11',
     runtimeVersion: { policy: 'appVersion' },
+    // Keep the legacy architecture for now (SDK 54 is the last SDK that allows it).
+    newArchEnabled: false,
     updates: {
       url: 'https://u.expo.dev/76dac87d-af46-4a44-96a6-88fa003f32b0',
       fallbackToCacheTimeout: 0,
@@ -209,11 +211,7 @@ module.exports = {
           android: {
             // Only needed for local dev against http://localhost — never ship to production.
             usesCleartextTraffic: process.env.NODE_ENV !== 'production',
-            compileSdkVersion: 34,
-            targetSdkVersion: 35,
-            minSdkVersion: 23,
-            ndkVersion: '26.1.10909125',
-            kotlinVersion: '1.8.22',
+            // SDK/NDK/Kotlin versions come from Expo SDK 54 defaults (RN 0.81 needs compileSdk 36).
           },
           ios: {
             // Apple requires iOS 15.0+ deployment target from April 2027.
