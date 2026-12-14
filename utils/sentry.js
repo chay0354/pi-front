@@ -1,4 +1,4 @@
-import {Platform} from 'react-native';
+import {NativeModules, Platform, TurboModuleRegistry} from 'react-native';
 import Constants from 'expo-constants';
 import * as Sentry from '@sentry/react-native';
 
@@ -8,22 +8,36 @@ import * as Sentry from '@sentry/react-native';
  * native SDK; JS errors by the JS SDK. Off in dev and on web.
  */
 const DSN = String(process.env.EXPO_PUBLIC_SENTRY_DSN || '').trim();
-export const sentryEnabled = Boolean(DSN) && !__DEV__ && Platform.OS !== 'web';
+// Builds made before Sentry was added (e.g. 1.0.12 build 10) can get this
+// code by OTA; there the native module is missing, so stay off.
+function hasNativeSentry() {
+  try {
+    return Boolean(
+      NativeModules?.RNSentry || TurboModuleRegistry?.get?.('RNSentry'),
+    );
+  } catch (_) {
+    return false;
+  }
+}
+export const sentryEnabled =
+  Boolean(DSN) && !__DEV__ && Platform.OS !== 'web' && hasNativeSentry();
 
 if (sentryEnabled) {
-  Sentry.init({
-    dsn: DSN,
-    environment: 'production',
-    release: `pi-app@${Constants.expoConfig?.version || 'unknown'}`,
-    dist: String(
-      Constants.expoConfig?.ios?.buildNumber ||
-        Constants.expoConfig?.android?.versionCode ||
-        '',
-    ),
-    enableNativeCrashHandling: true,
-    tracesSampleRate: 0.1,
-    sendDefaultPii: false,
-  });
+  try {
+    Sentry.init({
+      dsn: DSN,
+      environment: 'production',
+      release: `pi-app@${Constants.expoConfig?.version || 'unknown'}`,
+      dist: String(
+        Constants.expoConfig?.ios?.buildNumber ||
+          Constants.expoConfig?.android?.versionCode ||
+          '',
+      ),
+      enableNativeCrashHandling: true,
+      tracesSampleRate: 0.1,
+      sendDefaultPii: false,
+    });
+  } catch (_) {}
 }
 
 export function captureFatal(error) {
