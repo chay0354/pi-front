@@ -124,6 +124,14 @@ const FavoriteSwipeRow = ({children, onRemove, disabled, removing}) => {
         !disabled &&
         Math.abs(g.dx) > Math.abs(g.dy) * 1.2 &&
         Math.abs(g.dx) > 6,
+      // Take a clearly horizontal drag before the list's ScrollView does
+      // (RN 0.81 on iOS let the scroll view keep it, so the row never moved).
+      onMoveShouldSetPanResponderCapture: (_, g) =>
+        !removingRef.current &&
+        !disabled &&
+        Math.abs(g.dx) > Math.abs(g.dy) * 1.5 &&
+        Math.abs(g.dx) > 10,
+      onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => {
         translateX.stopAnimation(v => {
           dragStartX.current = v;
@@ -176,9 +184,10 @@ const FavoriteSwipeRow = ({children, onRemove, disabled, removing}) => {
         const w = e?.nativeEvent?.layout?.width;
         if (w > 0) rowWidthRef.current = w;
       }}>
+      <View style={styles.swipeActionPanel} pointerEvents="box-none">
       <Animated.View
         style={[
-          styles.swipeActionPanel,
+          styles.swipeActionInner,
           {opacity: actionOpacity, transform: [{scale: actionScale}]},
         ]}
         pointerEvents="box-none">
@@ -207,6 +216,7 @@ const FavoriteSwipeRow = ({children, onRemove, disabled, removing}) => {
           </LinearGradient>
         </TouchableOpacity>
       </Animated.View>
+      </View>
       <Animated.View
         style={[
           styles.swipeRowForeground,
@@ -673,11 +683,15 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: '#3a2430',
   },
+  /** Whole row behind the card; the button sits on the physical right (the
+   *  side the card uncovers when swiped left), whatever the RTL settings. */
   swipeActionPanel: {
-    position: 'absolute',
-    right: 0,
-    top: 0,
-    bottom: 0,
+    ...StyleSheet.absoluteFillObject,
+    direction: 'ltr',
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+  },
+  swipeActionInner: {
     width: SWIPE_REVEAL_WIDTH,
     alignItems: 'center',
     justifyContent: 'center',
