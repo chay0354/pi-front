@@ -17,7 +17,7 @@ import {useFeaturedProjects} from '../feed/useHome';
 import {sidebarFiltersForCategory} from '../feed/sidebarFilters';
 import {isVideoAdListing, toFeedItem} from '../feed/listingRules';
 import {useFeed} from '../feed/useFeed';
-import {persistAdLike, toggleLiked, useLikedListings} from '../feed/likedListings';
+import {persistAdLike, syncLikedFromServer, toggleLiked, useLikedListings} from '../feed/likedListings';
 import {useSession} from '../auth/session';
 import RemoveLikedDialog from '../components/RemoveLikedDialog';
 import {usePiAiSearch} from '../feed/usePiAiSearch';
@@ -72,6 +72,12 @@ export default function FeedScreen({
   const [activeIndex, setActiveIndex] = useState(0);
   const listRef = useRef(null);
   const {active: screenActive} = useProfileNav();
+
+  // Favorites badge: on show (and back from favorites), take the count from the server.
+  useEffect(() => {
+    if (!screenActive || currentUser?.id == null) return;
+    syncLikedFromServer(String(currentUser.id));
+  }, [screenActive, currentUser?.id]);
 
   const videoOnly = viewMode === 'video';
   const feed = useFeed({category, sidebarFilterId, purposes, feedFilters, videoOnly});
@@ -350,7 +356,7 @@ export default function FeedScreen({
         <LeftRail
           viewMode={viewMode}
           onViewMode={selectViewMode}
-          unseenLikedCount={liked.ids.size}
+          unseenLikedCount={currentUser ? liked.ids.size : 0}
           purposes={purposes}
           onTogglePurpose={togglePurpose}
           showPurposeFilters={showPurposeFilters}

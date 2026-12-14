@@ -1,5 +1,6 @@
 import {useCallback, useSyncExternalStore} from 'react';
-import {likeListing, unlikeListing} from '../api/client';
+import {getListings, likeListing, unlikeListing} from '../api/client';
+import {isFavoritePostRow} from './listingRules';
 
 /**
  * Liked ads + the unseen-likes badge, mirroring mobile tikTokLikedStorage.
@@ -81,6 +82,30 @@ export async function persistAdLike(id, userId) {
   } finally {
     pendingLikes.delete(key);
   }
+}
+
+/**
+ * Replace the local liked set with the server's favorites, so the heart badge counts
+ * exactly what is in favorites (likes from the app or another browser, minus deleted ads).
+ * Likes still being sent keep their local state.
+ */
+export async function syncLikedFromServer(userId) {
+  if (!userId) return;
+  let res;
+  try {
+    res = await getListings({status: 'published', user_id: userId, favorites_only: true});
+  } catch {
+    return;
+  }
+  if (!Array.isArray(res?.listings)) return;
+  const ids = new Set(
+    res.listings.filter(l => l?.id != null && !isFavoritePostRow(l)).map(l => String(l.id)),
+  );
+  pendingLikes.forEach(key => {
+    if (state.ids.has(key)) ids.add(key);
+    else ids.delete(key);
+  });
+  commit({...state, ids});
 }
 
 /** Opening the liked view clears the badge, like tapping the heart on mobile. */
