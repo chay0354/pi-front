@@ -233,19 +233,6 @@ function iosPagingIndex(scrollX, count, pageSize) {
  *  scrolling. Pair with iosPagingOffset / iosPagingIndex. */
 const IOS_RTL_PAGER_CONTENT =
   Platform.OS === 'ios' ? {flexDirection: 'row-reverse'} : null;
-
-/** iOS ad galleries: the list scrolls plain left-to-right but holds its slides
- *  in reverse, so slide 0 sits at the right end and swiping goes like Hebrew.
- *  Maps a slide index to its list position and back (same formula). */
-const IOS_REVERSED_GALLERY = Platform.OS === 'ios';
-function galleryPos(i, n) {
-  const count = Number(n) || 0;
-  if (!IOS_REVERSED_GALLERY || count <= 1) return i;
-  return count - 1 - i;
-}
-function galleryData(list) {
-  return IOS_REVERSED_GALLERY && list.length > 1 ? list.slice().reverse() : list;
-}
 /** Dots / counters stay LTR so they match swipe index on native RTL. */
 const heroCarouselDotsStyle = forceLtrStyle;
 
@@ -1648,8 +1635,6 @@ const UserProfileScreen = ({
     }
     return stills;
   })();
-  const lastAdCountRef = useRef(0);
-  lastAdCountRef.current = lastAdImages.length;
   const openedFromPost = isPostListingRecord(user);
   const recentPostGridImages = useMemo(() => {
     const rows = [
@@ -1995,14 +1980,11 @@ const UserProfileScreen = ({
       }
     }
     if (bestIndex != null) {
-      setLastAdImageIndex(galleryPos(bestIndex, lastAdCountRef.current));
+      setLastAdImageIndex(bestIndex);
     }
   }).current;
   const scrollLastAdCarouselToIndex = useCallback((index, animated = false) => {
-    lastAdCarouselRef.current?.scrollToIndex?.({
-      index: galleryPos(index, lastAdCountRef.current),
-      animated,
-    });
+    lastAdCarouselRef.current?.scrollToIndex?.({index, animated});
   }, []);
   const handleLastAdScrollToIndexFailed = useCallback(info => {
     requestAnimationFrame(() => {
@@ -2045,7 +2027,7 @@ const UserProfileScreen = ({
       }
     }
     if (bestIndex != null) {
-      setFullScreenImageIndex(galleryPos(bestIndex, lastAdCountRef.current));
+      setFullScreenImageIndex(bestIndex);
     }
   }).current;
   const handleFullScreenScrollToIndexFailed = useCallback(info => {
@@ -2072,7 +2054,7 @@ const UserProfileScreen = ({
     );
     const frame = requestAnimationFrame(() => {
       fullScreenCarouselRef.current?.scrollToOffset?.({
-        offset: galleryPos(idx, lastAdCountRef.current) * pageWidth,
+        offset: idx * pageWidth,
         animated: false,
       });
     });
@@ -3281,15 +3263,17 @@ const UserProfileScreen = ({
                 <>
                   <FlatList
                     ref={lastAdCarouselRef}
-                    data={galleryData(lastAdImages)}
+                    data={lastAdImages}
                     extraData={`${lastAdImageIndex}-${fullScreenImageModalVisible}`}
                     horizontal
                     pagingEnabled
-                    inverted={false}
+                    // iOS: first slide at the right, swipe like Hebrew (FlatList mirrors
+                    // itself, so the item offsets below stay plain).
+                    inverted={Platform.OS === 'ios'}
                     style={heroCarouselListStyle}
                     contentContainerStyle={heroCarouselListStyle}
                     showsHorizontalScrollIndicator={false}
-                    initialScrollIndex={galleryPos(0, lastAdImages.length)}
+                    initialScrollIndex={0}
                     getItemLayout={(_, index) => ({
                       length: lastAdCardWidth,
                       offset: index * lastAdCardWidth,
@@ -3306,8 +3290,7 @@ const UserProfileScreen = ({
                               uri={item.uri}
                               fallbackUri={item.fallbackUri || null}
                               isActive={
-                                galleryPos(index, lastAdImages.length) ===
-                                  lastAdImageIndex &&
+                                index === lastAdImageIndex &&
                                 !fullScreenImageModalVisible
                               }
                               posterUri={item.posterUri}
@@ -4585,19 +4568,21 @@ const UserProfileScreen = ({
 
           <FlatList
             ref={fullScreenCarouselRef}
-            data={galleryData(lastAdImages)}
+            data={lastAdImages}
             keyExtractor={(item, i) =>
               item.isVideo ? `fs-video-${i}` : `fs-img-${i}-${item.uri}`
             }
             horizontal
             pagingEnabled
-                    inverted={false}
+            // iOS: first slide at the right, swipe like Hebrew (FlatList mirrors
+                    // itself, so the item offsets below stay plain).
+                    inverted={Platform.OS === 'ios'}
             style={heroCarouselListStyle}
             contentContainerStyle={heroCarouselListStyle}
             scrollEventThrottle={16}
             showsHorizontalScrollIndicator={false}
             extraData={fullScreenImageIndex}
-            initialScrollIndex={galleryPos(0, lastAdImages.length)}
+            initialScrollIndex={0}
             getItemLayout={(data, index) => ({
               length: Dimensions.get('window').width,
               offset: index * Dimensions.get('window').width,
@@ -4619,10 +4604,7 @@ const UserProfileScreen = ({
                   <ProfileAdHeroVideo
                     uri={item.uri}
                     fallbackUri={item.fallbackUri || null}
-                    isActive={
-                      galleryPos(index, lastAdImages.length) ===
-                      fullScreenImageIndex
-                    }
+                    isActive={index === fullScreenImageIndex}
                     posterUri={item.posterUri}
                     width={Dimensions.get('window').width}
                     resizeMode={ResizeMode.CONTAIN}
@@ -4658,7 +4640,7 @@ const UserProfileScreen = ({
                   onPress={() => {
                     setFullScreenImageIndex(i);
                     fullScreenCarouselRef.current?.scrollToIndex({
-                      index: galleryPos(i, lastAdImages.length),
+                      index: i,
                       animated: true,
                     });
                   }}
