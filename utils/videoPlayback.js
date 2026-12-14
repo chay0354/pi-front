@@ -4,6 +4,26 @@
  * play instead of collapsing to a text card.
  */
 
+import {Platform} from 'react-native';
+
+/**
+ * App (iOS/Android): play the raw uploaded file when there is one, and use Mux
+ * HLS only when there is no file. On the TestFlight iPhone (iOS 26, expo-av,
+ * SDK 50) Mux HLS froze, zoomed into the top half, or stayed black in the feed,
+ * ad screen and stories after all videos moved to Mux; the same files played
+ * fine as MP4 before. Mux is still used for posters and animated previews.
+ * Web keeps HLS (hls.js works there).
+ */
+const PREFER_FILE_PLAYBACK = Platform.OS !== 'web';
+
+/** Raw file URL -> Mux playback id, so posters still come from Mux. */
+const muxIdByFileUri = new Map();
+
+function rememberMuxIdForFile(fileUri, hlsUri) {
+  const id = muxPlaybackIdFromUri(hlsUri);
+  if (fileUri && id) muxIdByFileUri.set(String(fileUri).trim(), id);
+}
+
 export function isHlsUri(uri) {
   const s = uri != null ? String(uri).trim().toLowerCase() : '';
   return s.includes('.m3u8') || s.includes('stream.mux.com');
@@ -23,7 +43,9 @@ export function muxPlaybackIdFromUri(uri) {
  * a ~40KB download instead of hundreds of KB, so posters paint instantly.
  */
 export function muxThumbnailUri(uri, opts = {}) {
-  const id = muxPlaybackIdFromUri(uri);
+  const id =
+    muxPlaybackIdFromUri(uri) ||
+    (uri != null ? muxIdByFileUri.get(String(uri).trim()) || '' : '');
   if (!id) return '';
   const params = [];
   const time = Number(opts.time);
@@ -120,7 +142,13 @@ export function resolveListingEditVideoSourceUrl(listing) {
 
 /** Mux HLS when ready, else the raw uploaded MP4 so the post still plays. */
 export function resolveAdVideoUri(listing) {
-  return hlsFromListing(listing) || directVideoFromListing(listing);
+  const hls = hlsFromListing(listing);
+  const file = directVideoFromListing(listing);
+  if (PREFER_FILE_PLAYBACK && file) {
+    if (hls) rememberMuxIdForFile(file, hls);
+    return file;
+  }
+  return hls || file;
 }
 
 function hlsFromStorySlide(slide) {
@@ -148,7 +176,13 @@ function directVideoFromStorySlide(slide) {
 
 export function resolveStorySlideUri(slide) {
   if (!slide) return null;
-  const videoUri = hlsFromStorySlide(slide) || directVideoFromStorySlide(slide);
+  const hls = hlsFromStorySlide(slide);
+  const file = directVideoFromStorySlide(slide);
+  if (PREFER_FILE_PLAYBACK && file) {
+    if (hls) rememberMuxIdForFile(file, hls);
+    return file;
+  }
+  const videoUri = hls || file;
   if (videoUri) return videoUri;
   // Images and other non-video story slides use the original media_url directly.
   const mediaUrl =
