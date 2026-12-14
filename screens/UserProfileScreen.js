@@ -241,8 +241,9 @@ function iosPagingIndex(scrollX, count, pageSize) {
  *  scrolling. Pair with iosPagingOffset / iosPagingIndex. */
 const IOS_RTL_PAGER_CONTENT =
   Platform.OS === 'ios' ? {flexDirection: 'row-reverse'} : null;
-/** Dots / counters stay LTR so they match swipe index on native RTL. */
-const heroCarouselDotsStyle = forceLtrStyle;
+/** Dots follow the gallery: on iOS the gallery is a native RTL list (slide 0
+ *  at the right), so its dots run right-to-left too. Android keeps LTR. */
+const heroCarouselDotsStyle = Platform.OS === 'ios' ? null : forceLtrStyle;
 
 /** Profile ad hero: resolve playable video from listing + feed payload shapes. */
 const resolveLastAdHeroVideoUri = ad => {
