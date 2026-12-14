@@ -2005,7 +2005,7 @@ export const companyCategoryForm = {
         key: 'generaldetailswithradio',
         groups: {
           title: 'הפרוייקט מציע שטחי מסחר בגדלים של',
-          titleRequired: false,
+          titleRequired: true,
           groups: [],
         },
       },
