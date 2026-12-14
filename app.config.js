@@ -227,6 +227,8 @@ module.exports = {
       withGoogleIosUrlScheme,
       withAndroidIndexDevEntry,
       withAndroidForceRtl,
+      // Xcode 26: every pod must target iOS 15+, same as the app.
+      ['./plugins/withIosPodsDeploymentTarget', { deploymentTarget: '15.1' }],
       './plugins/withAndroidBootSplash',
       // Survives EAS prebuild (.easignore drops local android/) — pads app above system nav.
       './plugins/withAndroidNavBarInset',
