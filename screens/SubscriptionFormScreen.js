@@ -659,7 +659,12 @@ const SubscriptionFormScreen = ({
     email.trim() &&
     profileMediaOk;
 
-  const renderVirtualPhoneInput = () => (
+  // Hidden in every subscription form, like the website (which never shows
+  // it there). The value is still sent as before; the real virtual number is
+  // shown later in the profile.
+  const SHOW_VIRTUAL_PHONE_IN_SIGNUP = false;
+  const renderVirtualPhoneInput = () =>
+    !SHOW_VIRTUAL_PHONE_IN_SIGNUP ? null : (
     <View style={styles.companyInputGroup}>
       {renderCompanyLabel('מספר וירטואלי')}
       <TextInput
