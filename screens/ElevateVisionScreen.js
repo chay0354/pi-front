@@ -16,8 +16,12 @@ import {useVideoPlayer, VideoView} from 'expo-video';
 
 /** Partner page: Elevate Vision (virtual tours). Opened from the Settings menu. */
 export const ELEVATE_VISION_URL = 'https://elevatevision.co.il/#contact';
-/** Promo video (hosted file). Null until the partner's video is uploaded. */
-export const ELEVATE_VISION_VIDEO_URL = null;
+/**
+ * Promo video. For now the partner's own Google Drive file (70 MB, faststart MP4,
+ * streams progressively). TODO: move it to Mux/Supabase and use a smaller copy.
+ */
+export const ELEVATE_VISION_VIDEO_URL =
+  'https://drive.usercontent.google.com/download?id=1gkxnBpudwAVRkWF8l8i-2wE5u-cT6V_d&export=download&confirm=t';
 
 const LOGO = require('../assets/elevatevision/logo_white.png');
 const LOGO_RATIO = 444 / 153;
@@ -25,7 +29,7 @@ const LOGO_RATIO = 444 / 153;
 const PromoVideo = ({uri, width}) => {
   const player = useVideoPlayer({uri}, p => {
     p.loop = true;
-    p.muted = false;
+    p.muted = true;
     p.play();
   });
   return (
