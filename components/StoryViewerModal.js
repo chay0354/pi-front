@@ -321,10 +321,11 @@ function StorySlideMedia({
         <Video
           key={String(uri)}
           source={{uri: String(uri)}}
-          style={[
-            sized ? videoLayout : styles.mediaFullScreen,
-            {opacity: sized ? 1 : 0},
-          ]}
+          // Always full screen + CONTAIN: the native player keeps the aspect
+          // ratio. Sizing the view from the first reported size (and hiding it
+          // until then) left Mux HLS stories frozen or at half height when that
+          // size came late, as 0×0, or from a low first rendition.
+          style={styles.mediaFullScreen}
           resizeMode={ResizeMode.CONTAIN}
           shouldPlay={!isPaused}
           isMuted={isMuted}
