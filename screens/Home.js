@@ -658,6 +658,7 @@ const Home = ({
             categoriesList={userCategories}
             initialCategoryId={carouselCategoryId}
             onCategorySelect={handleCategorySelect}
+            isActive={isScreenActive}
           />
         </View>
         {/* Tight header: pull up toward the carousel so the project video

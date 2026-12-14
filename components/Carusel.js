@@ -357,6 +357,8 @@ const Carusel = ({
   categoriesList = userCategories,
   onCategorySelect,
   initialCategoryId = null,
+  /** False while another screen covers Home. Coming back re-snaps the carousel. */
+  isActive = true,
 }) => {
   const {width: screenWidth} = useWindowDimensions();
   const list =
@@ -875,6 +877,39 @@ const Carusel = ({
     virtualCenterIndexRef.current = initialVirtualIndex;
     setVirtualCenterIndex(initialVirtualIndex);
   }, [categoryIdsKey, initialVirtualIndex]);
+
+  // Back on Home (e.g. a quick profile -> Home): an interrupted snap could
+  // leave the carousel between items, or the native-driven scroll value out of
+  // step with the real offset, so every card showed half-faded. Re-snap to the
+  // current center instantly; jumpToScrollX also re-syncs the scroll value.
+  const wasActiveRef = useRef(isActive);
+  const itemWidthRef = useRef(itemWidth);
+  itemWidthRef.current = itemWidth;
+  useEffect(() => {
+    const wasActive = wasActiveRef.current;
+    wasActiveRef.current = isActive;
+    if (!isActive || wasActive || Platform.OS === 'web') return undefined;
+    const resnap = () => {
+      if (!hasInitialScrollDone.current) return;
+      jumpToScrollX(
+        nativeCarouselSnapScrollX(
+          virtualCenterIndexRef.current,
+          itemWidthRef.current,
+        ),
+        false,
+      );
+    };
+    let f2;
+    const f1 = requestAnimationFrame(() => {
+      f2 = requestAnimationFrame(resnap);
+    });
+    const late = setTimeout(resnap, 350);
+    return () => {
+      cancelAnimationFrame(f1);
+      if (f2) cancelAnimationFrame(f2);
+      clearTimeout(late);
+    };
+  }, [isActive, jumpToScrollX]);
 
   useEffect(() => {
     if (viewportWidth <= 0 || initialCategoryId == null) {
