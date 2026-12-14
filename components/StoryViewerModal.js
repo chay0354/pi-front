@@ -14,7 +14,10 @@ import {
   PanResponder,
   Easing,
 } from 'react-native';
-import {useSafeAreaFrame, useSafeAreaInsets} from 'react-native-safe-area-context';
+import {
+  useSafeAreaFrame,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import {Video, ResizeMode} from 'expo-av';
 import {LinearGradient} from 'expo-linear-gradient';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
@@ -27,11 +30,10 @@ import PostTextOverlays from './PostTextOverlays';
 import {
   cappedMuxUri,
   muxThumbnailUri,
+  resolveStorySlideFallbackUri,
   resolveStorySlideUri,
 } from '../utils/videoPlayback';
-import {
-  parsePostTextOverlayPayload,
-} from '../utils/postTextOverlay';
+import {parsePostTextOverlayPayload} from '../utils/postTextOverlay';
 import {
   feedBottomBarHeight,
   FEED_OVERLAY_ABOVE_BAR_GAP,
@@ -48,6 +50,10 @@ import {flexStart, hebrewTextAlign} from '../utils/rtlLayout';
 
 const STORY_DURATION_MS = 12000;
 const MEDIA_READY_TIMEOUT_MS = 600;
+/** Story video with no progress this long gets one seek+play nudge. */
+const STORY_STALL_NUDGE_MS = 2500;
+/** Still no progress: switch to the raw file, or skip the slide. */
+const STORY_STALL_GIVE_UP_MS = 7000;
 const SCREEN_W = Dimensions.get('window').width;
 const SWIPE_COMMIT_FRACTION = 0.25;
 const SWIPE_COMMIT_VELOCITY = 0.35;
@@ -80,8 +86,7 @@ const webTextShadow = (color, offsetW, offsetH, radius) =>
 /** App uses forceRTL — `row` / authored `left` flip. Stories stay Instagram LTR. */
 const NATIVE_RTL = Platform.OS !== 'web' && I18nManager.isRTL;
 const storyLtrRow = NATIVE_RTL ? 'row-reverse' : 'row';
-const storyPagerLtrStyle =
-  Platform.OS === 'web' ? {direction: 'ltr'} : null;
+const storyPagerLtrStyle = Platform.OS === 'web' ? {direction: 'ltr'} : null;
 
 /** Instagram: swipe finger left → next user; finger right → previous user. */
 function storyPanDx(dx) {
@@ -157,26 +162,101 @@ function StorySlideMedia({
   onMediaLayout,
   onVideoProgress,
   onVideoEnd,
+  isActive = true,
 }) {
   const webVideoRef = useRef(null);
+  const nativeVideoRef = useRef(null);
   const rawUri = resolveStorySlideUri(slide);
-  const uri =
+  const mainUri =
     slide?.media_type === 'video' ? cappedMuxUri(rawUri) || rawUri : rawUri;
-  const posterUri = slide?.media_type === 'video' ? storyPosterUri(uri) : '';
+  const fallbackUri = resolveStorySlideFallbackUri(slide);
+  // Native only: switch to the raw uploaded file when Mux HLS errors or stalls.
+  const [useFallback, setUseFallback] = useState(false);
+  const uri = useFallback && fallbackUri ? fallbackUri : mainUri;
+  const posterUri =
+    slide?.media_type === 'video' ? storyPosterUri(mainUri) : '';
   const [videoLayout, setVideoLayout] = useState(null);
   const [imageLayout, setImageLayout] = useState(null);
   const sizedRef = useRef(false);
   const onReadyRef = useRef(onReady);
   const onMediaLayoutRef = useRef(onMediaLayout);
+  const onVideoEndRef = useRef(onVideoEnd);
+  const isPausedRef = useRef(isPaused);
   onReadyRef.current = onReady;
   onMediaLayoutRef.current = onMediaLayout;
+  onVideoEndRef.current = onVideoEnd;
+  isPausedRef.current = isPaused;
+
+  useEffect(() => {
+    setUseFallback(false);
+  }, [mainUri]);
 
   useEffect(() => {
     sizedRef.current = false;
     setVideoLayout(null);
     setImageLayout(null);
     onMediaLayoutRef.current?.(null);
-  }, [uri]);
+  }, [mainUri]);
+
+  const recoverFromBadSource = useCallback(() => {
+    if (fallbackUri && !useFallback) {
+      setUseFallback(true);
+      return;
+    }
+    // Nothing else to try: move on instead of leaving a frozen story on screen.
+    onVideoEndRef.current?.();
+  }, [fallbackUri, useFallback]);
+
+  // Native stall watchdog. Story video progress (and moving to the next slide)
+  // depends on playback, so a player that never starts left the story frozen.
+  // Nudge it once, then fall back to the raw file, then skip the slide.
+  useEffect(() => {
+    if (Platform.OS === 'web') return undefined;
+    if (slide?.media_type !== 'video' || isPaused || !isActive || !uri) {
+      return undefined;
+    }
+    let lastPos = -1;
+    let stuckSince = Date.now();
+    let nudged = false;
+    let done = false;
+    const id = setInterval(async () => {
+      const player = nativeVideoRef.current;
+      if (!player || done) return;
+      let st = null;
+      try {
+        st = await player.getStatusAsync();
+      } catch {
+        st = null;
+      }
+      if (done) return;
+      const pos = st?.isLoaded ? Number(st.positionMillis) || 0 : -1;
+      if (pos > 0 && pos !== lastPos) {
+        lastPos = pos;
+        stuckSince = Date.now();
+        nudged = false;
+        return;
+      }
+      const stuckFor = Date.now() - stuckSince;
+      if (!nudged && stuckFor > STORY_STALL_NUDGE_MS && st?.isLoaded) {
+        nudged = true;
+        try {
+          await player.setPositionAsync(Math.max(0, pos) + 1);
+          await player.playAsync();
+        } catch {
+          // ignore — the next check decides
+        }
+        return;
+      }
+      if (stuckFor > STORY_STALL_GIVE_UP_MS) {
+        done = true;
+        recoverFromBadSource();
+      }
+    }, 700);
+    return () => {
+      done = true;
+      clearInterval(id);
+    };
+  }, [slide?.media_type, isPaused, isActive, uri, recoverFromBadSource]);
 
   // Off-screen neighbor already sized — tell the panel as soon as it becomes active.
   useEffect(() => {
@@ -200,7 +280,10 @@ function StorySlideMedia({
   }, [isPaused, slide?.media_type, uri, videoLayout]);
 
   const applyNaturalSize = useCallback((nw, nh) => {
-    if (sizedRef.current) return;
+    if (sizedRef.current) {
+      onReadyRef.current?.();
+      return;
+    }
     const w = Number(nw) || 0;
     const h = Number(nh) || 0;
     if (w <= 0 || h <= 0) return;
@@ -306,66 +389,77 @@ function StorySlideMedia({
       );
     }
 
+    // Only the story on screen gets a native player. Neighbor stories show the
+    // poster: three HLS players loading at once (plus the feed's) left the
+    // visible one frozen on its first frame on iPhone.
+    const mountVideo = isActive;
     return (
       <View style={styles.mediaVideoClip}>
-        {posterUri && !sized ? (
+        {posterUri && (!sized || !mountVideo) ? (
           <Image
             source={{uri: posterUri}}
             style={styles.mediaFullScreen}
             resizeMode="contain"
             onLoad={() => {
-              if (!sizedRef.current) onReadyRef.current?.();
+              if (!sizedRef.current || !mountVideo) onReadyRef.current?.();
             }}
           />
         ) : null}
-        <Video
-          key={String(uri)}
-          source={{uri: String(uri)}}
-          // Always full screen + CONTAIN: the native player keeps the aspect
-          // ratio. Sizing the view from the first reported size (and hiding it
-          // until then) left Mux HLS stories frozen or at half height when that
-          // size came late, as 0×0, or from a low first rendition.
-          style={styles.mediaFullScreen}
-          resizeMode={ResizeMode.CONTAIN}
-          shouldPlay={!isPaused}
-          isMuted={isMuted}
-          useNativeControls={false}
-          isLooping={!onVideoEnd}
-          progressUpdateIntervalMillis={100}
-          onPlaybackStatusUpdate={status => {
-            if (!status?.isLoaded) return;
-            if (status.durationMillis > 0) {
-              onVideoProgress?.(
-                Math.min(1, status.positionMillis / status.durationMillis),
-              );
-            }
-            if (status.didJustFinish) onVideoEnd?.();
-          }}
-          posterSource={posterUri ? {uri: posterUri} : undefined}
-          usePoster={Boolean(posterUri)}
-          onLoad={status => {
-            const ns = status?.naturalSize;
-            if (ns?.width && ns?.height) {
-              let nw = ns.width;
-              let nh = ns.height;
-              if (ns.orientation === 'portrait' && nw > nh) {
-                nw = ns.height;
-                nh = ns.width;
+        {mountVideo ? (
+          <Video
+            ref={nativeVideoRef}
+            key={String(uri)}
+            source={{uri: String(uri)}}
+            // Always full screen + CONTAIN: the native player keeps the aspect
+            // ratio. Sizing the view from the first reported size (and hiding it
+            // until then) left Mux HLS stories frozen or at half height when that
+            // size came late, as 0×0, or from a low first rendition.
+            style={styles.mediaFullScreen}
+            resizeMode={ResizeMode.CONTAIN}
+            shouldPlay={!isPaused}
+            isMuted={isMuted}
+            useNativeControls={false}
+            isLooping={!onVideoEnd}
+            progressUpdateIntervalMillis={100}
+            onPlaybackStatusUpdate={status => {
+              if (!status?.isLoaded) return;
+              if (status.durationMillis > 0) {
+                onVideoProgress?.(
+                  Math.min(1, status.positionMillis / status.durationMillis),
+                );
               }
-              applyNaturalSize(nw, nh);
-            } else {
-              onReadyRef.current?.();
-            }
-          }}
-          onReadyForDisplay={event => {
-            const ns = event?.naturalSize;
-            if (ns?.width && ns?.height) {
-              applyNaturalSize(ns.width, ns.height);
-            } else {
-              onReadyRef.current?.();
-            }
-          }}
-        />
+              if (status.didJustFinish) onVideoEnd?.();
+            }}
+            posterSource={posterUri ? {uri: posterUri} : undefined}
+            usePoster={Boolean(posterUri)}
+            onError={recoverFromBadSource}
+            onLoad={status => {
+              if (!isPausedRef.current) {
+                nativeVideoRef.current?.playAsync?.().catch(() => {});
+              }
+              const ns = status?.naturalSize;
+              if (ns?.width && ns?.height) {
+                let nw = ns.width;
+                let nh = ns.height;
+                if (ns.orientation === 'portrait' && nw > nh) {
+                  nw = ns.height;
+                  nh = ns.width;
+                }
+                applyNaturalSize(nw, nh);
+              } else {
+                onReadyRef.current?.();
+              }
+            }}
+            onReadyForDisplay={event => {
+              const ns = event?.naturalSize;
+              if (ns?.width && ns?.height) {
+                applyNaturalSize(ns.width, ns.height);
+              } else {
+                onReadyRef.current?.();
+              }
+            }}
+          />
+        ) : null}
       </View>
     );
   }
@@ -475,11 +569,7 @@ function StoryRingSlidePanel({
 
   const handleMediaLayout = useCallback(
     layout => {
-      if (
-        layout &&
-        Number(layout.width) > 0 &&
-        Number(layout.height) > 0
-      ) {
+      if (layout && Number(layout.width) > 0 && Number(layout.height) > 0) {
         const frame = {
           width: Number(layout.width),
           height: Number(layout.height),
@@ -542,6 +632,7 @@ function StoryRingSlidePanel({
         slide={slide}
         isMuted={isMuted}
         isPaused={isPaused || !isActive}
+        isActive={isActive}
         onReady={handleMediaReady}
         onMediaLayout={handleMediaLayout}
         onVideoProgress={isActive ? onVideoProgress : undefined}
@@ -573,8 +664,7 @@ function StoryRingSlidePanel({
             styles.openHouseOverlayWrap,
             postOverlayRtlDirection,
             {
-              bottom:
-                (overlayBand?.bottom ?? 0) + FEED_OVERLAY_ABOVE_BAR_GAP,
+              bottom: (overlayBand?.bottom ?? 0) + FEED_OVERLAY_ABOVE_BAR_GAP,
             },
           ]}
           pointerEvents="none">
@@ -779,7 +869,7 @@ const StoryViewerModal = ({
 
   const goNext = useCallback(() => {
     const i = slideIndexRef.current;
-      if (i + 1 >= total) {
+    if (i + 1 >= total) {
       if (hasNextUser) {
         commitUserSwitch('next');
       } else {
@@ -990,7 +1080,7 @@ const StoryViewerModal = ({
       <View style={styles.root}>
         <View style={[styles.mediaLayer, storyPagerLtrStyle]}>
           <Animated.View
-              style={[
+            style={[
               styles.pagerRow,
               storyPagerLtrStyle,
               {
@@ -1008,7 +1098,7 @@ const StoryViewerModal = ({
                   <StoryRingSlidePanel
                     ring={panel.ring}
                     slideIndex={isCurrent ? slideIndex : 0}
-              isMuted={isMuted}
+                    isMuted={isMuted}
                     isPaused={!isCurrent || isUserPanning || isUserSwitching}
                     isActive={isCurrent}
                     overlayBand={overlayBand}
