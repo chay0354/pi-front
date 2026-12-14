@@ -13,6 +13,7 @@ import {
   Animated,
   PanResponder,
   Easing,
+  useWindowDimensions,
 } from 'react-native';
 import {useSafeAreaFrame, useSafeAreaInsets} from 'react-native-safe-area-context';
 import NativeStreamVideo from './NativeStreamVideo';
@@ -54,6 +55,8 @@ const SWIPE_COMMIT_FRACTION = 0.25;
 const SWIPE_COMMIT_VELOCITY = 0.35;
 const STORY_TAP_MOVE_SLOP = 14;
 const USER_SWITCH_MS = 280;
+/** Poster stays over the native video this long after its first frame. */
+const VIDEO_REVEAL_DELAY_MS = 220;
 const PAGER_RUBBER_BAND = 0.32;
 /** Same top bar as TikTokFeedScreen — overlay coords match the feed cell. */
 const FEED_TOP_BAR_HEIGHT = 52;
@@ -174,6 +177,11 @@ function StorySlideMedia({
   const posterUri =
     slide?.media_type === 'video' ? storyPosterUri(uri) : '';
   const [hasFrame, setHasFrame] = useState(false);
+  // Shown a moment after the first frame: iOS can paint the first frame of a
+  // stream in a smaller rect while it settles, so the poster stays on top.
+  const [videoShown, setVideoShown] = useState(false);
+  const revealTimerRef = useRef(null);
+  const {width: winW, height: winH} = useWindowDimensions();
   const [videoLayout, setVideoLayout] = useState(null);
   const [imageLayout, setImageLayout] = useState(null);
   const sizedRef = useRef(false);
@@ -185,10 +193,22 @@ function StorySlideMedia({
   useEffect(() => {
     sizedRef.current = false;
     setHasFrame(false);
+    setVideoShown(false);
+    if (revealTimerRef.current) {
+      clearTimeout(revealTimerRef.current);
+      revealTimerRef.current = null;
+    }
     setVideoLayout(null);
     setImageLayout(null);
     onMediaLayoutRef.current?.(null);
   }, [uri]);
+
+  useEffect(
+    () => () => {
+      if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
+    },
+    [],
+  );
 
   // Off-screen neighbor already sized — tell the panel as soon as it becomes active.
   useEffect(() => {
@@ -318,21 +338,14 @@ function StorySlideMedia({
       );
     }
 
+    // Sized from the window, not from the pager's percentages, so the first
+    // frames can't land in a half-laid-out box.
+    const fullFrame = {position: 'absolute', top: 0, left: 0, width: winW, height: winH};
     // Full-screen view with contentFit contain: the picture is never cropped
     // or shown half-size while the HLS size is still unknown. The size, when
     // known, only tells the text overlay where the picture is.
     return (
       <View style={styles.mediaVideoClip}>
-        {posterUri && !hasFrame ? (
-          <Image
-            source={{uri: posterUri}}
-            style={styles.mediaFullScreen}
-            resizeMode="contain"
-            onLoad={() => {
-              if (!sizedRef.current) onReadyRef.current?.();
-            }}
-          />
-        ) : null}
         <NativeStreamVideo
           uri={String(uri)}
           fallbackUri={fallbackUri}
@@ -340,22 +353,36 @@ function StorySlideMedia({
           muted={isMuted}
           loop={!onVideoEnd}
           contentFit="contain"
-          style={[styles.mediaFullScreen, {opacity: hasFrame ? 1 : 0}]}
+          style={[fullFrame, {opacity: videoShown ? 1 : 0}]}
           progressIntervalSec={0.1}
           onVideoSize={size => applyNaturalSize(size.width, size.height)}
           onFirstFrame={() => {
-            setHasFrame(true);
+            if (!hasFrame) setHasFrame(true);
             if (!sizedRef.current) {
-              const {width: screenW, height: screenH} =
-                Dimensions.get('window');
-              applyNaturalSize(screenW, screenH);
+              applyNaturalSize(winW, winH);
             }
             onReadyRef.current?.();
+            if (!revealTimerRef.current && !videoShown) {
+              revealTimerRef.current = setTimeout(() => {
+                revealTimerRef.current = null;
+                setVideoShown(true);
+              }, VIDEO_REVEAL_DELAY_MS);
+            }
           }}
           onProgress={p => onVideoProgress?.(p)}
           onEnd={() => onVideoEnd?.()}
           onFailed={() => onVideoEnd?.()}
         />
+        {posterUri && !videoShown ? (
+          <Image
+            source={{uri: posterUri}}
+            style={fullFrame}
+            resizeMode="contain"
+            onLoad={() => {
+              if (!sizedRef.current) onReadyRef.current?.();
+            }}
+          />
+        ) : null}
       </View>
     );
   }
