@@ -3,7 +3,8 @@
  */
 
 import Constants from 'expo-constants';
-import * as FileSystem from 'expo-file-system';
+// SDK 54: the classic API (uploadAsync, cacheDirectory, copyAsync...) lives in /legacy.
+import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
 import {
   resolveProfileDisplayName,

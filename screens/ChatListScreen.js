@@ -45,7 +45,8 @@ import {
 } from '../utils/api';
 import {ContextHook} from '../hooks/ContextHook';
 import * as ImagePicker from 'expo-image-picker';
-import * as FileSystem from 'expo-file-system';
+// SDK 54: the classic API (uploadAsync, cacheDirectory, copyAsync...) lives in /legacy.
+import * as FileSystem from 'expo-file-system/legacy';
 import {getUserProfileImageUrl, logProfilePic, DEFAULT_PI_PROFILE_AVATAR} from '../utils/userProfileImage';
 import {normalizeChatAvatarUrl} from '../utils/chatAvatar';
 import {
