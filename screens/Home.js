@@ -939,9 +939,11 @@ const styles = StyleSheet.create({
   },
   logo: {
     alignSelf: 'center',
-    width: 130,
-    height: 122,
-    marginTop: -36,
+    // Keep in step with HOME_HEADER_LOGO (intro animation lands here).
+    width: 143,
+    height: 134,
+    marginTop: -42,
+    marginBottom: -6,
     resizeMode: 'contain',
   },
   /** Hidden until splash intro logo lands here — same asset, seamless handoff. */

@@ -22,9 +22,11 @@ const TARGET_WAIT_MS = 250; // brief wait for Home's real logo measurement
 
 /** Must stay in sync with `styles.logo` / menu in Home.js. */
 export const HOME_HEADER_LOGO = {
-  width: 130,
-  height: 122,
-  marginTop: -36,
+  // ~10% bigger than the 130x122 Figma size (owner asked for "a tiny bit
+  // bigger"); grows mostly upward so the carousel below stays put.
+  width: 143,
+  height: 134,
+  marginTop: -42,
   menuMarginTop: 20,
   menuHeight: 20,
 };

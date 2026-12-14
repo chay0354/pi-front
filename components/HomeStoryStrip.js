@@ -1,4 +1,4 @@
-import React, {memo, useCallback, useRef, useState} from 'react';
+import React, {memo, useCallback, useMemo, useRef, useState} from 'react';
 import {
   View,
   FlatList,
@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Platform,
   I18nManager,
+  useWindowDimensions,
 } from 'react-native';
 import {Video, ResizeMode} from 'expo-av';
 import {resolveStorySlideUri} from '../utils/videoPlayback';
@@ -24,6 +25,35 @@ const ITEM_SPACING = STORY_LEGACY_SIZES ? 15 : 20;
 const PHOTO_INSET = 6;
 /** ProfileAvatar ring band is size·3.5/82; on iOS the gap fills the rest of the inset. */
 const STORY_RING_GAP = STORY_LEGACY_SIZES ? 3.5 : PHOTO_INSET - (OUTER * 3.5) / 82;
+
+/**
+ * iOS: exactly four rings fit across the screen, with the outer padding equal
+ * to the space between rings, so the fifth ring starts right at the screen
+ * edge and never peeks in half-cut. Rings come out a bit bigger than 78pt on
+ * a normal iPhone. Android keeps its legacy sizes.
+ */
+const IOS_RINGS_PER_SCREEN = 4;
+const IOS_EDGE = 14;
+function storySizes(screenWidth) {
+  if (STORY_LEGACY_SIZES || !(screenWidth > 0)) {
+    return {outer: OUTER, spacing: ITEM_SPACING, edge: 20, gap: STORY_RING_GAP};
+  }
+  const outer = Math.min(
+    96,
+    Math.floor(
+      (screenWidth - 2 * IOS_EDGE - (IOS_RINGS_PER_SCREEN - 1) * IOS_EDGE) /
+        IOS_RINGS_PER_SCREEN,
+    ),
+  );
+  // Same proportions as the 78pt design: 6pt from ring edge to photo.
+  const inset = Math.round((PHOTO_INSET * outer) / 78);
+  return {
+    outer,
+    spacing: IOS_EDGE,
+    edge: IOS_EDGE,
+    gap: inset - (outer * 3.5) / 82,
+  };
+}
 
 /**
  * App is forceRTL, so a horizontal FlatList naturally starts on the right and
@@ -114,21 +144,27 @@ const StoryRingVideo = memo(function StoryRingVideo({uri, gif, poster, playing})
   );
 });
 
-const StoryRingItem = memo(function StoryRingItem({ring, onRingPress, playing}) {
+const StoryRingItem = memo(function StoryRingItem({
+  ring,
+  onRingPress,
+  playing,
+  sizes,
+}) {
   const onPress = useCallback(() => onRingPress(ring), [onRingPress, ring]);
   const media = ringMedia(ring);
 
   return (
     <TouchableOpacity
-      style={styles.item}
+      style={[styles.item, {width: sizes.outer}]}
       onPress={onPress}
       activeOpacity={0.85}
       accessibilityLabel={`סטוריז של ${ring.display_name || 'משתמש'}`}>
       <ProfileAvatar
         uri={ring.profile_image_url}
         name={ring.display_name}
-        size={OUTER}
-        ringGap={STORY_RING_GAP}
+        size={sizes.outer}
+        ringGap={sizes.gap}
+        gapColor={STORY_LEGACY_SIZES ? null : '#000000'}
         subscriptionType={ring}
         content={
           media ? (
@@ -141,7 +177,9 @@ const StoryRingItem = memo(function StoryRingItem({ring, onRingPress, playing}) 
           ) : null
         }
       />
-      <Text style={styles.label} numberOfLines={STORY_LEGACY_SIZES ? 1 : 2}>
+      <Text
+        style={[styles.label, STORY_LEGACY_SIZES ? null : {width: sizes.outer}]}
+        numberOfLines={STORY_LEGACY_SIZES ? 1 : 2}>
         {ring.display_name || 'משתמש'}
       </Text>
     </TouchableOpacity>
@@ -153,6 +191,8 @@ const StoryRingItem = memo(function StoryRingItem({ring, onRingPress, playing}) 
  * Always LTR scroll (left → right), independent of app RTL.
  */
 const HomeStoryStrip = ({rings = [], onRingPress, loading = false}) => {
+  const {width: screenWidth} = useWindowDimensions();
+  const sizes = useMemo(() => storySizes(screenWidth), [screenWidth]);
   const [visibleIds, setVisibleIds] = useState(() => new Set());
   const onViewableItemsChanged = useRef(({viewableItems}) => {
     setVisibleIds(
@@ -167,11 +207,16 @@ const HomeStoryStrip = ({rings = [], onRingPress, loading = false}) => {
       const playing = visibleIds.size === 0 || visibleIds.has(id);
       return (
         <View style={rtlUnwrapStyle}>
-          <StoryRingItem ring={item} onRingPress={onRingPress} playing={playing} />
+          <StoryRingItem
+            ring={item}
+            onRingPress={onRingPress}
+            playing={playing}
+            sizes={sizes}
+          />
         </View>
       );
     },
-    [onRingPress, visibleIds],
+    [onRingPress, visibleIds, sizes],
   );
 
   const keyExtractor = useCallback(item => String(item.subscription_id), []);
@@ -202,10 +247,10 @@ const HomeStoryStrip = ({rings = [], onRingPress, loading = false}) => {
         maxToRenderPerBatch={10}
         windowSize={7}
         style={[styles.list, rtlUnwrapStyle]}
-        contentContainerStyle={styles.row}
+        contentContainerStyle={[styles.row, {paddingHorizontal: sizes.edge}]}
         viewabilityConfig={viewabilityConfig}
         onViewableItemsChanged={onViewableItemsChanged}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ItemSeparatorComponent={() => <View style={{width: sizes.spacing}} />}
       />
     </View>
   );
