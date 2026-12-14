@@ -3,22 +3,12 @@ import {mdiChevronLeft, mdiHeart, mdiHeartOffOutline, mdiImageOutline, mdiMapMar
 import MdiIcon from '../publish/MdiIcon';
 import {getListings, unlikeListing} from '../api/client';
 import {forgetLiked} from '../feed/likedListings';
-import {isFeedPost} from '../feed/listingRules';
+import {isFavoritePostRow as isPostRow} from '../feed/listingRules';
 import RemoveLikedDialog from '../components/RemoveLikedDialog';
 import styles from './FavoritesScreen.module.css';
 
 const SWIPE_REVEAL = 96;
 const SWIPE_COMMIT = 68;
-
-const isPostRow = item => {
-  if (isFeedPost(item)) return true;
-  const urls = [
-    item?.main_image_url,
-    item?.image_url,
-    ...(Array.isArray(item?.listing_images) ? item.listing_images.map(i => (i && typeof i === 'object' ? i.image_url || i.uri : i)) : []),
-  ].filter(Boolean);
-  return urls.some(u => /post_\d/i.test(String(u)));
-};
 
 const formatPrice = item => {
   const n = item.price != null ? Number(item.price) : item.budget != null ? Number(item.budget) : null;

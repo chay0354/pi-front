@@ -19,6 +19,7 @@ import {LinearGradient} from 'expo-linear-gradient';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {ContextHook} from '../hooks/ContextHook';
 import {getListings, unlikeListing} from '../utils/api';
+import {isFavoritesFeedPost as isFeedPost} from '../utils/favoriteAds';
 import FeedBottomBar from '../components/FeedBottomBar';
 import {flexStart} from '../utils/rtlLayout';
 import {
@@ -43,41 +44,6 @@ const TOP_BAR_FILTERS = [
   {id: 'video', icon: require('../assets/top-filters/video.png')},
   {id: 'liked', icon: require('../assets/top-filters/liked.png')},
 ];
-
-/** Detect feed-post rows so we can exclude them from the favorites list. */
-const isFeedPost = item => {
-  if (!item) return false;
-  const type = String(
-    item.property_type || item.propertyType || item.propertyTypeRaw || '',
-  ).toLowerCase();
-  if (type.includes('post')) return true;
-  if (
-    item.feed_post === true ||
-    item.feed_post === 'true' ||
-    item.feed_post === 't'
-  )
-    return true;
-  const description = String(item.description || '').trim();
-  if (description.toLowerCase() === 'post' || description === 'פוסט') {
-    return true;
-  }
-  const urls = [
-    item.main_image_url,
-    item.image_url,
-    item.image,
-    ...(Array.isArray(item.images)
-      ? item.images.map(i =>
-          i && typeof i === 'object' ? i.uri || i.image_url : i,
-        )
-      : []),
-    ...(Array.isArray(item.listing_images)
-      ? item.listing_images.map(i =>
-          i && typeof i === 'object' ? i.image_url || i.uri : i,
-        )
-      : []),
-  ].filter(Boolean);
-  return urls.some(u => /post_\d/i.test(String(u)));
-};
 
 const formatPrice = item => {
   const n =
@@ -492,6 +458,16 @@ const FavoritesScreen = ({
                     ]}
                     resizeMode="contain"
                   />
+                  {/* Same badge as the feed heart: how many ads are on this list now. */}
+                  {f.id === 'liked' && !loading && listings.length > 0 ? (
+                    <View style={styles.likedBadge} pointerEvents="none">
+                      <Text style={styles.likedBadgeText}>
+                        {listings.length > 99
+                          ? '99+'
+                          : String(listings.length)}
+                      </Text>
+                    </View>
+                  ) : null}
                 </TouchableOpacity>
               );
             })}
@@ -653,6 +629,25 @@ const styles = StyleSheet.create({
   },
   filterIconSelectedTint: {
     tintColor: GOLD,
+  },
+  likedBadge: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    minWidth: 16,
+    height: 16,
+    paddingHorizontal: 3,
+    borderRadius: 10,
+    backgroundColor: '#34F3E0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  likedBadgeText: {
+    color: '#1E1D27',
+    fontSize: 10,
+    lineHeight: 12,
+    fontFamily: 'Rubik-Medium',
+    textAlign: 'center',
   },
   listContent: {
     paddingBottom: 100,

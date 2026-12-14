@@ -35,6 +35,10 @@ import {
   persistLikedPostIds,
   persistUnseenLikedCount,
 } from '../utils/tikTokLikedStorage';
+import {
+  favoritesCategoryParam,
+  fetchFavoriteAdIds,
+} from '../utils/favoriteAds';
 import {LinearGradient} from 'expo-linear-gradient';
 import {Video, ResizeMode, Audio} from 'expo-av';
 import * as ImagePicker from 'expo-image-picker';
@@ -2703,27 +2707,57 @@ const TikTokFeedScreen = ({
     load();
   }, [currentUser?.id]);
 
-  // Favorites badge = how many ads are in favorites right now (stays after viewing them).
+  // Favorites badge = how many ads are on the Favorites list the heart opens (same
+  // category scope), read from the server so it matches that list exactly, then
+  // kept live by every heart tap in the feed.
+  const favoritesScopeCategory = favoritesCategoryParam(selectedCategory);
+  /** null until the server answers; then the ad ids on that Favorites list. */
+  const [favoriteAdIdsInScope, setFavoriteAdIdsInScope] = useState(null);
+  const favoriteAdIdsInScopeRef = useRef(null);
   const likedBadgeCount =
-    currentUser?.id != null ? likedListingIds.size : 0;
+    currentUser?.id != null && favoriteAdIdsInScope != null
+      ? favoriteAdIdsInScope.size
+      : 0;
 
-  // Back from favorites / a profile: re-read the liked set so unlikes made there update the badge.
+  // On show (incl. back from Favorites / a profile) and on category change:
+  // re-read local hearts, then the server's favorites for the badge.
   useEffect(() => {
     if (!isScreenActive) return;
     const uid = currentUser?.id != null ? String(currentUser.id).trim() : null;
-    if (!uid) return;
+    if (!uid) {
+      favoriteAdIdsInScopeRef.current = null;
+      setFavoriteAdIdsInScope(null);
+      return;
+    }
     let cancelled = false;
-    loadTikTokLikedState(uid)
-      .then(st => {
+    (async () => {
+      try {
+        const st = await loadTikTokLikedState(uid);
         if (cancelled) return;
         likedListingIdsRef.current = st.likedListingIds;
         setLikedListingIds(st.likedListingIds);
-      })
-      .catch(() => {});
+      } catch {
+        // keep current hearts
+      }
+      const ids = await fetchFavoriteAdIds(uid, favoritesScopeCategory);
+      if (cancelled || ids == null) return;
+      favoriteAdIdsInScopeRef.current = ids;
+      setFavoriteAdIdsInScope(ids);
+      // Ads liked on the site or another phone: show their hearts as liked here too.
+      const missing = [...ids].filter(id => !likedListingIdsRef.current.has(id));
+      if (missing.length > 0) {
+        const next = new Set(likedListingIdsRef.current);
+        missing.forEach(id => next.add(id));
+        likedListingIdsRef.current = next;
+        setLikedListingIds(next);
+        setLikedUiRevision(r => r + 1);
+        persistLikedListingIds(uid, next).catch(() => {});
+      }
+    })();
     return () => {
       cancelled = true;
     };
-  }, [isScreenActive, currentUser?.id]);
+  }, [isScreenActive, currentUser?.id, favoritesScopeCategory]);
 
   // Guest must not stay on "liked" feed (would show empty / wrong)
   useEffect(() => {
@@ -3985,6 +4019,23 @@ const TikTokFeedScreen = ({
     return true;
   };
 
+  /** Live badge: add/remove one ad on the Favorites list the heart opens. */
+  const updateFavoriteBadgeScope = (listingKey, liked) => {
+    const cur = favoriteAdIdsInScopeRef.current;
+    if (cur == null) return;
+    if (favoritesScopeCategory != null) {
+      const row = dbListings.find(l => String(l?.id) === listingKey);
+      const rowCategory = row ? favoritesCategoryParam(row.category) : null;
+      if (rowCategory != null && rowCategory !== favoritesScopeCategory) return;
+    }
+    if (cur.has(listingKey) === liked) return;
+    const next = new Set(cur);
+    if (liked) next.add(listingKey);
+    else next.delete(listingKey);
+    favoriteAdIdsInScopeRef.current = next;
+    setFavoriteAdIdsInScope(next);
+  };
+
   // Toggle ad like (optimistic UI first — heart turns yellow immediately; API runs after)
   const toggleAdLiked = async listingId => {
     if (listingId == null) return;
@@ -4004,6 +4055,7 @@ const TikTokFeedScreen = ({
     setLikedUiRevision(r => r + 1);
     if (userId) {
       persistLikedListingIds(userId, nextLikedIds).catch(() => {});
+      updateFavoriteBadgeScope(listingKey, willBeLiked);
     }
     setUnseenLikedCount(prev => {
       const next = willBeLiked
@@ -4046,6 +4098,7 @@ const TikTokFeedScreen = ({
       if (userId) {
         persistLikedListingIds(userId, revertedIds).catch(() => {});
       }
+      updateFavoriteBadgeScope(listingKey, !willBeLiked);
       setUnseenLikedCount(prev => {
         const next = willBeLiked
           ? Math.max(0, (Number(prev) || 0) - 1)

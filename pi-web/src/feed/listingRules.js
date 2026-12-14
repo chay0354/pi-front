@@ -32,6 +32,19 @@ export function isFeedPost(item) {
   return description === 'post' || description === DEFAULT_POST_DESCRIPTION;
 }
 
+/** Favorites rows: feed posts, also older ones only recognizable by a post_N image. */
+export function isFavoritePostRow(item) {
+  if (isFeedPost(item)) return true;
+  const urls = [
+    item?.main_image_url,
+    item?.image_url,
+    ...(Array.isArray(item?.listing_images)
+      ? item.listing_images.map(i => (i && typeof i === 'object' ? i.image_url || i.uri : i))
+      : []),
+  ].filter(Boolean);
+  return urls.some(u => /post_\d/i.test(String(u)));
+}
+
 export function isNewConditionListing(listing) {
   const c = String(listing?.condition ?? '').trim();
   if (!c) return false;
