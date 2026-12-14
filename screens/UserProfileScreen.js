@@ -207,7 +207,15 @@ const isVideoLikeMediaUrl = url => {
  * Profile carousels. Android honors direction:ltr (index 0 at x=0).
  * iOS keeps the first page at the far offset, same as the story pager.
  */
-const heroCarouselListStyle = forceLtrStyle;
+/**
+ * Gallery FlatLists. FlatList (VirtualizedList, RN 0.81) mirrors its scroll
+ * offsets whenever the app is RTL (I18nManager.isRTL). Forcing the list to LTR
+ * made the native scroll and FlatList's math disagree on iOS: the wrong slide
+ * counted as visible (video frozen, dots off) and swiping flipped direction.
+ * iOS lets the list run natively RTL instead (first slide on the right, swipe
+ * right for the next), which FlatList handles itself. Android unchanged.
+ */
+const heroCarouselListStyle = Platform.OS === 'ios' ? null : forceLtrStyle;
 
 function iosPagingOffset(index, count, pageSize) {
   const n = Math.max(1, Number(count) || 1);
@@ -3267,9 +3275,8 @@ const UserProfileScreen = ({
                     extraData={`${lastAdImageIndex}-${fullScreenImageModalVisible}`}
                     horizontal
                     pagingEnabled
-                    // iOS: first slide at the right, swipe like Hebrew (FlatList mirrors
-                    // itself, so the item offsets below stay plain).
-                    inverted={Platform.OS === 'ios'}
+                    // iOS runs RTL natively (heroCarouselListStyle); offsets stay plain.
+                    inverted={false}
                     style={heroCarouselListStyle}
                     contentContainerStyle={heroCarouselListStyle}
                     showsHorizontalScrollIndicator={false}
@@ -4574,9 +4581,8 @@ const UserProfileScreen = ({
             }
             horizontal
             pagingEnabled
-            // iOS: first slide at the right, swipe like Hebrew (FlatList mirrors
-                    // itself, so the item offsets below stay plain).
-                    inverted={Platform.OS === 'ios'}
+            // iOS runs RTL natively (heroCarouselListStyle); offsets stay plain.
+            inverted={false}
             style={heroCarouselListStyle}
             contentContainerStyle={heroCarouselListStyle}
             scrollEventThrottle={16}
