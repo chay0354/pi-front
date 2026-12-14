@@ -31,7 +31,8 @@ const SUBSCRIPTION_PROFILE_IMAGE = {
   [subscriptionTypes.broker]: require('../assets/subscription-broker-profile.png'),
   [subscriptionTypes.professional]: require('../assets/subscription-professional-profile.png'),
   [subscriptionTypes.company]: require('../assets/subscription-company-profile.png'),
-  [subscriptionTypes.business]: require('../assets/subscription-business-profile.png'),
+  // Business: the plain Pi 2701 logo on black (owner's request).
+  [subscriptionTypes.business]: require('../assets/subscription-business-pi-black.png'),
   [subscriptionTypes.projectMarketer]: require('../assets/subscription-company-profile.png'),
 };
 
