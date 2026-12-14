@@ -2468,8 +2468,11 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     paddingVertical: 10,
-    paddingLeft: 16,
-    paddingRight: 44,
+    // Android swaps left/right padding under RTL, which ran the placeholder
+    // under the search icon; keep room for the icon on both sides there.
+    ...(Platform.OS === 'android'
+      ? {paddingHorizontal: 44}
+      : {paddingLeft: 16, paddingRight: 44}),
     color: '#fff',
     fontSize: 20,
     letterSpacing: 0.2,

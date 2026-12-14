@@ -1045,11 +1045,19 @@ const StoryViewerModal = ({
           {...panResponder.panHandlers}
         />
 
-        <LinearGradient
-          colors={['rgba(0,0,0,0.4)', 'rgba(0,0,0,0)']}
-          locations={[0, 1]}
+        {/* Plain View owns the touches (box-none); the gradient is only a
+            background. On iOS the name/avatar tap fell through the gradient
+            to the gesture layer below: the story paused and never opened the
+            profile. */}
+        <View
           style={[styles.overlayTop, {paddingTop: overlayPadTop}]}
           pointerEvents="box-none">
+          <LinearGradient
+            colors={['rgba(0,0,0,0.4)', 'rgba(0,0,0,0)']}
+            locations={[0, 1]}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          />
           <View style={[styles.progressRow, {flexDirection: storyLtrRow}]}>
             {slides.map((s, i) => {
               let fillWidth = '0%';
@@ -1120,7 +1128,7 @@ const StoryViewerModal = ({
               </TouchableOpacity>
             </View>
           </View>
-        </LinearGradient>
+        </View>
       </View>
     </Modal>
   );
