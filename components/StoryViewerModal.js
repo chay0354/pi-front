@@ -27,6 +27,7 @@ import PostTextOverlays from './PostTextOverlays';
 import {
   cappedMuxUri,
   muxThumbnailUri,
+  resolveStorySlideFallbackUri,
   resolveStorySlideUri,
 } from '../utils/videoPlayback';
 import {
@@ -160,9 +161,18 @@ function StorySlideMedia({
 }) {
   const webVideoRef = useRef(null);
   const rawUri = resolveStorySlideUri(slide);
-  const uri =
+  const hlsOrRawUri =
     slide?.media_type === 'video' ? cappedMuxUri(rawUri) || rawUri : rawUri;
-  const posterUri = slide?.media_type === 'video' ? storyPosterUri(uri) : '';
+  // App: play the uploaded file directly, like before Mux. Mux HLS inside the
+  // story viewer stayed frozen / zoomed / black on iPhone (TestFlight 1.0.11),
+  // with both the story's own player and the feed player. Web keeps HLS.
+  const fileUri =
+    Platform.OS !== 'web' && slide?.media_type === 'video'
+      ? resolveStorySlideFallbackUri(slide)
+      : null;
+  const uri = fileUri || hlsOrRawUri;
+  const posterUri =
+    slide?.media_type === 'video' ? storyPosterUri(hlsOrRawUri) : '';
   const [videoLayout, setVideoLayout] = useState(null);
   const [imageLayout, setImageLayout] = useState(null);
   const sizedRef = useRef(false);

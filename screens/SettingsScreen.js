@@ -23,7 +23,22 @@ import {
 } from '../utils/userProfileImage';
 import {getCurrentUser, getFollowHubRows, toSubscriptionId} from '../utils/api';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
+import * as Updates from 'expo-updates';
 import {flexStart} from '../utils/rtlLayout';
+
+/** Which JS bundle is running: embedded in the build, or an OTA update id. */
+function appBundleLabel() {
+  if (Platform.OS === 'web') return '';
+  try {
+    const runtime = Updates.runtimeVersion || '';
+    const id = Updates.updateId ? String(Updates.updateId).slice(0, 8) : '';
+    const bundle =
+      Updates.isEmbeddedLaunch || !id ? 'מובנה' : `עדכון ${id}`;
+    return `גרסה ${runtime} · ${bundle}`;
+  } catch {
+    return '';
+  }
+}
 
 /** Set URLs when pages are ready; empty string shows a short “בקרוב” alert */
 const LEGAL_DEFAULTS = {
@@ -682,12 +697,22 @@ const SettingsScreen = ({
           </TouchableOpacity>
         </View>
       </View>
+      {appBundleLabel() ? (
+        <Text style={styles.bundleLabel}>{appBundleLabel()}</Text>
+      ) : null}
     </ScrollView>
     </>
   );
 };
 
 const styles = StyleSheet.create({
+  bundleLabel: {
+    textAlign: 'center',
+    color: '#9A9A9A',
+    fontSize: 11,
+    marginTop: 4,
+    marginBottom: 24,
+  },
   settingsScreen: {
     flex: 1,
     backgroundColor: Colors.blue100,

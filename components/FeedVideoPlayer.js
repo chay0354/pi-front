@@ -327,6 +327,51 @@ const FeedVideoPlayerInner = React.forwardRef(function FeedVideoPlayerInner(
     } catch (_) {}
   }, [playNow]);
 
+  /**
+   * Back on the feed (e.g. from a user profile): make sure the active clip really
+   * runs. If the native player was unloaded, load it again; if it reports playing
+   * but the position does not move (frozen picture), nudge the decoder.
+   */
+  const revive = useCallback(async () => {
+    if (Platform.OS === 'web') {
+      playNow();
+      return;
+    }
+    if (!shouldPlayRef.current || !isActiveRef.current || userPausedRef.current) return;
+    const player = videoRef.current;
+    if (!player || !uri) return;
+    const audible = muted === undefined ? true : !muted;
+    try {
+      const first = await player.getStatusAsync();
+      if (!shouldPlayRef.current) return;
+      if (!first?.isLoaded) {
+        await player.loadAsync(
+          {uri},
+          {shouldPlay: true, isLooping: true, isMuted: !audible, volume: audible ? 1 : 0},
+          false,
+        );
+        return;
+      }
+      if (!first.isPlaying) {
+        lastPlayAttemptRef.current = 0;
+        await player.setIsMutedAsync(!audible);
+        await player.setVolumeAsync(audible ? 1 : 0);
+        await player.playAsync();
+      }
+      await new Promise(resolve => setTimeout(resolve, 700));
+      if (!shouldPlayRef.current || !isActiveRef.current) return;
+      const second = await player.getStatusAsync();
+      if (
+        second?.isLoaded &&
+        !second.isBuffering &&
+        second.positionMillis === first.positionMillis
+      ) {
+        await player.setPositionAsync(second.positionMillis + 1);
+        await player.playAsync();
+      }
+    } catch (_) {}
+  }, [muted, uri, playNow]);
+
   // Mute/pause before paint when leaving the active page (profile covers feed).
   useLayoutEffect(() => {
     if (isActive) return;
@@ -422,10 +467,11 @@ const FeedVideoPlayerInner = React.forwardRef(function FeedVideoPlayerInner(
       play: playNow,
       pause: pauseNow,
       stop: stopNow,
+      revive,
       togglePause: toggleUserPause,
       seekTo,
     }),
-    [playNow, pauseNow, stopNow, toggleUserPause, seekTo],
+    [playNow, pauseNow, stopNow, revive, toggleUserPause, seekTo],
   );
 
   useEffect(() => {
