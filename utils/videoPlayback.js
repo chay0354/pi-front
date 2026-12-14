@@ -154,6 +154,9 @@ export function resolveAdVideoUri(listing) {
 
 function hlsFromStorySlide(slide) {
   if (!slide) return null;
+  // An image story can carry a Mux URL by mistake (the server once sent
+  // .jpg uploads to Mux); showing that as an image is a black screen.
+  if (String(slide.media_type || '').toLowerCase() === 'image') return null;
   const hls =
     slide.media_hls_url != null ? String(slide.media_hls_url).trim() : '';
   if (hls && slide.video_status !== 'failed') return hls;
