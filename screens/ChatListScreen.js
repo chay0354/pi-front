@@ -2433,7 +2433,7 @@ const styles = StyleSheet.create({
     paddingTop: 54,
     paddingBottom: 10,
   },
-  headerBtn: {padding: 0, marginLeft: 10},
+  headerBtn: {padding: 0, marginRight: 10},
   headerBackBtn: {
     width: 44,
     height: 44,
@@ -2474,7 +2474,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Rubik-Regular',
     ...physicalRightInputStyle,
   },
-  searchIcon: {position: 'absolute', right: 16},
+  searchIcon: {position: 'absolute', left: 16},
   phonePeopleBlock: {
     width: '100%',
     backgroundColor: '#2B2A39',
@@ -2672,8 +2672,9 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   chatUnreadBadge: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
-    left: 16,
+    right: 16,
     top: 12,
     minWidth: 24,
     height: 24,
@@ -2809,8 +2810,9 @@ const styles = StyleSheet.create({
     borderColor: GOLD,
   },
   ncSearchClearInside: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
-    left: 8,
+    right: 8,
     top: 0,
     bottom: 0,
     width: 44,
@@ -2840,7 +2842,7 @@ const styles = StyleSheet.create({
   ncSearchInputPadClear: {
     paddingLeft: 52,
   },
-  ncSearchIcon: {position: 'absolute', right: 14, zIndex: 1},
+  ncSearchIcon: {position: 'absolute', left: 14, zIndex: 1},
   ncBrokerSearchError: {
     color: '#E57373',
     fontSize: 13,
@@ -3095,9 +3097,10 @@ const styles = StyleSheet.create({
   },
   ncChipAvatarImg: {width: '100%', height: '100%'},
   ncChipRemove: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
     bottom: 0,
-    right: 0,
+    left: 0,
     width: 22,
     height: 22,
     borderRadius: 11,

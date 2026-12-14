@@ -9435,9 +9435,10 @@ const styles = StyleSheet.create({
   },
   /** Unseen-likes count badge on the heart icon in the top bar (matches Figma 8:95127). */
   likedBadge: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
     top: 0,
-    right: 0,
+    left: 0,
     minWidth: 16,
     height: 16,
     paddingHorizontal: 3,
@@ -9472,11 +9473,12 @@ const styles = StyleSheet.create({
     marginHorizontal: 0,
   },
   userSearchClearBtn: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     width: 24,
     height: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 4,
+    marginLeft: 4,
   },
   userSearchInput: {
     flex: 1,
@@ -10719,8 +10721,9 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   partnersHeartButton: {
-    marginLeft: 0,
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     marginRight: 0,
+    marginLeft: 0,
   },
   partnersPurposePill: {
     backgroundColor: '#FFFFFF',
@@ -10761,8 +10764,9 @@ const styles = StyleSheet.create({
     height: TIKTOK_OVERLAY_HEART_SIZE,
   },
   brokerHeartButton: {
-    marginLeft: 0,
-    marginRight: 14,
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
+    marginRight: 0,
+    marginLeft: 14,
   },
   brokerPurposePill: {
     backgroundColor: '#FFFFFF',
@@ -11318,7 +11322,8 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   actionIconButton: {
-    marginLeft: 15,
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
+    marginRight: 15,
   },
   actionIcon: {
     width: 40,
@@ -11353,9 +11358,10 @@ const styles = StyleSheet.create({
     maxWidth: FEED_OVERLAY_TEXT_MAX_WIDTH,
   },
   locationIcon: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     width: 18,
     height: 18,
-    marginLeft: 5,
+    marginRight: 5,
   },
   locationText: {
     color: '#fff',

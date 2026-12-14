@@ -358,7 +358,8 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
   },
   searchIcon: {
-    marginRight: 8,
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
+    marginLeft: 8,
   },
   scroll: {
     flex: 1,

@@ -631,9 +631,10 @@ const styles = StyleSheet.create({
     tintColor: GOLD,
   },
   likedBadge: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
     top: 0,
-    right: 0,
+    left: 0,
     minWidth: 16,
     height: 16,
     paddingHorizontal: 3,

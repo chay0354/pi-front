@@ -5227,8 +5227,9 @@ const styles = StyleSheet.create({
     ...physicalRightInputStyle,
   },
   addMembersSearchIcon: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
-    right: 14,
+    left: 14,
     zIndex: 1,
   },
   addMembersChipsSection: {
@@ -5259,9 +5260,10 @@ const styles = StyleSheet.create({
     height: 64,
   },
   addMembersChipRemove: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
     top: -4,
-    left: -4,
+    right: -4,
     width: 22,
     height: 22,
     borderRadius: 11,
@@ -6205,7 +6207,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   voiceCancelChevronTight: {
-    marginRight: -12,
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
+    marginLeft: -12,
   },
   voiceCancelHintText: {
     color: 'rgba(255,255,255,0.72)',

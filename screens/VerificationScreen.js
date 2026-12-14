@@ -858,11 +858,12 @@ const styles = StyleSheet.create({
     color: '#F4AD39',
   },
   instructionRow: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     width: '100%',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingRight: 8,
+    paddingLeft: 8,
     gap: 10,
   },
   instructionText: {
