@@ -83,10 +83,8 @@ module.exports = {
     // SDK 50 build (1.0.11) never reach this build and the other way round.
     version: '1.0.12',
     runtimeVersion: { policy: 'appVersion' },
-    // New Architecture: the default on SDK 54 / RN 0.81 and the setup these
-    // native modules are built and tested for. 1.0.12 build 8 on the legacy
-    // architecture crashed on launch on iOS 26.
-    newArchEnabled: true,
+    // Keep the legacy architecture for now (SDK 54 is the last SDK that allows it).
+    newArchEnabled: false,
     updates: {
       url: 'https://u.expo.dev/76dac87d-af46-4a44-96a6-88fa003f32b0',
       fallbackToCacheTimeout: 0,
