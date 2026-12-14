@@ -927,7 +927,7 @@ const SubscriptionFormScreen = ({
         <View style={styles.companyLogoWrap}>
           {/* The logo is required in every flow: say so like the other required fields. */}
           <View style={styles.companyLogoTitleRow}>
-            <Title text={companyLogoLabel} required />
+            <Title text="שדה חובה" required />
           </View>
           <TouchableOpacity
             onPress={pickCompanyLogo}
