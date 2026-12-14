@@ -506,7 +506,8 @@ const SettingsScreen = ({
               PI_CHAT_BAR_HEIGHT * (1076 / 144),
             );
             const k = imgW / 1076;
-            const barH = 128 * k;
+            // Owner asked for it a bit bigger than the הודעות bar: 20% taller, same width.
+            const barH = 128 * k * 1.2;
             return (
               <TouchableOpacity
                 activeOpacity={0.85}
@@ -522,7 +523,7 @@ const SettingsScreen = ({
                   start={{x: 0.5, y: 0}}
                   end={{x: 0.5, y: 1}}
                   style={[styles.elevateBar, {paddingHorizontal: 60 * k}]}>
-                  <Text style={[styles.elevateBarText, {fontSize: 46 * k}]}>
+                  <Text style={[styles.elevateBarText, {fontSize: 46 * k * 1.2}]}>
                     הפקת סיור
                   </Text>
                   <Image
@@ -821,7 +822,7 @@ const styles = StyleSheet.create({
   },
   elevateBarSlot: {
     width: '100%',
-    height: PI_CHAT_BAR_HEIGHT,
+    minHeight: PI_CHAT_BAR_HEIGHT,
     alignItems: 'center',
     justifyContent: 'center',
   },
