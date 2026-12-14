@@ -7954,8 +7954,15 @@ const TikTokFeedScreen = ({
         // Unmounting it unloaded ExoPlayer, and that unload finished after
         // the user came back — playAsync then had nothing to play, so the
         // video froze. Neighbors still unmount so only one decoder stays.
+        // iPhone/Android (expo-video): while another screen is on top, the
+        // feed holds no player at all. A hidden paused player kept a hardware
+        // video decoder, so the next screen's video played sound over a
+        // frozen picture, and the feed's own clip came back frozen. Coming
+        // back mounts a fresh player for the current clip.
         const inPlayerWindow =
-          isActiveVideoPage || (isScreenActive && isPrewarmNeighbor);
+          Platform.OS !== 'web'
+            ? isScreenActive && (isActiveVideoPage || isPrewarmNeighbor)
+            : isActiveVideoPage || (isScreenActive && isPrewarmNeighbor);
         const mustMountVideoPlayer = inPlayerWindow;
         const posterUri = resolveFeedVideoPosterUri(video);
         // Text overlays are passed INTO the player so post + text render as
@@ -8115,8 +8122,10 @@ const TikTokFeedScreen = ({
       sidebarIntroFinished,
       sidebarIntroEpoch,
       sidebarSlideshowPaused,
+      isScreenActive,
     }),
     [
+      isScreenActive,
       likedUiRevision,
       followUiRevision,
       scrollAnchorIndex,
@@ -8146,6 +8155,9 @@ const TikTokFeedScreen = ({
       followUiRevision,
       sidebarSendingFollow,
       bindFeedVideoRef,
+      // Covered by a profile / ad screen: items must re-render so their
+      // players stop (otherwise the hidden clip kept playing with sound).
+      isScreenActive,
     ],
   );
 

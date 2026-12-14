@@ -162,6 +162,7 @@ const FeatureHeroMedia = memo(function FeatureHeroMedia({
   media,
   loading,
   paused,
+  hidden = false,
   fallbackSource,
   isMuted = true,
   onProgressChange,
@@ -169,6 +170,21 @@ const FeatureHeroMedia = memo(function FeatureHeroMedia({
 }) {
   if (loading) {
     return (
+      <View style={[styles.projectImage, styles.projectImagePlaceholder]} />
+    );
+  }
+
+  // iPhone/Android: no player while Home is hidden under another screen, so
+  // it holds no video decoder that the visible screen's video needs.
+  if (media?.type === 'video' && media.uri && hidden && Platform.OS !== 'web') {
+    return media.posterUri ? (
+      <Image
+        source={{uri: media.posterUri}}
+        style={styles.projectImage}
+        resizeMode="cover"
+        fadeDuration={0}
+      />
+    ) : (
       <View style={[styles.projectImage, styles.projectImagePlaceholder]} />
     );
   }
@@ -668,6 +684,7 @@ const Home = ({
                 media={featureMedia}
                 loading={featureMediaLoading}
                 paused={flipped || !isScreenActive}
+                hidden={!isScreenActive}
                 fallbackSource={FALLBACK_PROJECT_IMAGE}
                 isMuted={featureMuted}
                 onProgressChange={handleFeatureProgressChange}
