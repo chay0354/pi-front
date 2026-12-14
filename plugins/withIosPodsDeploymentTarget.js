@@ -1,3 +1,6 @@
+// Also patches fmt 11.0.2 (React Native's pinned version) so Xcode 26.4+
+// can compile it; see the comment in the Podfile snippet.
+//
 // Xcode 26 only builds pod targets with an iOS deployment target of 15.0 or
 // higher. Several pods (GoogleSignIn, AppAuth, RNSVG, AsyncStorage resources,
 // react-native-maps privacy bundles, ...) still declare 9.0 - 12.4, which made
@@ -18,6 +21,22 @@ function snippet(target) {
           build_config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '${target}'
         end
       end
+    end
+
+    # pi: Xcode 26.4+ clang rejects fmt 11.0.2's consteval format strings
+    # ("call to consteval function ... is not a constant expression").
+    # fmt already turns consteval off for old Apple clang; extend that to all
+    # Apple clang versions (same fix as react-native-macos PR 2961, fmt 4740).
+    Dir.glob(File.join(installer.sandbox.root.to_s, '**', 'fmt', 'base.h')).each do |fmt_base|
+      text = File.read(fmt_base)
+      patched = text.gsub(
+        'defined(__apple_build_version__) && __apple_build_version__ < 14000029L',
+        'defined(__apple_build_version__)'
+      )
+      next if patched == text
+      File.chmod(0644, fmt_base) rescue nil
+      File.write(fmt_base, patched)
+      Pod::UI.puts "[pi] fmt consteval disabled for Apple clang: #{fmt_base}"
     end
 `;
 }
