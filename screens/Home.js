@@ -1011,9 +1011,7 @@ const styles = StyleSheet.create({
   featureAvatarSlot: {
     position: 'absolute',
     top: 10,
-    // Android (Yoga 3) put `left` on the physical right, under the POPULAR
-    // ribbon. iOS unchanged.
-    ...(Platform.OS === 'android' ? {right: 10} : {left: 10}),
+    left: 10,
   },
   projectCardCta: {
     color: '#FFFFFF',
