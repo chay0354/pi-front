@@ -215,7 +215,8 @@ const isVideoLikeMediaUrl = url => {
  * iOS lets the list run natively RTL instead (first slide on the right, swipe
  * right for the next), which FlatList handles itself. Android unchanged.
  */
-const heroCarouselListStyle = Platform.OS === 'ios' ? null : forceLtrStyle;
+// Android has the same VirtualizedList RTL mirroring, so it runs RTL natively too.
+const heroCarouselListStyle = Platform.OS === 'web' ? forceLtrStyle : null;
 
 function iosPagingOffset(index, count, pageSize) {
   const n = Math.max(1, Number(count) || 1);
@@ -243,7 +244,7 @@ const IOS_RTL_PAGER_CONTENT =
   Platform.OS === 'ios' ? {flexDirection: 'row-reverse'} : null;
 /** Dots follow the gallery: on iOS the gallery is a native RTL list (slide 0
  *  at the right), so its dots run right-to-left too. Android keeps LTR. */
-const heroCarouselDotsStyle = Platform.OS === 'ios' ? null : forceLtrStyle;
+const heroCarouselDotsStyle = Platform.OS === 'web' ? forceLtrStyle : null;
 
 /** Profile ad hero: resolve playable video from listing + feed payload shapes. */
 const resolveLastAdHeroVideoUri = ad => {
