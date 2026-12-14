@@ -9482,12 +9482,11 @@ const styles = StyleSheet.create({
     marginHorizontal: 0,
   },
   userSearchClearBtn: {
-    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     width: 24,
     height: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 4,
+    marginRight: 4,
   },
   userSearchInput: {
     flex: 1,
@@ -10730,9 +10729,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   partnersHeartButton: {
-    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
-    marginRight: 0,
     marginLeft: 0,
+    marginRight: 0,
   },
   partnersPurposePill: {
     backgroundColor: '#FFFFFF',
@@ -10773,9 +10771,8 @@ const styles = StyleSheet.create({
     height: TIKTOK_OVERLAY_HEART_SIZE,
   },
   brokerHeartButton: {
-    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
-    marginRight: 0,
-    marginLeft: 14,
+    marginLeft: 0,
+    marginRight: 14,
   },
   brokerPurposePill: {
     backgroundColor: '#FFFFFF',
@@ -11331,8 +11328,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   actionIconButton: {
-    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
-    marginRight: 15,
+    marginLeft: 15,
   },
   actionIcon: {
     width: 40,
@@ -11367,10 +11363,9 @@ const styles = StyleSheet.create({
     maxWidth: FEED_OVERLAY_TEXT_MAX_WIDTH,
   },
   locationIcon: {
-    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     width: 18,
     height: 18,
-    marginRight: 5,
+    marginLeft: 5,
   },
   locationText: {
     color: '#fff',

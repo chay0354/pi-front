@@ -4108,14 +4108,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   eyedropperBtn: {
-    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     width: 40,
     height: 40,
     borderRadius: 20,
     backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 8,
+    marginLeft: 8,
     borderWidth: 2,
     borderColor: '#FFFFFF',
   },

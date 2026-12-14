@@ -6207,8 +6207,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   voiceCancelChevronTight: {
-    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
-    marginLeft: -12,
+    marginRight: -12,
   },
   voiceCancelHintText: {
     color: 'rgba(255,255,255,0.72)',
