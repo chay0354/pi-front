@@ -151,8 +151,9 @@ function iosPagingOffset(index, count, pageSize) {
   const n = Math.max(1, Number(count) || 1);
   const size = Math.max(1, Number(pageSize) || 1);
   const i = Math.max(0, Math.min(n - 1, Number(index) || 0));
-  if (Platform.OS !== 'ios' || n <= 1) return i * size;
-  return (n - 1 - i) * size;
+  // RN 0.81 (Expo 54): an LTR-styled horizontal list scrolls LTR on iOS too,
+  // so the old iOS mirroring put the last slide first and reversed the dots.
+  return i * size;
 }
 
 function iosPagingIndex(scrollX, count, pageSize) {
@@ -160,8 +161,7 @@ function iosPagingIndex(scrollX, count, pageSize) {
   const size = Math.max(1, Number(pageSize) || 1);
   const raw = Math.round((Number(scrollX) || 0) / size);
   const clamped = Math.max(0, Math.min(n - 1, raw));
-  if (Platform.OS !== 'ios' || n <= 1) return clamped;
-  return n - 1 - clamped;
+  return clamped;
 }
 
 import {
