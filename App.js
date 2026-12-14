@@ -78,6 +78,7 @@ import {
   FavoritesScreen,
   PropertyAlertsScreen,
   FeedbackSuggestionScreen,
+  ElevateVisionScreen,
   SupportChatScreen,
   TermsOfUseScreen,
   AccessibilityStatementScreen,
@@ -219,6 +220,7 @@ const screenName = {
   favorites: 'favorites',
   propertyAlerts: 'propertyAlerts',
   feedbackSuggestion: 'feedbackSuggestion',
+  elevateVision: 'elevateVision',
   supportChat: 'supportChat',
   termsOfUse: 'termsOfUse',
   accessibilityMenu: 'accessibilityMenu',
@@ -2859,6 +2861,7 @@ function App() {
                   }
                   setCurrentScreen(screenName.feedbackSuggestion);
                 }}
+                onOpenElevateVision={() => setCurrentScreen(screenName.elevateVision)}
                 onOpenSupportChat={() => setCurrentScreen(screenName.supportChat)}
                 onOpenTermsOfUse={() => setCurrentScreen(screenName.termsOfUse)}
                 onOpenAccessibilityMenu={() =>
@@ -2929,6 +2932,11 @@ function App() {
             {currentScreen === screenName.supportChat && (
               <SupportChatScreen
                 currentUser={currentUser}
+                onClose={() => setCurrentScreen(screenName.settings)}
+              />
+            )}
+            {currentScreen === screenName.elevateVision && (
+              <ElevateVisionScreen
                 onClose={() => setCurrentScreen(screenName.settings)}
               />
             )}

@@ -25,6 +25,9 @@ import {getCurrentUser, getFollowHubRows, toSubscriptionId} from '../utils/api';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import * as Updates from 'expo-updates';
 import {flexStart} from '../utils/rtlLayout';
+import {LinearGradient} from 'expo-linear-gradient';
+
+const ELEVATE_VISION_LOGO = require('../assets/elevatevision/logo_white.png');
 
 /** Which JS bundle is running: embedded in the build, or an OTA update id. */
 function appBundleLabel() {
@@ -85,6 +88,7 @@ const SettingsScreen = ({
   onOpenFavorites,
   onOpenPropertyAlerts,
   onOpenFeedback,
+  onOpenElevateVision,
   onOpenSupportChat,
   onOpenTermsOfUse,
   onOpenAccessibilityStatement,
@@ -488,6 +492,29 @@ const SettingsScreen = ({
         </View>
       </View>
 
+      {/* Partner: Elevate Vision virtual tours — for everyone, signed in or not */}
+      <View style={styles.section}>
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => onOpenElevateVision && onOpenElevateVision()}
+          style={styles.elevateBarWrap}
+          accessibilityRole="button"
+          accessibilityLabel="הפקת סיור Elevate Vision">
+          <LinearGradient
+            colors={['#2E2E33', '#0B0B0D', '#000000']}
+            start={{x: 0.5, y: 0}}
+            end={{x: 0.5, y: 1}}
+            style={styles.elevateBar}>
+            <Text style={styles.elevateBarText}>הפקת סיור</Text>
+            <Image
+              source={ELEVATE_VISION_LOGO}
+              style={styles.elevateBarLogo}
+              resizeMode="contain"
+            />
+          </LinearGradient>
+        </TouchableOpacity>
+      </View>
+
       {/* Subscriptions Section — guests only; hidden for all signed-in account types */}
       {!currentUser ? (
         <View style={styles.section}>
@@ -769,6 +796,31 @@ const styles = StyleSheet.create({
   section: {
     width: '100%',
     gap: 12,
+  },
+  elevateBarWrap: {
+    width: '100%',
+    height: PI_CHAT_BAR_HEIGHT,
+    borderRadius: PI_CHAT_BAR_HEIGHT / 2,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.18)',
+  },
+  elevateBar: {
+    flex: 1,
+    // forceRTL on native: first child (the title) sits on the physical right, like "הודעות".
+    flexDirection: Platform.OS === 'web' ? 'row-reverse' : 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 22,
+  },
+  elevateBarText: {
+    fontSize: 22,
+    fontFamily: 'Rubik-Bold',
+    color: '#FFFFFF',
+  },
+  elevateBarLogo: {
+    height: 38,
+    width: 38 * (444 / 153),
   },
   buttonsImageWrap: {
     width: '100%',
