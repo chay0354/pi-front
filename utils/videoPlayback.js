@@ -85,7 +85,8 @@ function hlsFromListing(listing) {
   const videos = listing.listing_videos;
   if (Array.isArray(videos)) {
     for (const v of videos) {
-      const vHls = v?.video_hls_url != null ? String(v.video_hls_url).trim() : '';
+      const vHls =
+        v?.video_hls_url != null ? String(v.video_hls_url).trim() : '';
       if (vHls && v.video_status !== 'failed') return vHls;
     }
   }
@@ -137,8 +138,7 @@ function hlsFromStorySlide(slide) {
 
 function directVideoFromStorySlide(slide) {
   if (!slide) return null;
-  const src =
-    slide.media_url != null ? String(slide.media_url).trim() : '';
+  const src = slide.media_url != null ? String(slide.media_url).trim() : '';
   if (isDirectVideoFileUri(src)) return src;
   const source =
     slide.source_video_url != null ? String(slide.source_video_url).trim() : '';
@@ -154,6 +154,18 @@ export function resolveStorySlideUri(slide) {
   const mediaUrl =
     slide.media_url != null ? String(slide.media_url).trim() : '';
   return mediaUrl || null;
+}
+
+/**
+ * Raw uploaded story file to fall back to when the main (Mux HLS) source
+ * errors or stalls on the device. Null when the main source is already that file.
+ */
+export function resolveStorySlideFallbackUri(slide) {
+  if (!slide || slide.media_type !== 'video') return null;
+  const main = resolveStorySlideUri(slide);
+  const direct = directVideoFromStorySlide(slide);
+  if (!direct || direct === main) return null;
+  return direct;
 }
 
 export function isVideoProcessing(item) {
