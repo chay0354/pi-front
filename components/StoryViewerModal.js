@@ -18,7 +18,6 @@ import {
   useSafeAreaFrame,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
-import {Video, ResizeMode} from 'expo-av';
 import {LinearGradient} from 'expo-linear-gradient';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {
@@ -27,6 +26,7 @@ import {
   PROFILE_RING_LOCATIONS,
 } from './index';
 import PostTextOverlays from './PostTextOverlays';
+import {FeedVideoPlayer} from './FeedVideoPlayer';
 import {
   cappedMuxUri,
   muxThumbnailUri,
@@ -50,8 +50,6 @@ import {flexStart, hebrewTextAlign} from '../utils/rtlLayout';
 
 const STORY_DURATION_MS = 12000;
 const MEDIA_READY_TIMEOUT_MS = 600;
-/** Story video with no progress this long gets one seek+play nudge. */
-const STORY_STALL_NUDGE_MS = 2500;
 /** Still no progress: switch to the raw file, or skip the slide. */
 const STORY_STALL_GIVE_UP_MS = 7000;
 const SCREEN_W = Dimensions.get('window').width;
@@ -165,7 +163,6 @@ function StorySlideMedia({
   isActive = true,
 }) {
   const webVideoRef = useRef(null);
-  const nativeVideoRef = useRef(null);
   const rawUri = resolveStorySlideUri(slide);
   const mainUri =
     slide?.media_type === 'video' ? cappedMuxUri(rawUri) || rawUri : rawUri;
@@ -181,11 +178,9 @@ function StorySlideMedia({
   const onReadyRef = useRef(onReady);
   const onMediaLayoutRef = useRef(onMediaLayout);
   const onVideoEndRef = useRef(onVideoEnd);
-  const isPausedRef = useRef(isPaused);
   onReadyRef.current = onReady;
   onMediaLayoutRef.current = onMediaLayout;
   onVideoEndRef.current = onVideoEnd;
-  isPausedRef.current = isPaused;
 
   useEffect(() => {
     setUseFallback(false);
@@ -207,55 +202,45 @@ function StorySlideMedia({
     onVideoEndRef.current?.();
   }, [fallbackUri, useFallback]);
 
-  // Native stall watchdog. Story video progress (and moving to the next slide)
-  // depends on playback, so a player that never starts left the story frozen.
-  // Nudge it once, then fall back to the raw file, then skip the slide.
+  // Native: the story counts as started once the player reports progress.
+  // Until then the poster stays on top. If nothing moves for a while, try the
+  // raw uploaded file, then skip the slide instead of leaving it frozen.
+  const [started, setStarted] = useState(false);
+  const lastProgressAtRef = useRef(0);
+  useEffect(() => {
+    setStarted(false);
+    lastProgressAtRef.current = 0;
+  }, [uri]);
+
+  const handleNativeProgress = useCallback(
+    p => {
+      const v = Number(p) || 0;
+      if (v > 0) {
+        lastProgressAtRef.current = Date.now();
+        if (!started) {
+          setStarted(true);
+          onReadyRef.current?.();
+        }
+      }
+      onVideoProgress?.(v);
+    },
+    [onVideoProgress, started],
+  );
+
   useEffect(() => {
     if (Platform.OS === 'web') return undefined;
     if (slide?.media_type !== 'video' || isPaused || !isActive || !uri) {
       return undefined;
     }
-    let lastPos = -1;
-    let stuckSince = Date.now();
-    let nudged = false;
-    let done = false;
-    const id = setInterval(async () => {
-      const player = nativeVideoRef.current;
-      if (!player || done) return;
-      let st = null;
-      try {
-        st = await player.getStatusAsync();
-      } catch {
-        st = null;
-      }
-      if (done) return;
-      const pos = st?.isLoaded ? Number(st.positionMillis) || 0 : -1;
-      if (pos > 0 && pos !== lastPos) {
-        lastPos = pos;
-        stuckSince = Date.now();
-        nudged = false;
-        return;
-      }
-      const stuckFor = Date.now() - stuckSince;
-      if (!nudged && stuckFor > STORY_STALL_NUDGE_MS && st?.isLoaded) {
-        nudged = true;
-        try {
-          await player.setPositionAsync(Math.max(0, pos) + 1);
-          await player.playAsync();
-        } catch {
-          // ignore — the next check decides
-        }
-        return;
-      }
-      if (stuckFor > STORY_STALL_GIVE_UP_MS) {
-        done = true;
+    const since = Date.now();
+    const id = setInterval(() => {
+      const last = Math.max(lastProgressAtRef.current, since);
+      if (Date.now() - last > STORY_STALL_GIVE_UP_MS) {
+        clearInterval(id);
         recoverFromBadSource();
       }
     }, 700);
-    return () => {
-      done = true;
-      clearInterval(id);
-    };
+    return () => clearInterval(id);
   }, [slide?.media_type, isPaused, isActive, uri, recoverFromBadSource]);
 
   // Off-screen neighbor already sized — tell the panel as soon as it becomes active.
@@ -389,75 +374,32 @@ function StorySlideMedia({
       );
     }
 
-    // Only the story on screen gets a native player. Neighbor stories show the
-    // poster: three HLS players loading at once (plus the feed's) left the
-    // visible one frozen on its first frame on iPhone.
+    // Same player as the TikTok feed (works on device). The story's own
+    // expo-av Video started frozen and zoomed into the top half on iPhone.
+    // Only the story on screen gets a player; neighbors show the poster.
     const mountVideo = isActive;
     return (
       <View style={styles.mediaVideoClip}>
-        {posterUri && (!sized || !mountVideo) ? (
-          <Image
-            source={{uri: posterUri}}
-            style={styles.mediaFullScreen}
-            resizeMode="contain"
-            onLoad={() => {
-              if (!sizedRef.current || !mountVideo) onReadyRef.current?.();
-            }}
+        {mountVideo ? (
+          <FeedVideoPlayer
+            key={String(uri)}
+            uri={String(uri)}
+            isActive={!isPaused}
+            // Stay loaded while paused (finger down / swiping) so it resumes.
+            prewarm
+            muted={isMuted}
+            style={StyleSheet.absoluteFill}
+            onProgressChange={handleNativeProgress}
+            onPlaybackComplete={() => onVideoEndRef.current?.()}
           />
         ) : null}
-        {mountVideo ? (
-          <Video
-            ref={nativeVideoRef}
-            key={String(uri)}
-            source={{uri: String(uri)}}
-            // Always full screen + CONTAIN: the native player keeps the aspect
-            // ratio. Sizing the view from the first reported size (and hiding it
-            // until then) left Mux HLS stories frozen or at half height when that
-            // size came late, as 0×0, or from a low first rendition.
-            style={styles.mediaFullScreen}
-            resizeMode={ResizeMode.CONTAIN}
-            shouldPlay={!isPaused}
-            isMuted={isMuted}
-            useNativeControls={false}
-            isLooping={!onVideoEnd}
-            progressUpdateIntervalMillis={100}
-            onPlaybackStatusUpdate={status => {
-              if (!status?.isLoaded) return;
-              if (status.durationMillis > 0) {
-                onVideoProgress?.(
-                  Math.min(1, status.positionMillis / status.durationMillis),
-                );
-              }
-              if (status.didJustFinish) onVideoEnd?.();
-            }}
-            posterSource={posterUri ? {uri: posterUri} : undefined}
-            usePoster={Boolean(posterUri)}
-            onError={recoverFromBadSource}
-            onLoad={status => {
-              if (!isPausedRef.current) {
-                nativeVideoRef.current?.playAsync?.().catch(() => {});
-              }
-              const ns = status?.naturalSize;
-              if (ns?.width && ns?.height) {
-                let nw = ns.width;
-                let nh = ns.height;
-                if (ns.orientation === 'portrait' && nw > nh) {
-                  nw = ns.height;
-                  nh = ns.width;
-                }
-                applyNaturalSize(nw, nh);
-              } else {
-                onReadyRef.current?.();
-              }
-            }}
-            onReadyForDisplay={event => {
-              const ns = event?.naturalSize;
-              if (ns?.width && ns?.height) {
-                applyNaturalSize(ns.width, ns.height);
-              } else {
-                onReadyRef.current?.();
-              }
-            }}
+        {posterUri && (!started || !mountVideo) ? (
+          <Image
+            source={{uri: posterUri}}
+            style={[StyleSheet.absoluteFill, styles.storyPoster]}
+            resizeMode="contain"
+            pointerEvents="none"
+            onLoad={() => onReadyRef.current?.()}
           />
         ) : null}
       </View>
@@ -1259,6 +1201,9 @@ const styles = StyleSheet.create({
   mediaFullScreen: {
     width: '100%',
     height: '100%',
+  },
+  storyPoster: {
+    backgroundColor: '#000',
   },
   mediaVideoClip: {
     ...StyleSheet.absoluteFillObject,
