@@ -940,10 +940,11 @@ const styles = StyleSheet.create({
   logo: {
     alignSelf: 'center',
     // Keep in step with HOME_HEADER_LOGO (intro animation lands here).
-    width: 143,
-    height: 134,
-    marginTop: -42,
-    marginBottom: -6,
+    // iOS only; Android keeps its Home layout unchanged.
+    width: Platform.OS === 'ios' ? 143 : 130,
+    height: Platform.OS === 'ios' ? 134 : 122,
+    marginTop: Platform.OS === 'ios' ? -42 : -36,
+    marginBottom: Platform.OS === 'ios' ? -6 : 0,
     resizeMode: 'contain',
   },
   /** Hidden until splash intro logo lands here — same asset, seamless handoff. */
