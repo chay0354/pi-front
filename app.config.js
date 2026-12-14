@@ -102,7 +102,8 @@ module.exports = {
     },
     assetBundlePatterns: ['**/*'],
     ios: {
-      bundleIdentifier: 'com.pi.frontend',
+      // Must match the PI 2701 app in App Store Connect (Apple rejects a changed bundle id).
+      bundleIdentifier: 'app.pi2701.com',
       usesAppleSignIn: true,
       supportsTablet: true,
       ...(process.env.EXPO_PUBLIC_GOOGLE_MAPS_IOS_KEY
@@ -213,6 +214,10 @@ module.exports = {
             minSdkVersion: 23,
             ndkVersion: '26.1.10909125',
             kotlinVersion: '1.8.22',
+          },
+          ios: {
+            // Apple requires iOS 15.0+ deployment target from April 2027.
+            deploymentTarget: '15.1',
           },
         },
       ],
