@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useEffect, useRef} from 'react';
 import {
   View,
   ScrollView,
@@ -17,11 +17,16 @@ import {useVideoPlayer, VideoView} from 'expo-video';
 /** Partner page: Elevate Vision (virtual tours). Opened from the Settings menu. */
 export const ELEVATE_VISION_URL = 'https://elevatevision.co.il/he/#contact';
 /**
- * Promo video. For now the partner's own Google Drive file (70 MB, faststart MP4,
- * streams progressively). TODO: move it to Mux/Supabase and use a smaller copy.
+ * Promo video: 960p H.264 copy (14 MB, faststart) of the partner's video, kept on
+ * the pi-front `media-assets` branch and served by the jsDelivr CDN (video/mp4,
+ * range requests). Pinned to the commit so the CDN cache never goes stale.
  */
 export const ELEVATE_VISION_VIDEO_URL =
-  'https://drive.usercontent.google.com/download?id=1gkxnBpudwAVRkWF8l8i-2wE5u-cT6V_d&export=download&confirm=t';
+  'https://cdn.jsdelivr.net/gh/chay0354/pi-front@932451b81c912d5cb59b7f514ab5204722ad7248/elevatevision/promo.mp4';
+
+/** Same file straight from GitHub, if the CDN fails. */
+export const ELEVATE_VISION_VIDEO_FALLBACK_URL =
+  'https://raw.githubusercontent.com/chay0354/pi-front/media-assets/elevatevision/promo.mp4';
 
 const LOGO = require('../assets/elevatevision/logo_white.png');
 const LOGO_RATIO = 444 / 153;
@@ -32,6 +37,19 @@ const PromoVideo = ({uri, width}) => {
     p.muted = true;
     p.play();
   });
+  const triedFallbackRef = useRef(false);
+  useEffect(() => {
+    const sub = player.addListener('statusChange', ({status}) => {
+      if (status === 'error' && !triedFallbackRef.current) {
+        triedFallbackRef.current = true;
+        try {
+          player.replace({uri: ELEVATE_VISION_VIDEO_FALLBACK_URL});
+          player.play();
+        } catch (_) {}
+      }
+    });
+    return () => sub.remove();
+  }, [player]);
   return (
     <View style={[styles.videoFrame, {width, height: (width * 9) / 16}]}>
       <VideoView
