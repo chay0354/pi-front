@@ -113,9 +113,6 @@ export default function VirtualTourEmbed({url, containerStyle}) {
           </TouchableOpacity>
         )}
       </View>
-      <TouchableOpacity onPress={openExternal} activeOpacity={0.8}>
-        <Text style={styles.externalLink}>פתיחה בדפדפן</Text>
-      </TouchableOpacity>
       <Modal
         visible={fullScreen}
         animationType="slide"

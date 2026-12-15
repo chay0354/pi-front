@@ -494,7 +494,7 @@ const SettingsScreen = ({
       </View>
 
       {/* Partner: Elevate Vision virtual tours — for everyone, signed in or not */}
-      <View style={styles.section}>
+      <View style={[styles.section, styles.elevateSection]}>
         <View
           style={styles.elevateBarSlot}
           onLayout={e => setElevateSlotWidth(e.nativeEvent.layout.width)}>
@@ -819,6 +819,10 @@ const styles = StyleSheet.create({
   section: {
     width: '100%',
     gap: 12,
+  },
+  // Owner: less black space above/below the bar (the parent column spaces sections apart).
+  elevateSection: {
+    marginVertical: -10,
   },
   elevateBarSlot: {
     width: '100%',
