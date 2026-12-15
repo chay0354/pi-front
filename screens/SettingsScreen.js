@@ -517,14 +517,14 @@ const SettingsScreen = ({
                   {width: 1064 * k, height: barH, borderRadius: barH / 2},
                 ]}
                 accessibilityRole="button"
-                accessibilityLabel="הפקת סיור Elevate Vision">
+                accessibilityLabel="הפקת סיור וירטואלי Elevate Vision">
                 <LinearGradient
                   colors={['#2E2E33', '#0B0B0D', '#000000']}
                   start={{x: 0.5, y: 0}}
                   end={{x: 0.5, y: 1}}
                   style={[styles.elevateBar, {paddingHorizontal: 60 * k}]}>
-                  <Text style={[styles.elevateBarText, {fontSize: 46 * k * 1.2}]}>
-                    הפקת סיור
+                  <Text style={[styles.elevateBarText, {fontSize: 44 * k * 1.2}]}>
+                    הפקת סיור וירטואלי
                   </Text>
                   <Image
                     source={ELEVATE_VISION_LOGO}
@@ -843,7 +843,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   elevateBarText: {
-    fontFamily: 'Rubik-Bold',
+    // Same face as the card titles (ניהול המודעות).
+    fontFamily: 'Rubik-Regular',
+    fontWeight: '400',
     color: '#FFFFFF',
   },
   buttonsImageWrap: {
