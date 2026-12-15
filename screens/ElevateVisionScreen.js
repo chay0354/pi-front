@@ -15,7 +15,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useVideoPlayer, VideoView} from 'expo-video';
 
 /** Partner page: Elevate Vision (virtual tours). Opened from the Settings menu. */
-export const ELEVATE_VISION_URL = 'https://elevatevision.co.il/#contact';
+export const ELEVATE_VISION_URL = 'https://elevatevision.co.il/he/#contact';
 /**
  * Promo video. For now the partner's own Google Drive file (70 MB, faststart MP4,
  * streams progressively). TODO: move it to Mux/Supabase and use a smaller copy.
