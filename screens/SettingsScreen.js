@@ -523,7 +523,7 @@ const SettingsScreen = ({
                   start={{x: 0.5, y: 0}}
                   end={{x: 0.5, y: 1}}
                   style={[styles.elevateBar, {paddingHorizontal: 60 * k}]}>
-                  <Text style={[styles.elevateBarText, {fontSize: 44 * k * 1.2}]}>
+                  <Text style={styles.elevateBarText}>
                     הפקת סיור וירטואלי
                   </Text>
                   <Image
@@ -843,7 +843,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   elevateBarText: {
-    // Same face as the card titles (ניהול המודעות).
+    // Same face and size as the menu rows (cardItemText, e.g. מנוי לחברות).
+    fontSize: 16,
     fontFamily: 'Rubik-Regular',
     fontWeight: '400',
     color: '#FFFFFF',
