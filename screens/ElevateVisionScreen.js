@@ -1,4 +1,4 @@
-import React, {useEffect, useRef} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {
   View,
   ScrollView,
@@ -17,16 +17,18 @@ import {useVideoPlayer, VideoView} from 'expo-video';
 /** Partner page: Elevate Vision (virtual tours). Opened from the Settings menu. */
 export const ELEVATE_VISION_URL = 'https://elevatevision.co.il/he/#contact';
 /**
- * Promo video: 960p H.264 copy (14 MB, faststart) of the partner's video, kept on
- * the pi-front `media-assets` branch and served by the jsDelivr CDN (video/mp4,
- * range requests). Pinned to the commit so the CDN cache never goes stale.
+ * Promo video, kept on the pi-front `media-assets` branch and served by jsDelivr
+ * (pinned commits so the CDN cache never goes stale):
+ * HLS (360p + 720p, 4 s segments) so it starts fast on cellular; the 14 MB 960p
+ * MP4 if HLS fails; GitHub raw as the last resort.
  */
-export const ELEVATE_VISION_VIDEO_URL =
-  'https://cdn.jsdelivr.net/gh/chay0354/pi-front@932451b81c912d5cb59b7f514ab5204722ad7248/elevatevision/promo.mp4';
-
-/** Same file straight from GitHub, if the CDN fails. */
-export const ELEVATE_VISION_VIDEO_FALLBACK_URL =
-  'https://raw.githubusercontent.com/chay0354/pi-front/media-assets/elevatevision/promo.mp4';
+const EV_MEDIA = 'https://cdn.jsdelivr.net/gh/chay0354/pi-front@16071eacd16264f5dd1541ec5f47e54b351582bf/elevatevision';
+export const ELEVATE_VISION_VIDEO_URL = `${EV_MEDIA}/hls/master.m3u8`;
+export const ELEVATE_VISION_VIDEO_FALLBACKS = [
+  'https://cdn.jsdelivr.net/gh/chay0354/pi-front@932451b81c912d5cb59b7f514ab5204722ad7248/elevatevision/promo.mp4',
+  'https://raw.githubusercontent.com/chay0354/pi-front/media-assets/elevatevision/promo.mp4',
+];
+export const ELEVATE_VISION_POSTER_URL = `${EV_MEDIA}/hls/poster.jpg`;
 
 const LOGO = require('../assets/elevatevision/logo_white.png');
 const LOGO_RATIO = 444 / 153;
@@ -35,20 +37,35 @@ const PromoVideo = ({uri, width}) => {
   const player = useVideoPlayer({uri}, p => {
     p.loop = true;
     p.muted = false; // owner: opens with sound
+    // Start as soon as a little is buffered instead of waiting to avoid stalls.
+    try {
+      p.bufferOptions = {
+        preferredForwardBufferDuration: 2,
+        waitsToMinimizeStalling: false,
+      };
+    } catch (_) {}
     p.play();
   });
-  const triedFallbackRef = useRef(false);
+  const [showPoster, setShowPoster] = useState(true);
+  const fallbackIndexRef = useRef(0);
   useEffect(() => {
-    const sub = player.addListener('statusChange', ({status}) => {
-      if (status === 'error' && !triedFallbackRef.current) {
-        triedFallbackRef.current = true;
-        try {
-          player.replace({uri: ELEVATE_VISION_VIDEO_FALLBACK_URL});
-          player.play();
-        } catch (_) {}
-      }
+    const statusSub = player.addListener('statusChange', ({status}) => {
+      if (status !== 'error') return;
+      const next = ELEVATE_VISION_VIDEO_FALLBACKS[fallbackIndexRef.current];
+      if (!next) return;
+      fallbackIndexRef.current += 1;
+      try {
+        player.replace({uri: next});
+        player.play();
+      } catch (_) {}
     });
-    return () => sub.remove();
+    const playingSub = player.addListener('playingChange', ({isPlaying}) => {
+      if (isPlaying) setShowPoster(false);
+    });
+    return () => {
+      statusSub.remove();
+      playingSub.remove();
+    };
   }, [player]);
   return (
     <View style={[styles.videoFrame, {width, height: (width * 9) / 16}]}>
@@ -59,6 +76,14 @@ const PromoVideo = ({uri, width}) => {
         nativeControls
         allowsFullscreen
       />
+      {showPoster ? (
+        <Image
+          source={{uri: ELEVATE_VISION_POSTER_URL}}
+          style={StyleSheet.absoluteFill}
+          resizeMode="cover"
+          pointerEvents="none"
+        />
+      ) : null}
     </View>
   );
 };
