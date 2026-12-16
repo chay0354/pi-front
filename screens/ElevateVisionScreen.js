@@ -22,13 +22,13 @@ export const ELEVATE_VISION_URL = 'https://elevatevision.co.il/he/#contact';
  * HLS (360p + 720p, 4 s segments) so it starts fast on cellular; the 14 MB 960p
  * MP4 if HLS fails; GitHub raw as the last resort.
  */
-const EV_MEDIA = 'https://cdn.jsdelivr.net/gh/chay0354/pi-front@16071eacd16264f5dd1541ec5f47e54b351582bf/elevatevision';
-export const ELEVATE_VISION_VIDEO_URL = `${EV_MEDIA}/hls/master.m3u8`;
+const EV_MEDIA = 'https://cdn.jsdelivr.net/gh/chay0354/pi-front@78a438546471f40ed0e8e5f9092c8d4d850edc8d/elevatevision';
+export const ELEVATE_VISION_VIDEO_URL = `${EV_MEDIA}/promo.mp4`;
 export const ELEVATE_VISION_VIDEO_FALLBACKS = [
   'https://cdn.jsdelivr.net/gh/chay0354/pi-front@932451b81c912d5cb59b7f514ab5204722ad7248/elevatevision/promo.mp4',
   'https://raw.githubusercontent.com/chay0354/pi-front/media-assets/elevatevision/promo.mp4',
 ];
-export const ELEVATE_VISION_POSTER_URL = `${EV_MEDIA}/hls/poster.jpg`;
+export const ELEVATE_VISION_POSTER_URL = `${EV_MEDIA}/poster.jpg`;
 
 const LOGO = require('../assets/elevatevision/logo_white.png');
 const LOGO_RATIO = 444 / 153;
