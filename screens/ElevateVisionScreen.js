@@ -34,7 +34,7 @@ const LOGO_RATIO = 444 / 153;
 const PromoVideo = ({uri, width}) => {
   const player = useVideoPlayer({uri}, p => {
     p.loop = true;
-    p.muted = true;
+    p.muted = false; // owner: opens with sound
     p.play();
   });
   const triedFallbackRef = useRef(false);
