@@ -190,6 +190,68 @@ export function PiRatingBadge({
     );
   }
 
+  // iPhone grid/list cards: give the 5 badge the exact box of the 1-4 composite
+  // art and draw the digit and ring inside it at the composite's own spots.
+  // Under Yoga 3 the old flow layout (digit + absolute ring) landed ~45pt
+  // further in than the 1-4 badges in the same card row.
+  if (isFive && Platform.OS === 'ios' && (variant === 'grid' || variant === 'list')) {
+    const boxW = v.composite.width;
+    const boxH = v.composite.height;
+    const ringSize = v.ring.width;
+    const lineH = v.text.lineHeight || 20;
+    return (
+      <View
+        style={[
+          forceLtrStyle,
+          style,
+          {
+            width: boxW,
+            height: boxH,
+            position: 'relative',
+            overflow: 'visible',
+            flexShrink: 0,
+            flexDirection: 'row',
+            gap: 0,
+          },
+        ]}
+        pointerEvents="box-none">
+        <Image
+          source={PI_RATING_BADGE_RING}
+          style={[
+            styles.badgeRing,
+            {
+              width: ringSize,
+              height: ringSize,
+              // Star centre sits at ~62% of the composite art's width.
+              left: Math.round(boxW * 0.62 - ringSize / 2),
+              top: Math.round(boxH / 2 - ringSize / 2),
+            },
+            ringStyle,
+          ]}
+          resizeMode="cover"
+          accessibilityLabel={accessibilityLabel}
+        />
+        <Text
+          style={[
+            styles.badgeText,
+            {
+              fontSize: v.text.fontSize,
+              lineHeight: lineH,
+              fontWeight: v.text.fontWeight,
+              position: 'absolute',
+              left: 0,
+              width: Math.round(boxW * 0.32),
+              textAlign: 'center',
+              top: Math.round((boxH - lineH) / 2),
+            },
+            textStyle,
+          ]}>
+          {displayLabel}
+        </Text>
+      </View>
+    );
+  }
+
   if (isFive) {
     return (
       <View

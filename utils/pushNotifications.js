@@ -36,7 +36,9 @@ if (Notifications) {
       const data = notification?.request?.content?.data || {};
       const hide = data.type === 'chat' && isActiveChat(data);
       return {
-        shouldShowAlert: !hide,
+        // expo-notifications 0.32 (SDK 54): shouldShowAlert is deprecated.
+        shouldShowBanner: !hide,
+        shouldShowList: !hide,
         shouldPlaySound: !hide,
         shouldSetBadge: false,
       };

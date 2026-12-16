@@ -79,8 +79,12 @@ module.exports = {
   expo: {
     name: 'pi 2701',
     slug: 'pi-frontend',
-    version: '1.0.11',
+    // 1.0.12: Expo SDK 54. runtimeVersion follows this, so OTAs made for the
+    // SDK 50 build (1.0.11) never reach this build and the other way round.
+    version: '1.0.12',
     runtimeVersion: { policy: 'appVersion' },
+    // Keep the legacy architecture for now (SDK 54 is the last SDK that allows it).
+    newArchEnabled: false,
     updates: {
       url: 'https://u.expo.dev/76dac87d-af46-4a44-96a6-88fa003f32b0',
       fallbackToCacheTimeout: 0,
@@ -102,7 +106,8 @@ module.exports = {
     },
     assetBundlePatterns: ['**/*'],
     ios: {
-      bundleIdentifier: 'com.pi.frontend',
+      // Must match the PI 2701 app in App Store Connect (Apple rejects a changed bundle id).
+      bundleIdentifier: 'app.pi2701.com',
       usesAppleSignIn: true,
       supportsTablet: true,
       ...(process.env.EXPO_PUBLIC_GOOGLE_MAPS_IOS_KEY
@@ -194,6 +199,13 @@ module.exports = {
       'expo-secure-store',
       'expo-document-picker',
       'expo-apple-authentication',
+      // Feed / ad / story playback (Mux HLS); replaces expo-av for those.
+      'expo-video',
+      // Crash and error reports (sentry.io, org chay-9q, project pi-app).
+      [
+        '@sentry/react-native/expo',
+        { organization: 'chay-9q', project: 'pi-app', url: 'https://sentry.io/' },
+      ],
       ['expo-notifications', { color: '#F7C63A' }],
       [
         'expo-location',
@@ -208,11 +220,11 @@ module.exports = {
           android: {
             // Only needed for local dev against http://localhost — never ship to production.
             usesCleartextTraffic: process.env.NODE_ENV !== 'production',
-            compileSdkVersion: 34,
-            targetSdkVersion: 35,
-            minSdkVersion: 23,
-            ndkVersion: '26.1.10909125',
-            kotlinVersion: '1.8.22',
+            // SDK/NDK/Kotlin versions come from Expo SDK 54 defaults (RN 0.81 needs compileSdk 36).
+          },
+          ios: {
+            // Apple requires iOS 15.0+ deployment target from April 2027.
+            deploymentTarget: '15.1',
           },
         },
       ],
@@ -220,6 +232,8 @@ module.exports = {
       withGoogleIosUrlScheme,
       withAndroidIndexDevEntry,
       withAndroidForceRtl,
+      // Xcode 26: every pod must target iOS 15+, same as the app.
+      ['./plugins/withIosPodsDeploymentTarget', { deploymentTarget: '15.1' }],
       './plugins/withAndroidBootSplash',
       // Survives EAS prebuild (.easignore drops local android/) — pads app above system nav.
       './plugins/withAndroidNavBarInset',

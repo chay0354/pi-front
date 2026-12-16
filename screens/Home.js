@@ -37,7 +37,11 @@ import {
   withDefaultStoryRings,
 } from '../utils/defaultStories';
 import {firstVideoUrl} from '../utils/listingGridCardFigma';
-import {cappedMuxUri, muxThumbnailUri} from '../utils/videoPlayback';
+import {
+  cappedMuxUri,
+  muxThumbnailUri,
+  resolveAdVideoPlayback,
+} from '../utils/videoPlayback';
 import {prefetchFeedVideoUri} from '../utils/feedVideoPreload';
 import {
   getBnbBusinessLogoUrl,
@@ -132,10 +136,14 @@ const resolveFeatureProjectVideoMedia = listing => {
   if (!listing) return null;
   const videoUri = firstVideoUrl(listing);
   if (!videoUri) return null;
-  // Same Mux path as TikTok feed: capped HLS + first-frame poster.
-  const uri = cappedMuxUri(videoUri, '540p');
+  // Same Mux path as TikTok feed: capped HLS + first-frame poster. In the app
+  // (expo-video) play HLS with the uploaded file as fallback.
+  const native =
+    Platform.OS !== 'web' ? resolveAdVideoPlayback(listing, '540p') : null;
+  const uri = native?.uri || cappedMuxUri(videoUri, '540p');
+  const fallbackUri = native?.fallbackUri || null;
   const posterUri = muxThumbnailUri(uri, {time: 0, width: 720}) || null;
-  return {type: 'video', uri, posterUri};
+  return {type: 'video', uri, fallbackUri, posterUri};
 };
 
 const getFeatureProjectName = listing => {
@@ -154,6 +162,7 @@ const FeatureHeroMedia = memo(function FeatureHeroMedia({
   media,
   loading,
   paused,
+  hidden = false,
   fallbackSource,
   isMuted = true,
   onProgressChange,
@@ -165,10 +174,26 @@ const FeatureHeroMedia = memo(function FeatureHeroMedia({
     );
   }
 
+  // iPhone/Android: no player while Home is hidden under another screen, so
+  // it holds no video decoder that the visible screen's video needs.
+  if (media?.type === 'video' && media.uri && hidden && Platform.OS !== 'web') {
+    return media.posterUri ? (
+      <Image
+        source={{uri: media.posterUri}}
+        style={styles.projectImage}
+        resizeMode="cover"
+        fadeDuration={0}
+      />
+    ) : (
+      <View style={[styles.projectImage, styles.projectImagePlaceholder]} />
+    );
+  }
+
   if (media?.type === 'video' && media.uri) {
     return (
       <FeedVideoPlayer
         uri={media.uri}
+        fallbackUri={media.fallbackUri || null}
         posterUri={media.posterUri || ''}
         isActive={!paused}
         prewarm={paused}
@@ -633,6 +658,7 @@ const Home = ({
             categoriesList={userCategories}
             initialCategoryId={carouselCategoryId}
             onCategorySelect={handleCategorySelect}
+            isActive={isScreenActive}
           />
         </View>
         {/* Tight header: pull up toward the carousel so the project video
@@ -659,6 +685,7 @@ const Home = ({
                 media={featureMedia}
                 loading={featureMediaLoading}
                 paused={flipped || !isScreenActive}
+                hidden={!isScreenActive}
                 fallbackSource={FALLBACK_PROJECT_IMAGE}
                 isMuted={featureMuted}
                 onProgressChange={handleFeatureProgressChange}
@@ -912,9 +939,12 @@ const styles = StyleSheet.create({
   },
   logo: {
     alignSelf: 'center',
-    width: 130,
-    height: 122,
-    marginTop: -36,
+    // Keep in step with HOME_HEADER_LOGO (intro animation lands here).
+    // iOS only; Android keeps its Home layout unchanged.
+    width: Platform.OS === 'ios' ? 143 : 130,
+    height: Platform.OS === 'ios' ? 134 : 122,
+    marginTop: Platform.OS === 'ios' ? -42 : -36,
+    marginBottom: Platform.OS === 'ios' ? -6 : 0,
     resizeMode: 'contain',
   },
   /** Hidden until splash intro logo lands here — same asset, seamless handoff. */
@@ -981,7 +1011,9 @@ const styles = StyleSheet.create({
   featureAvatarSlot: {
     position: 'absolute',
     top: 10,
-    left: 10,
+    // Android (Yoga 3) put `left` on the physical right, under the POPULAR
+    // ribbon. iOS unchanged.
+    ...(Platform.OS === 'android' ? {right: 10} : {left: 10}),
   },
   projectCardCta: {
     color: '#FFFFFF',

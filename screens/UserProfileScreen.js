@@ -18,6 +18,7 @@ import {
   Dimensions,
   FlatList,
   Platform,
+  I18nManager,
   Alert,
   Share,
   KeyboardAvoidingView,
@@ -77,7 +78,8 @@ import {
   reviewHasStarRating,
 } from '../utils/listingGridCardFigma';
 import {resolveFeedVideoPosterUri, resolveFeedVideoUri} from '../utils/feedVideoPreload';
-import {muxThumbnailUri} from '../utils/videoPlayback';
+import {muxThumbnailUri, resolveAdVideoPlayback} from '../utils/videoPlayback';
+import NativeStreamVideo from '../components/NativeStreamVideo';
 import {supabaseThumbUri} from '../utils/imageThumb';
 import {
   getListingFeedAvatarUrl,
@@ -129,6 +131,18 @@ import {
   forceRtlStyle,
 } from '../utils/rtlLayout';
 
+
+/**
+ * Profile back button: always on the physical left (the chevron points left),
+ * whatever RTL mode the native build starts in. Under forceRTL +
+ * swapLeftAndRightInRTL, `right` is drawn on the left; without the swap it is not.
+ */
+const BACK_BTN_PHYSICAL_LEFT = (() => {
+  if (Platform.OS === 'web') return {left: 10};
+  const c = I18nManager.getConstants?.() || {};
+  const swaps = I18nManager.isRTL && c.doLeftAndRightSwapInRTL !== false;
+  return swaps ? {right: 10, left: undefined} : {left: 10, right: undefined};
+})();
 const TEAL = '#2DD4BF';
 const GOLD = '#ffc40a';
 const CARD_BG = '#252436';
@@ -193,13 +207,24 @@ const isVideoLikeMediaUrl = url => {
  * Profile carousels. Android honors direction:ltr (index 0 at x=0).
  * iOS keeps the first page at the far offset, same as the story pager.
  */
-const heroCarouselListStyle = forceLtrStyle;
+/**
+ * Gallery FlatLists. FlatList (VirtualizedList, RN 0.81) mirrors its scroll
+ * offsets whenever the app is RTL (I18nManager.isRTL). Forcing the list to LTR
+ * made the native scroll and FlatList's math disagree on iOS: the wrong slide
+ * counted as visible (video frozen, dots off) and swiping flipped direction.
+ * iOS lets the list run natively RTL instead (first slide on the right, swipe
+ * right for the next), which FlatList handles itself. Android unchanged.
+ */
+// Android has the same VirtualizedList RTL mirroring, so it runs RTL natively too.
+const heroCarouselListStyle = Platform.OS === 'web' ? forceLtrStyle : null;
 
 function iosPagingOffset(index, count, pageSize) {
   const n = Math.max(1, Number(count) || 1);
   const size = Math.max(1, Number(pageSize) || 1);
   const i = Math.max(0, Math.min(n - 1, Number(index) || 0));
   if (Platform.OS !== 'ios' || n <= 1) return i * size;
+  // iOS pagers lay pages out right-to-left (IOS_RTL_PAGER_CONTENT), so the
+  // first page sits at the far end of the content.
   return (n - 1 - i) * size;
 }
 
@@ -211,8 +236,15 @@ function iosPagingIndex(scrollX, count, pageSize) {
   if (Platform.OS !== 'ios' || n <= 1) return clamped;
   return n - 1 - clamped;
 }
-/** Dots / counters stay LTR so they match swipe index on native RTL. */
-const heroCarouselDotsStyle = forceLtrStyle;
+
+/** iOS: pages right-to-left (first page at the right, swipe like Hebrew), laid
+ *  out explicitly so it doesn't depend on how the RN version handles RTL
+ *  scrolling. Pair with iosPagingOffset / iosPagingIndex. */
+const IOS_RTL_PAGER_CONTENT =
+  Platform.OS === 'ios' ? {flexDirection: 'row-reverse'} : null;
+/** Dots follow the gallery: on iOS the gallery is a native RTL list (slide 0
+ *  at the right), so its dots run right-to-left too. Android keeps LTR. */
+const heroCarouselDotsStyle = Platform.OS === 'web' ? forceLtrStyle : null;
 
 /** Profile ad hero: resolve playable video from listing + feed payload shapes. */
 const resolveLastAdHeroVideoUri = ad => {
@@ -246,8 +278,90 @@ const resolveLastAdHeroVideoUri = ad => {
   return null;
 };
 
+/**
+ * App: Mux HLS (expo-video) with the uploaded file as fallback.
+ * Web: the single URL as before.
+ */
+const resolveLastAdHeroVideoSources = ad => {
+  const single = resolveLastAdHeroVideoUri(ad);
+  if (Platform.OS === 'web' || !ad) return {uri: single, fallbackUri: null};
+  const playback = resolveAdVideoPlayback(ad);
+  if (!playback.uri) return {uri: single, fallbackUri: null};
+  let fallbackUri = playback.fallbackUri || single || null;
+  if (fallbackUri && String(fallbackUri) === String(playback.uri)) {
+    fallbackUri = null;
+  }
+  return {uri: playback.uri, fallbackUri};
+};
+
 /** Hero / fullscreen ad carousel video — sound on when active; imperative play/pause. */
-const ProfileAdHeroVideo = React.memo(function ProfileAdHeroVideo({
+const ProfileAdHeroVideo = React.memo(function ProfileAdHeroVideo(props) {
+  return Platform.OS === 'web' ? (
+    <ProfileAdHeroVideoWeb {...props} />
+  ) : (
+    <ProfileAdHeroVideoNative {...props} />
+  );
+});
+
+/** iOS/Android: expo-video, Mux HLS with the uploaded file as fallback. */
+function ProfileAdHeroVideoNative({
+  uri,
+  fallbackUri = null,
+  isActive,
+  posterUri,
+  width,
+  resizeMode = ResizeMode.COVER,
+  fillHeight = false,
+  showPlayBadge = true,
+}) {
+  const [hasFrame, setHasFrame] = useState(false);
+  useEffect(() => {
+    setHasFrame(false);
+  }, [uri]);
+
+  const slideStyle = fillHeight
+    ? {
+        width,
+        height: Dimensions.get('window').height,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#000',
+      }
+    : [styles.lastAdImage, {width}];
+
+  return (
+    <View style={slideStyle}>
+      <NativeStreamVideo
+        uri={uri}
+        fallbackUri={fallbackUri}
+        playing={!!isActive}
+        muted={!isActive}
+        loop
+        contentFit={resizeMode === ResizeMode.CONTAIN ? 'contain' : 'cover'}
+        style={fillHeight ? {width: '100%', height: '100%'} : StyleSheet.absoluteFill}
+        onFirstFrame={() => setHasFrame(true)}
+      />
+      {posterUri && (!isActive || !hasFrame) ? (
+        <Image
+          source={{uri: posterUri}}
+          style={StyleSheet.absoluteFill}
+          resizeMode={fillHeight ? 'contain' : 'cover'}
+        />
+      ) : null}
+      {showPlayBadge ? (
+        <View style={styles.lastAdHeroVideoBadge} pointerEvents="none">
+          <MaterialCommunityIcons
+            name="play-circle"
+            size={28}
+            color="rgba(255,255,255,0.9)"
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const ProfileAdHeroVideoWeb = function ProfileAdHeroVideoWeb({
   uri,
   isActive,
   posterUri,
@@ -345,7 +459,7 @@ const ProfileAdHeroVideo = React.memo(function ProfileAdHeroVideo({
       ) : null}
     </View>
   );
-});
+};
 
 const isWeb = Platform.OS === 'web';
 const baseUrl =
@@ -1511,7 +1625,8 @@ const UserProfileScreen = ({
     const mainStill = String(lastAd.main_image_url || '').trim();
     if (mainStill) pushStill(stills, mainStill);
 
-    const videoUri = resolveLastAdHeroVideoUri(lastAd);
+    const {uri: videoUri, fallbackUri: videoFallbackUri} =
+      resolveLastAdHeroVideoSources(lastAd);
     if (videoUri) {
       const posterUri =
         muxThumbnailUri(videoUri, {time: 0, width: 720}) ||
@@ -1519,10 +1634,12 @@ const UserProfileScreen = ({
         stills[0]?.uri ||
         null;
       const filteredStills = stills.filter(
-        s => String(s.uri || '').trim() !== String(videoUri).trim(),
+        s =>
+          String(s.uri || '').trim() !== String(videoUri).trim() &&
+          String(s.uri || '').trim() !== String(videoFallbackUri || '').trim(),
       );
       return [
-        {uri: videoUri, isVideo: true, posterUri},
+        {uri: videoUri, fallbackUri: videoFallbackUri, isVideo: true, posterUri},
         ...filteredStills,
       ];
     }
@@ -1799,7 +1916,7 @@ const UserProfileScreen = ({
           forceLtrStyle,
           {height: POST_GRID_PAGE_HEIGHT},
         ]}
-        contentContainerStyle={forceLtrStyle}>
+        contentContainerStyle={[forceLtrStyle, IOS_RTL_PAGER_CONTENT]}>
         {postGridPages.map((pageItems, pageIndex) => (
           <View
             key={`post-grid-page-${pageIndex}`}
@@ -3053,7 +3170,7 @@ const UserProfileScreen = ({
           !useFixedListingTopNav && (
             <TouchableOpacity
               onPress={onClose}
-              style={[styles.backBtn, {right: 10}]}
+              style={[styles.backBtn, BACK_BTN_PHYSICAL_LEFT]}
               hitSlop={{top: 20, bottom: 20, left: 20, right: 20}}>
               <MaterialCommunityIcons
                 name="chevron-left"
@@ -3160,6 +3277,7 @@ const UserProfileScreen = ({
                     extraData={`${lastAdImageIndex}-${fullScreenImageModalVisible}`}
                     horizontal
                     pagingEnabled
+                    // iOS runs RTL natively (heroCarouselListStyle); offsets stay plain.
                     inverted={false}
                     style={heroCarouselListStyle}
                     contentContainerStyle={heroCarouselListStyle}
@@ -3167,11 +3285,7 @@ const UserProfileScreen = ({
                     initialScrollIndex={0}
                     getItemLayout={(_, index) => ({
                       length: lastAdCardWidth,
-                      offset: iosPagingOffset(
-                        index,
-                        lastAdImages.length,
-                        lastAdCardWidth,
-                      ),
+                      offset: index * lastAdCardWidth,
                       index,
                     })}
                     viewabilityConfig={lastAdViewabilityConfig}
@@ -3183,6 +3297,7 @@ const UserProfileScreen = ({
                           <View style={{width: lastAdCardWidth}}>
                             <ProfileAdHeroVideo
                               uri={item.uri}
+                              fallbackUri={item.fallbackUri || null}
                               isActive={
                                 index === lastAdImageIndex &&
                                 !fullScreenImageModalVisible
@@ -4438,7 +4553,7 @@ const UserProfileScreen = ({
             <TouchableOpacity
               onPress={onClose}
               activeOpacity={0.8}
-              style={[styles.backBtn, {top: top + 10, left: 10}]}
+              style={[styles.backBtn, {top: top + 10}, BACK_BTN_PHYSICAL_LEFT]}
               hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
               <MaterialCommunityIcons
                 name="chevron-left"
@@ -4468,6 +4583,7 @@ const UserProfileScreen = ({
             }
             horizontal
             pagingEnabled
+            // iOS runs RTL natively (heroCarouselListStyle); offsets stay plain.
             inverted={false}
             style={heroCarouselListStyle}
             contentContainerStyle={heroCarouselListStyle}
@@ -4477,11 +4593,7 @@ const UserProfileScreen = ({
             initialScrollIndex={0}
             getItemLayout={(data, index) => ({
               length: Dimensions.get('window').width,
-              offset: iosPagingOffset(
-                index,
-                lastAdImages.length,
-                Dimensions.get('window').width,
-              ),
+              offset: index * Dimensions.get('window').width,
               index,
             })}
             viewabilityConfig={fullScreenViewabilityConfig}
@@ -4499,6 +4611,7 @@ const UserProfileScreen = ({
                 {item.isVideo ? (
                   <ProfileAdHeroVideo
                     uri={item.uri}
+                    fallbackUri={item.fallbackUri || null}
                     isActive={index === fullScreenImageIndex}
                     posterUri={item.posterUri}
                     width={Dimensions.get('window').width}

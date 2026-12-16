@@ -42,6 +42,7 @@ import CircleImageCropModal from '../components/CircleImageCropModal';
 import {FigmaCheckbox} from '../components/FigmaCheckbox';
 import {directoryCardMediaFrame} from '../utils/directoryCoverFrame';
 import {ProfilePictureUpload} from '../components/FormsElement/ProfilePictureUpload';
+import {Title} from '../components/FormsElement/Title';
 
 /**
  * SubscriptionFormScreen Component
@@ -659,7 +660,12 @@ const SubscriptionFormScreen = ({
     email.trim() &&
     profileMediaOk;
 
-  const renderVirtualPhoneInput = () => (
+  // Hidden in every subscription form, like the website (which never shows
+  // it there). The value is still sent as before; the real virtual number is
+  // shown later in the profile.
+  const SHOW_VIRTUAL_PHONE_IN_SIGNUP = false;
+  const renderVirtualPhoneInput = () =>
+    !SHOW_VIRTUAL_PHONE_IN_SIGNUP ? null : (
     <View style={styles.companyInputGroup}>
       {renderCompanyLabel('מספר וירטואלי')}
       <TextInput
@@ -919,6 +925,10 @@ const SubscriptionFormScreen = ({
         ) : null}
 
         <View style={styles.companyLogoWrap}>
+          {/* The logo is required in every flow: say so like the other required fields. */}
+          <View style={styles.companyLogoTitleRow}>
+            <Title text="שדה חובה" required />
+          </View>
           <TouchableOpacity
             onPress={pickCompanyLogo}
             style={styles.companyLogoTouch}>
@@ -1830,6 +1840,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: '#2a2933',
+  },
+  companyLogoTitleRow: {
+    width: '100%',
+    marginBottom: 8,
   },
   companyLogoWrap: {
     width: '100%',

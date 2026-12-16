@@ -25,6 +25,9 @@ import {getCurrentUser, getFollowHubRows, toSubscriptionId} from '../utils/api';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import * as Updates from 'expo-updates';
 import {flexStart} from '../utils/rtlLayout';
+import {LinearGradient} from 'expo-linear-gradient';
+
+const ELEVATE_VISION_LOGO = require('../assets/elevatevision/logo_white.png');
 
 /** Which JS bundle is running: embedded in the build, or an OTA update id. */
 function appBundleLabel() {
@@ -85,6 +88,7 @@ const SettingsScreen = ({
   onOpenFavorites,
   onOpenPropertyAlerts,
   onOpenFeedback,
+  onOpenElevateVision,
   onOpenSupportChat,
   onOpenTermsOfUse,
   onOpenAccessibilityStatement,
@@ -114,6 +118,7 @@ const SettingsScreen = ({
   /** Team plans (5 / 10 seats) may issue join codes and manage their marketers. */
   const isMarketingManagerUser = isMarketingManager(currentUser);
   const [followingPreviewRows, setFollowingPreviewRows] = useState([]);
+  const [elevateSlotWidth, setElevateSlotWidth] = useState(0);
   const [followingPreviewLoading, setFollowingPreviewLoading] = useState(false);
   const viewerId = toSubscriptionId(
     currentUser?.id || currentUser?.subscription_id || currentUser?.owner_id,
@@ -488,6 +493,51 @@ const SettingsScreen = ({
         </View>
       </View>
 
+      {/* Partner: Elevate Vision virtual tours — for everyone, signed in or not */}
+      <View style={[styles.section, styles.elevateSection]}>
+        <View
+          style={styles.elevateBarSlot}
+          onLayout={e => setElevateSlotWidth(e.nativeEvent.layout.width)}>
+          {elevateSlotWidth > 0 ? (() => {
+            // Same footprint as the Pi Chat bar image (1076x144, pill at x 5-1069,
+            // y 8-136), drawn with resizeMode contain inside a PI_CHAT_BAR_HEIGHT box.
+            const imgW = Math.min(
+              elevateSlotWidth,
+              PI_CHAT_BAR_HEIGHT * (1076 / 144),
+            );
+            const k = imgW / 1076;
+            // Owner asked for it a bit bigger than the הודעות bar: 20% taller, same width.
+            const barH = 128 * k * 1.2;
+            return (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => onOpenElevateVision && onOpenElevateVision()}
+                style={[
+                  styles.elevateBarWrap,
+                  {width: 1064 * k, height: barH, borderRadius: barH / 2},
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel="הפקת סיור וירטואלי Elevate Vision">
+                <LinearGradient
+                  colors={['#2E2E33', '#0B0B0D', '#000000']}
+                  start={{x: 0.5, y: 0}}
+                  end={{x: 0.5, y: 1}}
+                  style={[styles.elevateBar, {paddingHorizontal: 60 * k}]}>
+                  <Text style={styles.elevateBarText}>
+                    הפקת סיור וירטואלי
+                  </Text>
+                  <Image
+                    source={ELEVATE_VISION_LOGO}
+                    style={{height: barH * 0.56, width: barH * 0.56 * (444 / 153)}}
+                    resizeMode="contain"
+                  />
+                </LinearGradient>
+              </TouchableOpacity>
+            );
+          })() : null}
+        </View>
+      </View>
+
       {/* Subscriptions Section — guests only; hidden for all signed-in account types */}
       {!currentUser ? (
         <View style={styles.section}>
@@ -769,6 +819,35 @@ const styles = StyleSheet.create({
   section: {
     width: '100%',
     gap: 12,
+  },
+  // Owner: less black space above/below the bar (the parent column spaces sections apart).
+  elevateSection: {
+    marginVertical: -10,
+  },
+  elevateBarSlot: {
+    width: '100%',
+    minHeight: PI_CHAT_BAR_HEIGHT,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  elevateBarWrap: {
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.18)',
+  },
+  elevateBar: {
+    flex: 1,
+    // forceRTL on native: first child (the title) sits on the physical right, like "הודעות".
+    flexDirection: Platform.OS === 'web' ? 'row-reverse' : 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  elevateBarText: {
+    // Same face and size as the menu rows (cardItemText, e.g. מנוי לחברות).
+    fontSize: 16,
+    fontFamily: 'Rubik-Regular',
+    fontWeight: '400',
+    color: '#FFFFFF',
   },
   buttonsImageWrap: {
     width: '100%',

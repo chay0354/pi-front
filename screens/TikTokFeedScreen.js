@@ -65,6 +65,7 @@ import {
   prefetchFeedWindowMedia,
   resolveFeedVideoPosterUri,
   resolveFeedVideoUri,
+  resolveFeedVideoSources,
   feedScrollFocusIndex,
 } from '../utils/feedVideoPreload';
 import {fitWidthMediaLayout} from '../utils/fitWidthMedia';
@@ -151,6 +152,8 @@ function iosPagingOffset(index, count, pageSize) {
   const size = Math.max(1, Number(pageSize) || 1);
   const i = Math.max(0, Math.min(n - 1, Number(index) || 0));
   if (Platform.OS !== 'ios' || n <= 1) return i * size;
+  // iOS pagers lay pages out right-to-left (IOS_RTL_PAGER_CONTENT), so the
+  // first page sits at the far end of the content.
   return (n - 1 - i) * size;
 }
 
@@ -162,6 +165,12 @@ function iosPagingIndex(scrollX, count, pageSize) {
   if (Platform.OS !== 'ios' || n <= 1) return clamped;
   return n - 1 - clamped;
 }
+
+/** iOS: pages right-to-left (first page at the right, swipe like Hebrew), laid
+ *  out explicitly so it doesn't depend on how the RN version handles RTL
+ *  scrolling. Pair with iosPagingOffset / iosPagingIndex. */
+const IOS_RTL_PAGER_CONTENT =
+  Platform.OS === 'ios' ? {flexDirection: 'row-reverse'} : null;
 
 import {
   formatCompanyApartmentsLabel,
@@ -2178,6 +2187,7 @@ const ImageSwiper = ({
         onMomentumScrollEnd={handleSlideshowScrollEnd}
         scrollEventThrottle={16}
         style={[styles.imageSwiper, forceLtrStyle]}
+        contentContainerStyle={[forceLtrStyle, IOS_RTL_PAGER_CONTENT]}
         scrollEnabled={!isSingleImage}
         pointerEvents="auto"
       >
@@ -5570,8 +5580,9 @@ const TikTokFeedScreen = ({
   useEffect(() => {
     if (isScreenActive) {
       activateFeedVideoAt(currentIndexRef.current);
-      // Back from a profile (or any screen over the feed): the active clip
-      // sometimes stayed frozen. Check it once it has had time to resume.
+      // Back from a profile: on native the player revives itself when it
+      // becomes active again (FeedVideoPlayerNative). Web still needs a kick.
+      if (Platform.OS !== 'web') return undefined;
       const reviveTimer = setTimeout(() => {
         if (!isScreenActiveRef.current) return;
         feedVideoRefs.current.get(currentIndexRef.current)?.revive?.();
@@ -7935,7 +7946,10 @@ const TikTokFeedScreen = ({
     const isActiveFeedPage = index === currentIndex;
     const isActiveVideoPage = index === currentIndex;
     if (video.isUploaded) {
-      const feedVideoUri = resolveFeedVideoUri(video);
+      const feedVideoSources =
+        Platform.OS === 'web' ? null : resolveFeedVideoSources(video);
+      const feedVideoUri =
+        feedVideoSources?.uri || resolveFeedVideoUri(video);
       if (video.type === 'video' && feedVideoUri) {
         // Active page always mounts its player. Neighbors (±1) mount paused
         // players immediately (no settle delay) so they decode their first
@@ -7949,8 +7963,15 @@ const TikTokFeedScreen = ({
         // Unmounting it unloaded ExoPlayer, and that unload finished after
         // the user came back — playAsync then had nothing to play, so the
         // video froze. Neighbors still unmount so only one decoder stays.
+        // iPhone/Android (expo-video): while another screen is on top, the
+        // feed holds no player at all. A hidden paused player kept a hardware
+        // video decoder, so the next screen's video played sound over a
+        // frozen picture, and the feed's own clip came back frozen. Coming
+        // back mounts a fresh player for the current clip.
         const inPlayerWindow =
-          isActiveVideoPage || (isScreenActive && isPrewarmNeighbor);
+          Platform.OS !== 'web'
+            ? isScreenActive && (isActiveVideoPage || isPrewarmNeighbor)
+            : isActiveVideoPage || (isScreenActive && isPrewarmNeighbor);
         const mustMountVideoPlayer = inPlayerWindow;
         const posterUri = resolveFeedVideoPosterUri(video);
         // Text overlays are passed INTO the player so post + text render as
@@ -7970,6 +7991,7 @@ const TikTokFeedScreen = ({
           <FeedVideoPlayer
             ref={node => bindFeedVideoRef(index, node)}
             uri={feedVideoUri}
+            fallbackUri={feedVideoSources?.fallbackUri || null}
             posterUri={posterUri}
             isActive={feedVideoActive}
             prewarm={inPlayerWindow && !feedVideoActive}
@@ -8109,8 +8131,10 @@ const TikTokFeedScreen = ({
       sidebarIntroFinished,
       sidebarIntroEpoch,
       sidebarSlideshowPaused,
+      isScreenActive,
     }),
     [
+      isScreenActive,
       likedUiRevision,
       followUiRevision,
       scrollAnchorIndex,
@@ -8140,6 +8164,9 @@ const TikTokFeedScreen = ({
       followUiRevision,
       sidebarSendingFollow,
       bindFeedVideoRef,
+      // Covered by a profile / ad screen: items must re-render so their
+      // players stop (otherwise the hidden clip kept playing with sound).
+      isScreenActive,
     ],
   );
 
@@ -9417,9 +9444,10 @@ const styles = StyleSheet.create({
   },
   /** Unseen-likes count badge on the heart icon in the top bar (matches Figma 8:95127). */
   likedBadge: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
     top: 0,
-    right: 0,
+    left: 0,
     minWidth: 16,
     height: 16,
     paddingHorizontal: 3,

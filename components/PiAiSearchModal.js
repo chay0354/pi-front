@@ -772,6 +772,7 @@ const PiAiSearchModal = ({
           </View>
         ) : showPiRating ? (
           <View style={[styles.listResultActions, listRtlDirection]}>
+            {/* On iOS PiRatingBadge gives the 5 badge the same box as 1-4. */}
             <PiRatingBadge
               rating={displayPi}
               variant="list"
@@ -1009,9 +1010,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   topBarLogoWrap: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
-    left: 0,
     right: 0,
+    left: 0,
     top: 0,
     bottom: 0,
     alignItems: 'center',
@@ -1419,6 +1421,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 10,
     ...forceRtlStyle,
+  },
+  listResultFiveStarBox: {
+    width: 30,
+    alignSelf: 'center',
+    alignItems: 'flex-start',
   },
   listResultPiRow: {
     flexDirection: 'row-reverse',

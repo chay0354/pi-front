@@ -3,7 +3,8 @@
  */
 
 import Constants from 'expo-constants';
-import * as FileSystem from 'expo-file-system';
+// SDK 54: the classic API (uploadAsync, cacheDirectory, copyAsync...) lives in /legacy.
+import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
 import {
   resolveProfileDisplayName,
@@ -1398,6 +1399,29 @@ export const checkEmailAvailable = async email => {
   }
 };
 
+/**
+ * Private-user email sign-up: email a 6-digit code. Returns {success, token}
+ * (token goes back to register-regular with the code) or {success:false, error}.
+ */
+export const sendRegularEmailCode = async email => {
+  const normalizedEmail = email && String(email).trim() ? String(email).trim().toLowerCase() : '';
+  try {
+    const response = await apiFetch(`${apiBase()}/api/users/register-regular/send-code`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email: normalizedEmail}),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data?.success || !data?.token) {
+      return {success: false, error: data?.error || 'לא הצלחנו לשלוח קוד אימות. נסה שוב.'};
+    }
+    return {success: true, token: data.token};
+  } catch (error) {
+    console.error('sendRegularEmailCode error:', error);
+    return {success: false, error: 'לא הצלחנו לשלוח קוד אימות. בדוק את החיבור לאינטרנט.'};
+  }
+};
+
 export const registerRegularUser = async ({
   email,
   name = null,
@@ -1406,6 +1430,8 @@ export const registerRegularUser = async ({
   profilePictureUrl = null,
   password = null,
   bnbHostLock = null,
+  emailCode = null,
+  emailCodeToken = null,
 } = {}) => {
   const normalizedEmail = email && String(email).trim() ? String(email).trim().toLowerCase() : '';
   const pwd = password != null ? String(password) : '';
@@ -1430,6 +1456,9 @@ export const registerRegularUser = async ({
         business_address: businessAddress,
         profile_picture_url: profilePictureUrl,
         password: pwd,
+        ...(emailCodeToken
+          ? {email_code: String(emailCode || ''), email_code_token: emailCodeToken}
+          : {}),
         ...(bnbHostLock === 'private' || bnbHostLock === 'business'
           ? {bnb_host_lock: bnbHostLock}
           : {}),

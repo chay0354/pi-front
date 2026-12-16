@@ -41,6 +41,7 @@ export {default as SecretCodeRecoverySentScreen} from './SecretCodeRecoverySentS
 export {default as FavoritesScreen} from './FavoritesScreen';
 export {default as PropertyAlertsScreen} from './PropertyAlertsScreen';
 export {default as FeedbackSuggestionScreen} from './FeedbackSuggestionScreen';
+export {default as ElevateVisionScreen} from './ElevateVisionScreen';
 export {default as SupportChatScreen} from './SupportChatScreen';
 export {default as TermsOfUseScreen} from './TermsOfUseScreen';
 export {default as AccessibilityStatementScreen} from './AccessibilityStatementScreen';

@@ -3410,9 +3410,10 @@ const styles = StyleSheet.create({
   },
   /** Centered on the full header width, not on the space left beside the back arrow. */
   headerTitleWrap: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
-    left: 0,
     right: 0,
+    left: 0,
     bottom: 20,
     justifyContent: 'center',
   },

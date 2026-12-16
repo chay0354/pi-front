@@ -16,7 +16,9 @@
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9weGVydWFzb3dvYXliY2Vza3lwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk1MDYyMzcsImV4cCI6MjA4NTA4MjIzN30.pJAaMued3jpnmS9D1pt6zmpNytcvzkhBVBk-TBQFs8w",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "965378472819-ldlt6e207oh67p0ugcbhi7i4afo1ck49.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "965378472819-gjekb045h12jl9naea66mnpi8gqvtln4.apps.googleusercontent.com",
-        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "965378472819-nfjkaacsv3df931eviblavrkcr5hqoga.apps.googleusercontent.com"
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "965378472819-nfjkaacsv3df931eviblavrkcr5hqoga.apps.googleusercontent.com",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://a9e66ac2fc4ac21dff621bcf29992ccd@o4512600470978560.ingest.us.sentry.io/4512600473862144",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
       },
       "ios": {
         "simulator": false
@@ -37,7 +39,9 @@
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9weGVydWFzb3dvYXliY2Vza3lwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk1MDYyMzcsImV4cCI6MjA4NTA4MjIzN30.pJAaMued3jpnmS9D1pt6zmpNytcvzkhBVBk-TBQFs8w",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "965378472819-ldlt6e207oh67p0ugcbhi7i4afo1ck49.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "965378472819-gjekb045h12jl9naea66mnpi8gqvtln4.apps.googleusercontent.com",
-        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "965378472819-nfjkaacsv3df931eviblavrkcr5hqoga.apps.googleusercontent.com"
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "965378472819-nfjkaacsv3df931eviblavrkcr5hqoga.apps.googleusercontent.com",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://a9e66ac2fc4ac21dff621bcf29992ccd@o4512600470978560.ingest.us.sentry.io/4512600473862144",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
       },
       "cache": {
         "disabled": true
@@ -60,12 +64,34 @@
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9weGVydWFzb3dvYXliY2Vza3lwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk1MDYyMzcsImV4cCI6MjA4NTA4MjIzN30.pJAaMued3jpnmS9D1pt6zmpNytcvzkhBVBk-TBQFs8w",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "965378472819-ldlt6e207oh67p0ugcbhi7i4afo1ck49.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "965378472819-gjekb045h12jl9naea66mnpi8gqvtln4.apps.googleusercontent.com",
-        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "965378472819-nfjkaacsv3df931eviblavrkcr5hqoga.apps.googleusercontent.com"
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "965378472819-nfjkaacsv3df931eviblavrkcr5hqoga.apps.googleusercontent.com",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://a9e66ac2fc4ac21dff621bcf29992ccd@o4512600470978560.ingest.us.sentry.io/4512600473862144",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
       },
       "android": {
         "buildType": "app-bundle"
       },
-      "autoIncrement": true
+      "autoIncrement": true,
+      "ios": {
+        "image": "macos-tahoe-26.5-xcode-26.6"
+      }
+    },
+    "simulator": {
+      "extends": "production",
+      "channel": "simulator",
+      "distribution": "internal",
+      "ios": {
+        "simulator": true,
+        "image": "macos-tahoe-26.5-xcode-26.6"
+      }
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "ascAppId": "6793109013",
+        "appleTeamId": "H3PKRPASPW"
+      }
     }
   }
 }

@@ -78,6 +78,7 @@ import {
   FavoritesScreen,
   PropertyAlertsScreen,
   FeedbackSuggestionScreen,
+  ElevateVisionScreen,
   SupportChatScreen,
   TermsOfUseScreen,
   AccessibilityStatementScreen,
@@ -219,6 +220,7 @@ const screenName = {
   favorites: 'favorites',
   propertyAlerts: 'propertyAlerts',
   feedbackSuggestion: 'feedbackSuggestion',
+  elevateVision: 'elevateVision',
   supportChat: 'supportChat',
   termsOfUse: 'termsOfUse',
   accessibilityMenu: 'accessibilityMenu',
@@ -2792,8 +2794,9 @@ function App() {
                     setCompanyPlan(null);
                     setCurrentScreen(screenName.companyPlan);
                   } else if (type === subscriptionTypes.business) {
+                    // Like the website: no plan picker for business, straight to the subscription screen.
                     setCompanyPlan(null);
-                    setCurrentScreen(screenName.businessPlan);
+                    setCurrentScreen(screenName.subscriptionBusiness);
                   } else if (type === subscriptionTypes.professional) {
                     setCurrentScreen(screenName.subscriptionProfessional);
                   } else if (type === subscriptionTypes.projectMarketer) {
@@ -2858,6 +2861,7 @@ function App() {
                   }
                   setCurrentScreen(screenName.feedbackSuggestion);
                 }}
+                onOpenElevateVision={() => setCurrentScreen(screenName.elevateVision)}
                 onOpenSupportChat={() => setCurrentScreen(screenName.supportChat)}
                 onOpenTermsOfUse={() => setCurrentScreen(screenName.termsOfUse)}
                 onOpenAccessibilityMenu={() =>
@@ -2928,6 +2932,11 @@ function App() {
             {currentScreen === screenName.supportChat && (
               <SupportChatScreen
                 currentUser={currentUser}
+                onClose={() => setCurrentScreen(screenName.settings)}
+              />
+            )}
+            {currentScreen === screenName.elevateVision && (
+              <ElevateVisionScreen
                 onClose={() => setCurrentScreen(screenName.settings)}
               />
             )}
@@ -3374,7 +3383,7 @@ function App() {
             )}
             {currentScreen === screenName.subscriptionBusiness && (
               <SubscriptionScreen
-                onClose={() => setCurrentScreen(screenName.businessPlan)}
+                onClose={() => setCurrentScreen(screenName.settings)}
                 onStart={() =>
                   setCurrentScreen(screenName.subscriptionFormBusiness)
                 }

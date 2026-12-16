@@ -3695,9 +3695,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   uploadProgressWrap: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
-    left: 0,
     right: 0,
+    left: 0,
     bottom: 0,
     paddingHorizontal: 16,
     paddingBottom: 6,
@@ -4289,9 +4290,10 @@ const styles = StyleSheet.create({
     lineHeight: 26,
   },
   hashtagBadge: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
     top: -2,
-    right: -2,
+    left: -2,
     minWidth: 18,
     height: 18,
     paddingHorizontal: 4,

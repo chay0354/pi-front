@@ -183,6 +183,7 @@ export function PublishAdButton({
             </View>
 
             <Animated.Text
+              allowFontScaling={false}
               style={[styles.loadingText, {opacity: labelOpacity}]}>
               {isEditing ? saveLoadingLabel : 'מפרסם...'}
             </Animated.Text>
