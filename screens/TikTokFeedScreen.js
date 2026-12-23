@@ -28,6 +28,7 @@ import {
 } from 'react-native';
 import {useSafeAreaFrame, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {track} from '../utils/analytics';
+import {areasMatchFilter} from '../utils/areaFilter';
 import {useAndroidKeyboardComposer} from '../utils/androidKeyboardComposer';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -909,94 +910,57 @@ const _sqm = v => {
 };
 
 /**
- * Max מ"ר from `project_offers` for חדש מקבלן company project ads (דירות 3/4/5, גן, פנטהאוז, בתים, משרד…).
- * When `typeIds` is set (סוג), only the areas relevant to those options count; else max of all `*_area` in offers, then `listing.area`.
+ * Every מ"ר offered in `project_offers` for חדש מקבלן company project ads (דירות 3/4/5, גן, פנטהאוז, בתים, משרד…).
+ * When `typeIds` is set (סוג), only the areas relevant to those options count; else all `*_area` in offers, then `listing.area`.
  */
-function newDeveloperMeterComparableSqm(listing, typeIds) {
-  const po = listing?.project_offers;
-  const fallback = _sqm(listing?.area);
-  const ids = (Array.isArray(typeIds) ? typeIds : [])
-    .map(t => {
-      const s = String(t || '').trim();
-      if (s === 'apartments') return 'apartment';
-      return s;
-    })
-    .filter(Boolean);
-
-  const maxOfKeys = keys => {
-    if (!po || typeof po !== 'object') return 0;
-    return Math.max(0, ...keys.map(k => _sqm(po[k])));
-  };
-
-  const allOfferAreasMax = () => {
-    if (!po || typeof po !== 'object') return 0;
-    let m = 0;
-    for (const k of Object.keys(po)) {
-      if (!k.endsWith('_area')) continue;
-      if (k.includes('balcony')) continue;
-      const x = _sqm(po[k]);
-      if (x > m) m = x;
-    }
-    return m;
-  };
-
-  const officeOrCommerceAreasMax = () => {
-    if (!po || typeof po !== 'object') return 0;
-    let m = 0;
-    for (const k of Object.keys(po)) {
-      if (!k.endsWith('_area') || k.includes('balcony')) continue;
-      if (
-        /(office|whole_floor|store|warehouse|commercial|industrial|shopping)/i.test(
-          k,
-        )
-      ) {
-        const x = _sqm(po[k]);
-        if (x > m) m = x;
-      }
-    }
-    return m;
-  };
-
+function newDeveloperOfferedAreas(listing, typeIds) {
+  const po =
+    listing?.project_offers && typeof listing.project_offers === 'object'
+      ? listing.project_offers
+      : {};
+  const areasOf = keys => keys.map(k => _sqm(po[k])).filter(x => x > 0);
+  const allKeys = Object.keys(po).filter(
+    k => k.endsWith('_area') && !k.includes('balcony'),
+  );
   const byTypeId = id => {
     switch (id) {
       case 'apartment':
-        return maxOfKeys(['rooms_3_area', 'rooms_4_area', 'rooms_5_area']);
+      case 'apartments':
+        return areasOf(['rooms_3_area', 'rooms_4_area', 'rooms_5_area']);
       case 'garden':
-        return _sqm(po?.garden_area);
+        return areasOf(['garden_area']);
       case 'penthouses':
-        return _sqm(po?.penthouse_area);
+        return areasOf(['penthouse_area']);
       case 'private_houses':
-        return _sqm(po?.private_area);
+        return areasOf(['private_area']);
       case 'villas':
-        return Math.max(
-          _sqm(po?.private_area),
-          _sqm(po?.penthouse_area),
-          _sqm(po?.garden_area),
-        );
+        return areasOf(['private_area', 'penthouse_area', 'garden_area']);
       case 'offices':
       case 'commercial':
-        return officeOrCommerceAreasMax();
+        return areasOf(
+          allKeys.filter(k =>
+            /(office|whole_floor|store|warehouse|commercial|industrial|shopping)/i.test(
+              k,
+            ),
+          ),
+        );
       case 'religious_sector':
-        return allOfferAreasMax();
+        return areasOf(allKeys);
       default:
-        return 0;
+        return [];
     }
   };
 
-  if (ids.length === 0) {
-    const m = allOfferAreasMax();
-    return m > 0 ? m : fallback;
-  }
-
-  let best = 0;
-  for (const id of ids) {
-    const v = byTypeId(id);
-    if (v > best) best = v;
-  }
-  if (best > 0) return best;
-  const m2 = allOfferAreasMax();
-  return m2 > 0 ? m2 : fallback;
+  const ofTypes = (Array.isArray(typeIds) ? typeIds : []).flatMap(t =>
+    byTypeId(String(t || '').trim()),
+  );
+  if (ofTypes.length > 0) return ofTypes;
+  const all = areasOf(allKeys);
+  return all.length > 0 ? all : [_sqm(listing?.area)];
 }
+
+const newDeveloperMeterComparableSqm = (listing, typeIds) =>
+  Math.max(...newDeveloperOfferedAreas(listing, typeIds));
 
 /** Positive integer room count, else 0 */
 const _roomNum = v => {
@@ -4835,6 +4799,7 @@ const TikTokFeedScreen = ({
       const {
         rooms: minRooms,
         area: minArea,
+        areaMax: maxArea,
         floor: minFloor,
         parking: minParking,
         balcony: minBalcony,
@@ -4877,18 +4842,10 @@ const TikTokFeedScreen = ({
             : l.rooms != null && roomsMatch(l.rooms, minRooms);
           if (!ok) return false;
         }
-        if (minArea != null) {
-          if (newFromDevRoomsMinSqm) {
-            if (
-              newDeveloperMeterComparableSqm(l, typeIdsForNfdRooms) <
-              Number(minArea)
-            ) {
-              return false;
-            }
-          } else if (l.area == null || Number(l.area) < minArea) {
-            return false;
-          }
-        }
+        const areas = newFromDevRoomsMinSqm
+          ? newDeveloperOfferedAreas(l, typeIdsForNfdRooms)
+          : [Number(l.area)];
+        if (!areasMatchFilter(areas, minArea, maxArea)) return false;
         if (
           minFloor != null &&
           (l.floor == null || Number(l.floor) < minFloor)

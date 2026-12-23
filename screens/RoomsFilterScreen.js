@@ -15,6 +15,8 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import FilterSaveButton from '../components/FilterSaveButton';
 import FilterScreenBackBar from '../components/FilterScreenBackBar';
 import AmenityQuantityPill from '../components/AmenityQuantityPill';
+import AreaRangeFilter from '../components/AreaRangeFilter';
+import {AREA_FILTER_CAP, areaBoundsToFilter} from '../utils/areaFilter';
 import {flexStart, forceLtrStyle, getSheetBottomInset} from '../utils/rtlLayout';
 
 const BG = '#2B2A39';
@@ -59,7 +61,6 @@ const shiftRoomStep = (value, dir) =>
 function StepperRow({
   label,
   value,
-  suffix = '',
   onMinus,
   onPlus,
   onCommitValue,
@@ -141,7 +142,6 @@ function StepperRow({
             style={styles.counterValueInput}
             textAlign="center"
           />
-          {!!suffix && <Text style={styles.counterValueSuffix}>{suffix}</Text>}
         </View>
         <View style={styles.counterDivider} />
         <TouchableOpacity style={styles.counterButtonRight} onPress={() => step(onMinus)}>
@@ -164,7 +164,10 @@ const RoomsFilterScreen = ({
   const compact = screenHeight < 760;
   const isBnb = selectedCategory === 5 || selectedCategory === '5';
 
-  const [area, setArea] = useState(initialFilter?.area ?? 60);
+  const [area, setArea] = useState({
+    min: initialFilter?.area ?? 0,
+    max: initialFilter?.areaMax ?? AREA_FILTER_CAP,
+  });
   const [rooms, setRooms] = useState(() => {
     const initial = initialFilter?.rooms ?? 2;
     return ROOM_STEPS.includes(initial) ? initial : nearestRoomStep(initial) ?? 2;
@@ -200,7 +203,7 @@ const RoomsFilterScreen = ({
         });
       } else {
         onSave({
-          area,
+          ...areaBoundsToFilter(area.min, area.max),
           rooms,
           floor,
           parking: parkingEnabled ? parkingValue : null,
@@ -280,16 +283,6 @@ const RoomsFilterScreen = ({
           <Text style={styles.title}>חדרים</Text>
         </View>
 
-        {!isBnb && (
-          <StepperRow
-            label="שטח הנכס"
-            value={area}
-            suffix='מ"ר'
-            onMinus={() => setArea(v => Math.max(1, Number(v) - 1))}
-            onPlus={() => setArea(v => Number(v) + 1)}
-            onCommitValue={next => setArea(Math.max(1, next))}
-          />
-        )}
         <StepperRow
           label="מספר חדרים"
           value={rooms}
@@ -353,6 +346,15 @@ const RoomsFilterScreen = ({
           onToggle={() => setMamad(!mamad)}
         />
         <View style={styles.divider} />
+
+        {!isBnb && (
+          <AreaRangeFilter
+            label="שטח הנכס"
+            min={area.min}
+            max={area.max}
+            onChange={(min, max) => setArea({min, max})}
+          />
+        )}
       </ScrollView>
 
       <View
@@ -444,11 +446,6 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
     paddingHorizontal: 0,
     textAlign: 'center',
-  },
-  counterValueSuffix: {
-    color: '#fff',
-    fontSize: 18,
-    fontFamily: 'Rubik-Medium',
   },
   divider: {
     height: 1,
