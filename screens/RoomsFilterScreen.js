@@ -39,6 +39,7 @@ const formatRoomStep = value => {
 
 const nearestRoomStep = raw => {
   const text = String(raw ?? '').trim().replace(',', '.');
+  if (!text) return null;
   if (text === '6+' || text === '6 +') return '6+';
   const n = Number(text);
   if (!Number.isFinite(n)) return null;
@@ -55,8 +56,16 @@ const roomStepIndex = value => {
   return idx < 0 ? 0 : idx;
 };
 
-const shiftRoomStep = (value, dir) =>
-  ROOM_STEPS[Math.max(0, Math.min(ROOM_STEPS.length - 1, roomStepIndex(value) + dir))];
+/** `null` is "הכל" (no filter) and sits one step below the first value. */
+const shiftRoomStep = (value, dir) => {
+  const index = (value == null ? -1 : roomStepIndex(value)) + dir;
+  return index < 0 ? null : ROOM_STEPS[Math.min(ROOM_STEPS.length - 1, index)];
+};
+
+const shiftFloor = (value, dir) => {
+  const next = (value == null ? -1 : Number(value)) + dir;
+  return next < 0 ? null : next;
+};
 
 function StepperRow({
   label,
@@ -66,7 +75,12 @@ function StepperRow({
   onCommitValue,
   halfRooms = false,
 }) {
-  const shown = halfRooms ? formatRoomStep(ROOM_STEPS[roomStepIndex(value)]) : String(value ?? '');
+  const shown =
+    value == null
+      ? ''
+      : halfRooms
+        ? formatRoomStep(ROOM_STEPS[roomStepIndex(value)])
+        : String(value);
   const shownRef = React.useRef(shown);
   shownRef.current = shown;
   const inputRef = React.useRef(null);
@@ -76,6 +90,10 @@ function StepperRow({
   const display = draft == null ? shown : draft;
 
   const commitText = text => {
+    if (!String(text ?? '').trim()) {
+      onCommitValue(null);
+      return;
+    }
     if (halfRooms) {
       const next = nearestRoomStep(text);
       if (next == null) setDraft(null);
@@ -116,6 +134,9 @@ function StepperRow({
           <TextInput
             ref={inputRef}
             value={display}
+            placeholder="הכל"
+            placeholderTextColor="#fff"
+            accessibilityLabel={label}
             onChangeText={text => {
               if (skipCommit.current) {
                 inputRef.current?.setNativeProps?.({text: shownRef.current});
@@ -169,10 +190,10 @@ const RoomsFilterScreen = ({
     max: initialFilter?.areaMax ?? AREA_FILTER_CAP,
   });
   const [rooms, setRooms] = useState(() => {
-    const initial = initialFilter?.rooms ?? 2;
-    return ROOM_STEPS.includes(initial) ? initial : nearestRoomStep(initial) ?? 2;
+    const initial = initialFilter?.rooms ?? null;
+    return ROOM_STEPS.includes(initial) ? initial : nearestRoomStep(initial);
   });
-  const [floor, setFloor] = useState(initialFilter?.floor ?? 2);
+  const [floor, setFloor] = useState(initialFilter?.floor ?? null);
   const [parkingEnabled, setParkingEnabled] = useState(
     initialFilter != null && initialFilter.parking != null,
   );
@@ -190,8 +211,11 @@ const RoomsFilterScreen = ({
 
   const handleSave = () => {
     if (onSave) {
+      // Nothing chosen saves as no filter, the same as "נקה".
+      const save = filter =>
+        onSave(Object.values(filter).some(v => v != null) ? filter : null);
       if (isBnb) {
-        onSave({
+        save({
           rooms,
           area: null, // BnB UI has no area input in the design
           floor,
@@ -202,7 +226,7 @@ const RoomsFilterScreen = ({
           freeParking: freeParking || null,
         });
       } else {
-        onSave({
+        save({
           ...areaBoundsToFilter(area.min, area.max),
           rooms,
           floor,
@@ -294,9 +318,9 @@ const RoomsFilterScreen = ({
         <StepperRow
           label="קומה"
           value={floor}
-          onMinus={() => setFloor(v => Math.max(0, Number(v) - 1))}
-          onPlus={() => setFloor(v => Number(v) + 1)}
-          onCommitValue={next => setFloor(Math.max(0, next))}
+          onMinus={() => setFloor(v => shiftFloor(v, -1))}
+          onPlus={() => setFloor(v => shiftFloor(v, 1))}
+          onCommitValue={setFloor}
         />
 
         <CheckRow
