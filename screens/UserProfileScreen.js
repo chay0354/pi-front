@@ -1476,6 +1476,8 @@ const UserProfileScreen = ({
     track('contact_made', {
       channel,
       listing_id: listingId || undefined,
+      // Who received it, so leads can be split by profession.
+      target_id: creatorId || undefined,
       target_account_type:
         resolvedCreator?.subscription_type ||
         user?.subscription_type ||
