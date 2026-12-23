@@ -1,9 +1,7 @@
 import {useState} from 'react';
 import TermsOfUseScreen from '../account/screens/TermsOfUseScreen';
+import {COOKIE_CONSENT_KEY} from './cookieConsentKey';
 import styles from './CookieConsent.module.css';
-
-/** Saved choice: 'all' (approved) or 'essential' (only what the site needs to work). */
-export const COOKIE_CONSENT_KEY = 'pi_cookie_consent';
 
 export function readCookieConsent() {
   try {

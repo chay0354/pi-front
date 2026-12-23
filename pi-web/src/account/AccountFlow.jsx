@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
+import {trackScreen} from '../analytics/analytics';
 import {useSession} from '../auth/session';
 import {subscriptionTypes} from './constants';
 import LoginScreen from './screens/LoginScreen';
@@ -54,6 +55,11 @@ export default function AccountFlow({start, onExit}) {
     },
     [setCurrentUser],
   );
+
+  const topScreen = stack[stack.length - 1]?.screen;
+  useEffect(() => {
+    if (topScreen) trackScreen(`account_${topScreen}`);
+  }, [topScreen]);
 
   useEffect(() => {
     // Capture phase so the menu underneath never sees this Escape; open crop modals handle their own.

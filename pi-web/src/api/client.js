@@ -3,6 +3,7 @@
  * Set VITE_API_URL to point at a local pi-back. Production defaults live in publicConfig.js.
  */
 
+import {track, trackApiCall} from '../analytics/analytics';
 import {API_URL, SUPABASE_ANON_KEY, SUPABASE_URL} from '../publicConfig';
 
 const DEFAULT_TIMEOUT_MS = 30000;
@@ -17,7 +18,9 @@ export async function apiFetch(url, {timeoutMs = DEFAULT_TIMEOUT_MS, signal, ...
   const onAbort = () => controller.abort();
   signal?.addEventListener('abort', onAbort);
   try {
-    return await fetch(url, {...init, signal: controller.signal});
+    const response = await fetch(url, {...init, signal: controller.signal});
+    if (response.ok) trackApiCall(init.method, url, init.body);
+    return response;
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', onAbort);
@@ -961,6 +964,13 @@ export async function registerRegularUser({
   }
 }
 
+/** Google and Apple use one route for both, so the reply says which one it was. */
+function trackSocialAuth(method, data) {
+  if (!data?.success) return;
+  if (data.created === true) track('signup_completed', {flow: 'private', account_type: 'user', method});
+  else track('logged_in', {method});
+}
+
 /** Sign in or register a regular user with a Google ID token (verified on pi-back). */
 export async function loginOrRegisterWithGoogle(
   idToken,
@@ -984,6 +994,7 @@ export async function loginOrRegisterWithGoogle(
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) return {success: false, error: data?.error || 'Google sign-in failed', subscription: null};
+    trackSocialAuth('google', data);
     return data;
   } catch (error) {
     return {success: false, error: error.message, subscription: null};
@@ -1014,6 +1025,7 @@ export async function loginOrRegisterWithApple(
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) return {success: false, error: data?.error || 'Apple sign-in failed', subscription: null};
+    trackSocialAuth('apple', data);
     return data;
   } catch (error) {
     return {success: false, error: error.message, subscription: null};

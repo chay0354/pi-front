@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {track} from '../analytics/analytics';
 import iconDots from '../assets/figma/feed/icon-dots.svg';
 import profileRing from '../assets/figma/feed/profile-ring.svg';
 import profileRingUser from '../assets/figma/feed/profile-ring-user.svg';
@@ -1203,6 +1204,11 @@ export default function FeedCard({item, active, fitPostMedia = false}) {
     const ownerId = String(item.raw?.subscription_id || item.raw?.owner_id || '').trim();
     if (item.id && (!userId || !ownerId || ownerId !== String(userId))) {
       recordListingContact(item.id, userId);
+      track('contact_made', {
+        channel: 'chat',
+        listing_id: String(item.id),
+        target_account_type: item.raw?.subscription_type || undefined,
+      });
     }
     onOpenChat(peer);
   };

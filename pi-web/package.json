@@ -17,6 +17,7 @@
     "@supabase/supabase-js": "^2.117.2",
     "hls.js": "^1.7.3",
     "html2canvas": "^1.4.1",
+    "posthog-js": "^1.467.8",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },

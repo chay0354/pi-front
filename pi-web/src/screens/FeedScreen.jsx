@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {track} from '../analytics/analytics';
 import TopBar from '../components/TopBar';
 import LeftRail, {FILTER_PANELS, slotKindIcon} from '../components/LeftRail';
 import FilterPopup from '../components/FilterPopup';
@@ -389,6 +390,9 @@ export default function FeedScreen({
               setAwaitingSearch(value ? String(value).trim() : null);
             } else {
               setFeedFilters(prev => ({...prev, [openSheet.filterKey]: value}));
+              if (isFilterValueActive(value)) {
+                track('property_search', {method: 'filter', filter: openSheet.filterKey, category: Number(category)});
+              }
             }
           }}
           onClose={closePanel}

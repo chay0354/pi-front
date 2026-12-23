@@ -13,6 +13,7 @@ import {useSession} from './auth/session';
 import AccountFlow, {subscriptionEntry} from './account/AccountFlow';
 import {getChatUnreadCount} from './api/chat';
 import CookieConsent from './components/CookieConsent';
+import {syncAnalyticsUser, trackScreen} from './analytics/analytics';
 import SplashScreen from './components/SplashScreen';
 
 const PublishFlow = lazy(() => import('./publish/PublishFlow'));
@@ -222,6 +223,23 @@ export default function App() {
     () => ({open: openProfile, active: !baseCovered, current: null}),
     [openProfile, baseCovered],
   );
+
+  useEffect(() => {
+    syncAnalyticsUser(currentUser);
+  }, [currentUser]);
+
+  // The topmost layer is the screen the visitor is on. The account flow reports its own steps.
+  let screenName = route.screen;
+  if (phone) screenName = 'desktopOnlyNotice';
+  else if (account) screenName = null;
+  else if (profiles.length > 0) screenName = 'userProfile';
+  else if (chat) screenName = 'chat';
+  else if (publish) screenName = publish.screen;
+  else if (personal) screenName = personal.screen;
+  else if (menuOpen) screenName = 'settings';
+  useEffect(() => {
+    if (screenName) trackScreen(screenName);
+  }, [screenName]);
 
   if (phone) return <DesktopOnlyNotice />;
 

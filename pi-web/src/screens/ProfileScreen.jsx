@@ -1,5 +1,6 @@
 import {Fragment, useCallback, useEffect, useRef, useState} from 'react';
 import {mdiClose, mdiHeart, mdiHeartOutline, mdiShareVariant} from '@mdi/js';
+import {track} from '../analytics/analytics';
 import {persistAdLike, useIsLiked} from '../feed/likedListings';
 import {cancelFollowRequest, getFollowStatus, recordListingContact, sendFollowRequest, submitReview, toSubscriptionId, unfollowUser} from '../api/client';
 import {useSession} from '../auth/session';
@@ -572,9 +573,18 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
     const viewerId = currentUser?.id || currentUser?.subscription_id || null;
     recordListingContact(listingId, viewerId);
   };
+  const trackContact = (name, channel) => {
+    const listingId = vm.isListingFromFeed && user?.id != null ? String(user.id).trim() : '';
+    track(name, {
+      channel,
+      listing_id: listingId || undefined,
+      target_account_type: user?.subscription_type || undefined,
+    });
+  };
   const handleChatPress = () => {
     if (isOwn) return;
     recordInquiry();
+    trackContact('contact_made', 'chat');
     const email = String(vm.displayEmail || user?.creator_email || user?.email || '')
       .trim()
       .toLowerCase();
@@ -701,9 +711,11 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
         return;
       }
       setCtaPhoneRevealed(true);
+      trackContact('phone_revealed', 'phone');
       return;
     }
     recordInquiry();
+    trackContact('contact_made', 'phone');
     onCall(vm.dialContactPhone);
   };
   const revealContactPhones = () => {

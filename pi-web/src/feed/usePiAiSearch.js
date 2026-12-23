@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react';
 import {getListings, piAiSearchListings} from '../api/client';
+import {track} from '../analytics/analytics';
 import {hasFeedContent} from './listingRules';
 import {
   buildListingAiSummary,
@@ -107,7 +108,10 @@ export function usePiAiSearch(query) {
     setState({status: 'loading', query: q, rows: [], message: buildPiAiSearchingMessage(q, parsePiAiQuery(q))});
     runPiAiSearch(q, controller.signal)
       .then(({rows, message}) => {
-        if (!controller.signal.aborted) setState({status: 'ready', query: q, rows, message});
+        if (!controller.signal.aborted) {
+          setState({status: 'ready', query: q, rows, message});
+          track('property_search', {method: 'ai', results: rows.length});
+        }
       })
       .catch(() => {
         if (!controller.signal.aborted) {
