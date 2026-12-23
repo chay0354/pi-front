@@ -4164,7 +4164,6 @@ const ChatScreen = ({
                     multiline
                     maxLength={2000}
                     editable={composerActive}
-                    writingDirection="rtl"
                     {...(Platform.OS === 'web'
                       ? {id: 'pi-chat-composer-textarea'}
                       : {})}
@@ -4771,8 +4770,6 @@ const ChatScreen = ({
               onChangeText={setGroupDescDraft}
               multiline
               maxLength={2000}
-              textAlign={hebrewTextAlign}
-              writingDirection="rtl"
               {...(Platform.OS === 'web' ? {id: 'pi-group-desc-input'} : {})}
             />
           </View>
@@ -5153,6 +5150,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: 'Rubik-Regular',
     textAlignVertical: 'top',
+    ...physicalRightInputStyle,
     backgroundColor: 'rgba(0,0,0,0.2)',
   },
   groupAddMembersBtnWrap: {
@@ -6370,8 +6368,7 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 14,
     lineHeight: 18,
-    textAlign: hebrewTextAlign,
-    writingDirection: 'rtl',
+    ...physicalRightInputStyle,
     backgroundColor: 'transparent',
     ...(Platform.OS === 'ios' && {
       paddingTop: 2,
