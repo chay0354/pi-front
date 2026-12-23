@@ -156,6 +156,13 @@ import * as SplashScreen from 'expo-splash-screen';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+/** Account that received the contact (analytics only). A listing's own id is not an account. */
+const contactTargetId = u => {
+  const id =
+    u?.subscription_id || u?.owner_id || (isAdsListingRecord(u) ? null : u?.id);
+  return id ? String(id) : undefined;
+};
+
 const screenName = {
   home: 'home',
   tikTokFeed: 'tikTokFeed',
@@ -2010,6 +2017,12 @@ function App() {
                   };
                   setSharedListingForChat(fromFeedListing ? u : null);
                   setSelectedConversation(conversation);
+                  track('contact_made', {
+                    channel: 'chat',
+                    target_id: contactTargetId(u),
+                    target_account_type:
+                      u?.subscription_type || subscriptionTypes.professional,
+                  });
                   setChatReturnScreen(screenName.professionalsDirectory);
                   setCurrentScreen(screenName.chat);
                 }}
@@ -2073,6 +2086,12 @@ function App() {
                   };
                   setSharedListingForChat(fromFeedListing ? u : null);
                   setSelectedConversation(conversation);
+                  track('contact_made', {
+                    channel: 'chat',
+                    target_id: contactTargetId(u),
+                    target_account_type:
+                      u?.subscription_type || subscriptionTypes.professional,
+                  });
                   setChatReturnScreen(screenName.professionalFlyer);
                   setCurrentScreen(screenName.chat);
                 }}
@@ -2082,6 +2101,13 @@ function App() {
                     Alert.alert('', 'אין מספר טלפון');
                     return;
                   }
+                  track('contact_made', {
+                    channel: 'phone',
+                    target_id: contactTargetId(profileUser),
+                    target_account_type:
+                      profileUser?.subscription_type ||
+                      subscriptionTypes.professional,
+                  });
                   Linking.openURL(`tel:${tel.replace(/[^\d+]/g, '')}`).catch(
                     () => Alert.alert('', `חייג ${tel}`),
                   );

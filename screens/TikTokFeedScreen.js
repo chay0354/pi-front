@@ -27,6 +27,7 @@ import {
   Keyboard,
 } from 'react-native';
 import {useSafeAreaFrame, useSafeAreaInsets} from 'react-native-safe-area-context';
+import {track} from '../utils/analytics';
 import {useAndroidKeyboardComposer} from '../utils/androidKeyboardComposer';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -4447,6 +4448,18 @@ const TikTokFeedScreen = ({
         text,
         uploadedImageUrl,
       );
+      if (
+        result?.comment &&
+        postForPublisher?.subscription_type === 'professional'
+      ) {
+        // post_commented is sent for every post; this one is only for professionals' posts.
+        const ownerId =
+          postForPublisher.subscription_id || postForPublisher.owner_id;
+        track('pro_post_commented', {
+          listing_id: String(postId),
+          target_id: ownerId ? String(ownerId) : undefined,
+        });
+      }
       if (result?.comment) {
         const s = normalizePostComment(result.comment);
         setCommentsByPost(prev => ({
