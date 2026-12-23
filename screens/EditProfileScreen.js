@@ -35,7 +35,7 @@ import {
   buildProfilePhotoSavePayload,
 } from '../utils/userProfileImage';
 import {updateSubscriptionProfile, uploadProfilePicture, uploadFile} from '../utils/api';
-import {hebrewTextAlign} from '../utils/rtlLayout';
+import {hebrewTextAlign, physicalRightInputStyle} from '../utils/rtlLayout';
 import {ensureMediaLibraryPermission, AD_VIDEO_PICKER_OPTIONS} from '../utils/mediaLibraryPermission';
 import {ensureVideoWithinLimit} from '../utils/videoDurationLimit';
 import {
@@ -1156,8 +1156,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 15,
     fontFamily: 'Rubik-Regular',
-    textAlign: hebrewTextAlign,
-    writingDirection: 'rtl',
+    ...physicalRightInputStyle,
   },
   inputMultiline: {
     minHeight: 96,
