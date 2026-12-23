@@ -38,6 +38,7 @@ import imgRingLarge from '../assets/figma/home/ac0a7.svg';
 import imgArrowLeft from '../assets/figma/home/2a8dc.svg';
 import imgArrowRight from '../assets/figma/home/08530.svg';
 import styles from './HomeScreen.module.css';
+import {track} from '../analytics/analytics';
 
 const STORY_TYPE_LABEL = {
   broker: 'תיווך',
@@ -700,6 +701,11 @@ export default function HomeScreen({onOpenCategory, onMenu, onOpenChat, unreadCh
   const openProject = project => nav.open(featuredProjectProfilePayload(project.raw));
 
   const messageProfessional = item => {
+    track('contact_made', {
+      channel: 'chat',
+      target_id: item.id ? String(item.id) : undefined,
+      target_account_type: item.subscription_type || 'professional',
+    });
     onOpenChat?.({
       email: item.email || null,
       subscriptionId: item.id || null,

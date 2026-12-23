@@ -1347,6 +1347,8 @@ export default function FeedCard({item, active, fitPostMedia = false}) {
             <CommentsSheet
               postId={item.id}
               userId={userId}
+              ownerId={item.raw?.subscription_id || item.raw?.owner_id}
+              ownerType={item.raw?.subscription_type}
               onClose={() => setSheet(null)}
               onCount={n => setCounts(c => ({...c, comment: n}))}
             />

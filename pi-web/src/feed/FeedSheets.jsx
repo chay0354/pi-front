@@ -19,6 +19,7 @@ import commentHeart from '../assets/feed/comment-heart.svg';
 import commentDislike from '../assets/feed/comment-dislike.svg';
 import StagePortal from './StagePortal';
 import styles from './FeedSheets.module.css';
+import {track} from '../analytics/analytics';
 
 function useSheetEscape(onClose) {
   useEffect(() => {
@@ -77,7 +78,7 @@ function formatCommentAgo(value) {
   return `לפני ${days} ימים`;
 }
 
-export function CommentsSheet({postId, userId, onClose, onCount}) {
+export function CommentsSheet({postId, userId, ownerId, ownerType, onClose, onCount}) {
   const [comments, setComments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
@@ -120,6 +121,10 @@ export function CommentsSheet({postId, userId, onClose, onCount}) {
       }
       const data = await addPostComment(postId, userId, body, imageUrl);
       const created = data?.comment;
+      if (created && ownerType === 'professional') {
+        // post_commented is sent for every post; this one is only for professionals' posts.
+        track('pro_post_commented', {listing_id: String(postId), target_id: ownerId ? String(ownerId) : undefined});
+      }
       setComments(prev => (created ? [...prev, created] : prev));
       if (created) onCount?.(comments.length + 1);
       setText('');

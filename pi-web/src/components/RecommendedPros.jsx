@@ -7,6 +7,7 @@ import noProfileImage from '../assets/noprofileimage.png';
 import {CompanyChat, PiRating} from './FeedCard';
 import VolumeIcon from './VolumeIcon';
 import {useFeedActions} from '../feed/feedActions';
+import {track} from '../analytics/analytics';
 import {directoryProfilePayload, useProfileNav} from '../profile/navigation';
 import styles from './RecommendedPros.module.css';
 
@@ -78,6 +79,11 @@ function ProCard({pro, playing, muted, onToggleMute}) {
   const rating = pro.rating > 0 ? Math.min(5, Math.round(pro.rating)) : 5;
   const message = event => {
     event.stopPropagation();
+    track('contact_made', {
+      channel: 'chat',
+      target_id: String(pro.raw?.id || pro.id || '') || undefined,
+      target_account_type: pro.raw?.subscription_type || 'professional',
+    });
     onOpenChat?.({
       email: pro.raw?.email || null,
       subscriptionId: pro.raw?.id || pro.id,
