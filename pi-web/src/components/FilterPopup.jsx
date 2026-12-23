@@ -42,6 +42,7 @@ function formatRoomStep(value) {
 
 function nearestRoomStep(raw) {
   const text = String(raw ?? '').trim().replace(',', '.');
+  if (!text) return null;
   if (text === '6+' || text === '6 +') return '6+';
   const n = Number(text);
   if (!Number.isFinite(n)) return null;
@@ -68,12 +69,17 @@ function CheckRow({label, checked, onToggle}) {
   );
 }
 
-function Stepper({label, value, suffix, min = 0, max = Infinity, steps, onChange, placeholder}) {
-  const format = v => (steps ? formatRoomStep(steps[roomStepIndex(v)]) : String(v ?? ''));
+/** `optional`: an empty value means no filter, shows the placeholder and sits one step below the minimum. */
+function Stepper({label, value, suffix, min = 0, max = Infinity, steps, onChange, placeholder, optional = false}) {
+  const format = v => (steps && v != null ? formatRoomStep(steps[roomStepIndex(v)]) : String(v ?? ''));
   const [draft, setDraft] = useState(format(value));
   useEffect(() => setDraft(format(value)), [value]);
   const clamp = n => Math.max(min, Math.min(max, n));
   const commit = () => {
+    if (optional && !draft.trim()) {
+      onChange(null);
+      return;
+    }
     if (steps) {
       const next = nearestRoomStep(draft);
       if (next == null) setDraft(format(value));
@@ -89,6 +95,11 @@ function Stepper({label, value, suffix, min = 0, max = Infinity, steps, onChange
     onChange(clamp(parseInt(d, 10)));
   };
   const shift = dir => {
+    const first = steps ? steps[0] : min;
+    if (optional && (value == null || (dir < 0 && value === first))) {
+      onChange(value == null && dir > 0 ? first : null);
+      return;
+    }
     if (!steps) {
       onChange(clamp((value ?? min) + dir));
       return;
@@ -321,10 +332,10 @@ function useRoomsSheet(value, category) {
   const isBnb = Number(category) === 5;
   const [area, setArea] = useState({min: value?.area ?? 0, max: value?.areaMax ?? AREA_FILTER_CAP});
   const [rooms, setRooms] = useState(() => {
-    const initial = value?.rooms ?? 2;
-    return ROOM_STEPS.includes(initial) ? initial : nearestRoomStep(initial) ?? 2;
+    const initial = value?.rooms ?? null;
+    return ROOM_STEPS.includes(initial) ? initial : nearestRoomStep(initial);
   });
-  const [floor, setFloor] = useState(value?.floor ?? 2);
+  const [floor, setFloor] = useState(value?.floor ?? null);
   const [parkingOn, setParkingOn] = useState(value?.parking != null);
   const [parking, setParking] = useState(value?.parking ?? 1);
   const [balconyOn, setBalconyOn] = useState(value?.balcony != null);
@@ -335,8 +346,8 @@ function useRoomsSheet(value, category) {
   return {
     body: (
       <>
-        <Stepper label="מספר חדרים" value={rooms} steps={ROOM_STEPS} onChange={setRooms} />
-        <Stepper label="קומה" value={floor} onChange={setFloor} />
+        <Stepper label="מספר חדרים" value={rooms} steps={ROOM_STEPS} optional placeholder="הכל" onChange={setRooms} />
+        <Stepper label="קומה" value={floor} optional placeholder="הכל" onChange={setFloor} />
         <CheckRow label={isBnb ? 'כמות חנייה' : 'חנייה'} checked={parkingOn} onToggle={() => setParkingOn(v => !v)} />
         {parkingOn && <QtyPills value={parking} onChange={setParking} />}
         <Divider />
@@ -364,16 +375,19 @@ function useRoomsSheet(value, category) {
         )}
       </>
     ),
-    save: () => ({
-      ...(isBnb ? {area: null, areaMax: null} : areaBoundsToFilter(area.min, area.max)),
-      rooms,
-      floor,
-      parking: parkingOn ? parking : null,
-      balcony: !isBnb && balconyOn ? balcony : null,
-      elevator: elevator || null,
-      mamad: mamad || null,
-      freeParking: (isBnb && freeParking) || null,
-    }),
+    save: () => {
+      const next = {
+        ...(isBnb ? {area: null, areaMax: null} : areaBoundsToFilter(area.min, area.max)),
+        rooms,
+        floor,
+        parking: parkingOn ? parking : null,
+        balcony: !isBnb && balconyOn ? balcony : null,
+        elevator: elevator || null,
+        mamad: mamad || null,
+        freeParking: (isBnb && freeParking) || null,
+      };
+      return Object.values(next).some(v => v != null) ? next : null;
+    },
   };
 }
 
