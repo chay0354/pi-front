@@ -27,6 +27,7 @@ import {
   loadTikTokLikedState,
   persistLikedListingIds,
 } from '../utils/tikTokLikedStorage';
+import {track} from '../utils/analytics';
 import {ContextHook} from '../hooks/ContextHook';
 import {
   rankListingsByQuery,
@@ -381,6 +382,7 @@ const PiAiSearchModal = ({
 
       const filteredPool = filterListingsByParsedQuery(listings, parsed, q);
       if (filteredPool.length === 0) {
+        track('property_search', {method: 'ai', results: 0});
         setResults([]);
         setEmptyMessage(
           buildPiAiFilterEmptyMessage(parsed, listings.length, q) ||
@@ -442,6 +444,7 @@ const PiAiSearchModal = ({
         }
       }
 
+      track('property_search', {method: 'ai', results: rows?.length || 0});
       if (!rows || rows.length === 0) {
         setResults([]);
         setEmptyMessage(

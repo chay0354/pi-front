@@ -53,6 +53,7 @@ import {
   persistLikedListingIds,
   persistUnseenLikedCount,
 } from '../utils/tikTokLikedStorage';
+import {track} from '../utils/analytics';
 import {LinearGradient} from 'expo-linear-gradient';
 import {Divider, SharePostSheet} from '../components';
 import FeedPostPreviewMedia from '../components/FeedPostPreviewMedia';
@@ -1469,14 +1470,28 @@ const UserProfileScreen = ({
     const viewerId = currentUser?.id || currentUser?.subscription_id || null;
     recordListingContact(listingId, viewerId);
   };
+  const trackContact = channel => {
+    const listingId =
+      isListingFromFeed && user?.id != null ? String(user.id).trim() : '';
+    track('contact_made', {
+      channel,
+      listing_id: listingId || undefined,
+      target_account_type:
+        resolvedCreator?.subscription_type ||
+        user?.subscription_type ||
+        undefined,
+    });
+  };
   const handleChatPress = () => {
     if (isOwnProfile) return;
     recordInquiry();
+    trackContact('chat');
     if (typeof onMessage === 'function') onMessage();
   };
   const handleCallPress = () => {
     if (isOwnProfile) return;
     recordInquiry();
+    trackContact('phone');
     if (typeof onCall === 'function') onCall(dialContactPhone);
   };
   const handleReportPress = () => {

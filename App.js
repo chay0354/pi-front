@@ -22,6 +22,12 @@ import {forceRtlStyle} from './utils/rtlLayout';
 import ErrorBoundary from './components/ErrorBoundary';
 import OfflineBanner from './components/OfflineBanner';
 import {
+  startAnalytics,
+  syncAnalyticsUser,
+  track,
+  trackScreen,
+} from './utils/analytics';
+import {
   getCurrentUser as getCurrentUserFromStorage,
   setCurrentUserStorage,
   clearCurrentUserStorage,
@@ -678,6 +684,16 @@ function App() {
     setFeedFilters(prev => ({...prev, [key]: value}));
   }, []);
 
+  /** A filter sheet saved with a value is one property search; clearing it is not. */
+  const trackFilterSearch = (filter, value) => {
+    if (value == null) return;
+    track('property_search', {
+      method: 'filter',
+      filter,
+      category: selectedCategory != null ? Number(selectedCategory) : undefined,
+    });
+  };
+
   useEffect(() => {
     AsyncStorage.getItem(TIKTOK_SIDEBAR_FILTERS_STORAGE_KEY)
       .then(raw => {
@@ -993,6 +1009,17 @@ function App() {
 
     loadUser();
   }, []);
+
+  // Measured only once the terms are accepted (they promise no tracking before that).
+  const analyticsAllowed = appBootstrapDone && !showOnboarding && !showTermsGate;
+  useEffect(() => {
+    if (!analyticsAllowed) return;
+    startAnalytics();
+    syncAnalyticsUser(currentUser);
+  }, [analyticsAllowed, currentUser]);
+  useEffect(() => {
+    if (analyticsAllowed) trackScreen(currentScreen);
+  }, [analyticsAllowed, currentScreen]);
 
   const pendingShareUrlRef = useRef(null);
 
@@ -2372,6 +2399,7 @@ function App() {
                 selectedCategory={selectedCategory}
                 onClose={() => goBack(screenAfterFilter)}
                 onSave={filter => {
+                  trackFilterSearch('city', normalizeCityFeedFilter(filter));
                   setFeedFilters(prev => ({
                     ...prev,
                     city: normalizeCityFeedFilter(filter),
@@ -2394,6 +2422,7 @@ function App() {
                     (Array.isArray(raw) && raw.length === 0)
                       ? null
                       : raw;
+                  trackFilterSearch('apartmentType', next);
                   setFeedFilters(prev => ({...prev, apartmentType: next}));
                 }}
               />
@@ -2404,6 +2433,7 @@ function App() {
                 selectedCategory={selectedCategory}
                 onClose={() => goBack(screenAfterFilter)}
                 onSave={filter => {
+                  trackFilterSearch('rooms', normalizeRoomsFeedFilter(filter));
                   setFeedFilters(prev => ({
                     ...prev,
                     rooms: normalizeRoomsFeedFilter(filter),
@@ -2417,6 +2447,7 @@ function App() {
                 selectedCategory={selectedCategory}
                 onClose={() => goBack(screenAfterFilter)}
                 onSave={filter => {
+                  trackFilterSearch('price', filter);
                   setFeedFilterKey('price', filter);
                 }}
               />
@@ -2427,6 +2458,7 @@ function App() {
                 selectedCategory={selectedCategory}
                 onClose={() => goBack(screenAfterFilter)}
                 onSave={filter => {
+                  trackFilterSearch('type', filter?.type);
                   setFeedFilterKey('type', filter?.type ?? null);
                 }}
               />
@@ -2466,6 +2498,7 @@ function App() {
                 })()}
                 onClose={() => goBack(screenAfterFilter)}
                 onSave={filter => {
+                  trackFilterSearch('office', filter);
                   setFeedFilterKey('office', filter ?? null);
                   setFeedFilterKey('meter', null);
                 }}
@@ -2478,6 +2511,7 @@ function App() {
                 }
                 onClose={() => goBack(screenAfterFilter)}
                 onSave={filter => {
+                  trackFilterSearch('meter', filter?.meter);
                   setFeedFilterKey('meter', filter?.meter ?? null);
                 }}
               />
@@ -2487,6 +2521,7 @@ function App() {
                 initialFilter={feedFilters.donam}
                 onClose={() => goBack(screenAfterFilter)}
                 onSave={filter => {
+                  trackFilterSearch('donam', filter?.minDonam ?? filter?.maxDonam);
                   setFeedFilterKey(
                     'donam',
                     filter &&
@@ -2502,6 +2537,7 @@ function App() {
                 initialFilter={feedFilters.preferences}
                 onClose={() => goBack(screenAfterFilter)}
                 onSave={filter => {
+                  trackFilterSearch('preferences', filter);
                   setFeedFilterKey('preferences', filter ?? null);
                 }}
               />

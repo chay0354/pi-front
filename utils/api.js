@@ -6,6 +6,7 @@ import Constants from 'expo-constants';
 // SDK 54: the classic API (uploadAsync, cacheDirectory, copyAsync...) lives in /legacy.
 import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
+import {track, trackApiCall} from './analytics';
 import {
   resolveProfileDisplayName,
   resolveProfileEmail,
@@ -492,18 +493,22 @@ export async function apiFetch(input, options = {}) {
 
   try {
     if (useAndroidXhr) {
-      return await androidXhrFetch(url, {
+      const xhrResponse = await androidXhrFetch(url, {
         method,
         headers: rest.headers || {},
         body: rest.body,
         timeoutMs,
       });
+      if (xhrResponse.ok) trackApiCall(method, url, rest.body);
+      return xhrResponse;
     }
-    return await fetch(input, {
+    const response = await fetch(input, {
       ...rest,
       signal: controller.signal,
       ...(isWeb ? {cache: 'no-store'} : {}),
     });
+    if (response.ok) trackApiCall(method, url, rest.body);
+    return response;
   } catch (error) {
     const message = String(error?.message || error || '');
     const isAbort = error?.name === 'AbortError' || /aborted/i.test(message);
@@ -997,6 +1002,16 @@ export const applySubscriptionPromoCode = async (subscriptionId, code) => {
     throw new Error(data.error || 'קוד הקופון אינו תקף');
   }
   return data;
+};
+
+/** Google and Apple use one route for both, so the reply says which one it was. */
+const trackSocialAuth = (method, data) => {
+  if (!data?.success) return;
+  if (data.created === true) {
+    track('signup_completed', {flow: 'private', account_type: 'user', method});
+  } else {
+    track('logged_in', {method});
+  }
 };
 
 /**
@@ -1514,6 +1529,7 @@ export const loginOrRegisterWithGoogle = async (
         subscription: null,
       };
     }
+    trackSocialAuth('google', data);
     return data;
   } catch (error) {
     console.error('loginOrRegisterWithGoogle error:', error);
@@ -1561,6 +1577,7 @@ export const loginOrRegisterWithApple = async (
         subscription: null,
       };
     }
+    trackSocialAuth('apple', data);
     return data;
   } catch (error) {
     console.error('loginOrRegisterWithApple error:', error);
