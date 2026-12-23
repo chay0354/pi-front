@@ -415,6 +415,45 @@
   color: var(--white-80);
 }
 
+.areaRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.area {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 52px;
+  border: 1px solid var(--grey-100);
+  border-radius: var(--radius-full);
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--white-100);
+}
+
+.area:focus-within {
+  border-color: var(--yellow-icons);
+}
+
+.area input {
+  width: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: center;
+}
+
+.area input:focus {
+  outline: none;
+}
+
 .srOnly {
   position: absolute;
   width: 1px;

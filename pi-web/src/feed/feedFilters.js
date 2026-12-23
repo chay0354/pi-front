@@ -308,45 +308,56 @@ const roomNum = v => {
 };
 const normalizeNfdIds = ids => ids.map(s => (s === 'apartments' ? 'apartment' : s));
 
-function newDeveloperMeterComparableSqm(l, ids) {
-  const po = l.projectOffers;
-  const fallback = sqm(l.area);
-  const maxOfKeys = keys => (po ? Math.max(0, ...keys.map(k => sqm(po[k]))) : 0);
-  const areasMax = test => {
-    if (!po) return 0;
-    let m = 0;
-    for (const k of Object.keys(po)) {
-      if (!k.endsWith('_area') || k.includes('balcony')) continue;
-      if (test && !test(k)) continue;
-      m = Math.max(m, sqm(po[k]));
-    }
-    return m;
-  };
+/** Every size a חדש מקבלן project offers for the chosen types; else all its sizes, else the listing's own. */
+function newDeveloperOfferedAreas(l, ids) {
+  const po = l.projectOffers || {};
+  const areasOf = keys => keys.map(k => sqm(po[k])).filter(x => x > 0);
+  const allKeys = Object.keys(po).filter(k => k.endsWith('_area') && !k.includes('balcony'));
   const byType = id => {
     switch (id) {
       case 'apartment':
-        return maxOfKeys(['rooms_3_area', 'rooms_4_area', 'rooms_5_area']);
+        return areasOf(['rooms_3_area', 'rooms_4_area', 'rooms_5_area']);
       case 'garden':
-        return sqm(po?.garden_area);
+        return areasOf(['garden_area']);
       case 'penthouses':
-        return sqm(po?.penthouse_area);
+        return areasOf(['penthouse_area']);
       case 'private_houses':
-        return sqm(po?.private_area);
+        return areasOf(['private_area']);
       case 'villas':
-        return Math.max(sqm(po?.private_area), sqm(po?.penthouse_area), sqm(po?.garden_area));
+        return areasOf(['private_area', 'penthouse_area', 'garden_area']);
       case 'offices':
       case 'commercial':
-        return areasMax(k => /(office|whole_floor|store|warehouse|commercial|industrial|shopping)/i.test(k));
+        return areasOf(
+          allKeys.filter(k => /(office|whole_floor|store|warehouse|commercial|industrial|shopping)/i.test(k)),
+        );
       case 'religious_sector':
-        return areasMax();
+        return areasOf(allKeys);
       default:
-        return 0;
+        return [];
     }
   };
-  const best = Math.max(0, ...normalizeNfdIds(ids).map(byType));
-  if (best > 0) return best;
-  const all = areasMax();
-  return all > 0 ? all : fallback;
+  const ofTypes = normalizeNfdIds(ids).flatMap(byType);
+  if (ofTypes.length > 0) return ofTypes;
+  const all = areasOf(allKeys);
+  return all.length > 0 ? all : [sqm(l.area)];
+}
+
+const newDeveloperMeterComparableSqm = (l, ids) => Math.max(...newDeveloperOfferedAreas(l, ids));
+
+/** Top of the property-size slider; it reads "500+" and means no upper limit. */
+export const AREA_FILTER_CAP = 500;
+
+/** Slider ends mean "no limit", so an untouched slider hides nothing. */
+export function areaBoundsToFilter(min, max) {
+  const lo = Math.min(min, max);
+  const hi = Math.max(min, max);
+  return {area: lo > 0 ? lo : null, areaMax: hi < AREA_FILTER_CAP ? hi : null};
+}
+
+/** `areas`: every size the listing offers. Unknown size passes only when no limit is set. */
+function areasMatchFilter(areas, min, max) {
+  if (min == null && max == null) return true;
+  return areas.some(a => a > 0 && (min == null || a >= num(min)) && (max == null || a <= num(max)));
 }
 
 /** True when a חדש מקבלן project actually offers this room count, not merely a larger one. */
@@ -558,7 +569,7 @@ export function applyFeedFilters(rows, filters, category) {
   }
 
   if (filters.rooms) {
-    const {rooms: roomCount, area: minArea, floor: minFloor, parking, balcony, elevator, mamad, freeParking} =
+    const {rooms: roomCount, area, areaMax, floor: minFloor, parking, balcony, elevator, mamad, freeParking} =
       filters.rooms;
     const nfdIds = newFromDeveloper ? selectedTypes : [];
     out = out.filter(l => {
@@ -568,10 +579,8 @@ export function applyFeedFilters(rows, filters, category) {
           : l.rooms != null && roomsMatch(l.rooms, roomCount);
         if (!ok) return false;
       }
-      if (minArea != null) {
-        const have = newFromDeveloper ? newDeveloperMeterComparableSqm(l, nfdIds) : l.area == null ? null : num(l.area);
-        if (have == null || have < num(minArea)) return false;
-      }
+      const areas = newFromDeveloper ? newDeveloperOfferedAreas(l, nfdIds) : [num(l.area)];
+      if (!areasMatchFilter(areas, area, areaMax)) return false;
       if (minFloor != null && (l.floor == null || num(l.floor) < minFloor)) return false;
       if (parking > 0 && amenityMaxCount(l, ['חניה', 'חנייה', 'כמות חניות', 'parking']) < parking) return false;
       if (balcony > 0 && amenityMaxCount(l, ['מרפסת', 'מרפסה']) < balcony) return false;

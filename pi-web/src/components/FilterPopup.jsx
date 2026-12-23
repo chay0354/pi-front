@@ -4,8 +4,10 @@ import radio from '../assets/figma/filter-panel/radio.svg';
 import iconClose from '../assets/figma/filter-panel/close.svg';
 import divider from '../assets/figma/filter-panel/divider.svg';
 import {
+  AREA_FILTER_CAP,
   BNB_REGIONS,
   apartmentTypeOptions,
+  areaBoundsToFilter,
   priceLimits,
   typeOptions,
 } from '../feed/feedFilters';
@@ -170,6 +172,8 @@ function RangeSlider({min, max, step, lo, hi, onChange}) {
         max={max}
         step={step}
         value={lo}
+        // Both thumbs at the top end: keep the minimum on top so it can be dragged back.
+        style={lo >= max ? {zIndex: 1} : undefined}
         onChange={e => onChange(Math.min(Number(e.target.value), hi), hi)}
       />
       <input
@@ -181,6 +185,58 @@ function RangeSlider({min, max, step, lo, hi, onChange}) {
         value={hi}
         onChange={e => onChange(lo, Math.max(Number(e.target.value), lo))}
       />
+    </div>
+  );
+}
+
+function AreaInput({label, value, emptyValue, onChange, onDone}) {
+  const [draft, setDraft] = useState(null);
+  return (
+    <label className={styles.area}>
+      <span className={styles.srOnly}>{label}</span>
+      <input
+        inputMode="numeric"
+        value={draft ?? String(value)}
+        onFocus={e => {
+          setDraft(String(value));
+          e.target.select();
+        }}
+        onChange={e => {
+          const next = digits(e.target.value).slice(0, 4);
+          setDraft(next);
+          onChange(next ? Math.min(AREA_FILTER_CAP, Number(next)) : emptyValue);
+        }}
+        onBlur={() => {
+          setDraft(null);
+          onDone();
+        }}
+      />
+      {draft == null && value >= AREA_FILTER_CAP && <span>+</span>}
+      <span>מ"ר</span>
+    </label>
+  );
+}
+
+/** Property size, 0 to 500+ m². */
+function AreaRange({label, min, max, onChange}) {
+  const sortBounds = () => {
+    if (min > max) onChange(max, min);
+  };
+  return (
+    <div className={styles.field}>
+      <span className={styles.label}>{label}</span>
+      <div className={styles.areaRow}>
+        <AreaInput label="שטח מינימום" value={min} emptyValue={0} onChange={n => onChange(n, max)} onDone={sortBounds} />
+        <span>-</span>
+        <AreaInput
+          label="שטח מקסימום"
+          value={max}
+          emptyValue={AREA_FILTER_CAP}
+          onChange={n => onChange(min, n)}
+          onDone={sortBounds}
+        />
+      </div>
+      <RangeSlider min={0} max={AREA_FILTER_CAP} step={5} lo={Math.min(min, max)} hi={Math.max(min, max)} onChange={onChange} />
     </div>
   );
 }
@@ -263,7 +319,7 @@ function useChoiceSheet(value, options) {
 
 function useRoomsSheet(value, category) {
   const isBnb = Number(category) === 5;
-  const [area, setArea] = useState(value?.area ?? 60);
+  const [area, setArea] = useState({min: value?.area ?? 0, max: value?.areaMax ?? AREA_FILTER_CAP});
   const [rooms, setRooms] = useState(() => {
     const initial = value?.rooms ?? 2;
     return ROOM_STEPS.includes(initial) ? initial : nearestRoomStep(initial) ?? 2;
@@ -279,7 +335,6 @@ function useRoomsSheet(value, category) {
   return {
     body: (
       <>
-        {!isBnb && <Stepper label="שטח הנכס" value={area} suffix='מ"ר' min={1} onChange={setArea} />}
         <Stepper label="מספר חדרים" value={rooms} steps={ROOM_STEPS} onChange={setRooms} />
         <Stepper label="קומה" value={floor} onChange={setFloor} />
         <CheckRow label={isBnb ? 'כמות חנייה' : 'חנייה'} checked={parkingOn} onToggle={() => setParkingOn(v => !v)} />
@@ -301,10 +356,16 @@ function useRoomsSheet(value, category) {
         <CheckRow label="מעלית" checked={elevator} onToggle={() => setElevator(v => !v)} />
         <Divider />
         <CheckRow label='ממ"ד' checked={mamad} onToggle={() => setMamad(v => !v)} />
+        {!isBnb && (
+          <>
+            <Divider />
+            <AreaRange label="שטח הנכס" min={area.min} max={area.max} onChange={(min, max) => setArea({min, max})} />
+          </>
+        )}
       </>
     ),
     save: () => ({
-      area: isBnb ? null : area,
+      ...(isBnb ? {area: null, areaMax: null} : areaBoundsToFilter(area.min, area.max)),
       rooms,
       floor,
       parking: parkingOn ? parking : null,
