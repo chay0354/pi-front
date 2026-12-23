@@ -578,6 +578,8 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
     track(name, {
       channel,
       listing_id: listingId || undefined,
+      // Who received it, so leads can be split by profession.
+      target_id: viewedId ? String(viewedId) : undefined,
       target_account_type: user?.subscription_type || undefined,
     });
   };

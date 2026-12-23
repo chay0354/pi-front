@@ -1207,6 +1207,8 @@ export default function FeedCard({item, active, fitPostMedia = false}) {
       track('contact_made', {
         channel: 'chat',
         listing_id: String(item.id),
+        // Who received it, so leads can be split by profession.
+        target_id: ownerId || undefined,
         target_account_type: item.raw?.subscription_type || undefined,
       });
     }
