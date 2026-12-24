@@ -2269,6 +2269,19 @@ const TikTokFeedScreen = ({
   const [listingDistanceVersion, setListingDistanceVersion] = useState(0);
   const [distanceCalcReady, setDistanceCalcReady] = useState(false);
   const [loadingListings, setLoadingListings] = useState(false);
+  /**
+   * The post this feed was opened on (hashtag search, shared link). It stays
+   * the first item, so opening it is the same as opening any feed: jumping to a
+   * far item right after mount left an endless spinner on phones.
+   */
+  const [pinnedListingId, setPinnedListingId] = useState(null);
+  const focusedId =
+    focusListingId != null ? String(focusListingId).trim() : '';
+  if (focusedId && focusedId !== pinnedListingId) {
+    setPinnedListingId(focusedId);
+  }
+  const pinnedListingIdRef = useRef(null);
+  pinnedListingIdRef.current = focusedId || pinnedListingId;
   const [listingsError, setListingsError] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0); // Force refresh when this changes
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -2675,7 +2688,10 @@ const TikTokFeedScreen = ({
         likedListingIdsRef.current = likedState.likedListingIds;
         likedPostIdsRef.current = likedState.likedPostIds;
         setUnseenLikedCount(uid ? likedState.unseenLikedCount : 0);
-        let topBar = rawTopBar;
+        // Opened on one post: the saved list / video / liked view would hide it.
+        let topBar = pinnedListingIdRef.current
+          ? DEFAULT_TOP_BAR_FILTER
+          : rawTopBar;
         if (!uid && topBar === 'liked') {
           topBar = DEFAULT_TOP_BAR_FILTER;
           AsyncStorage.setItem(
@@ -3037,6 +3053,19 @@ const TikTokFeedScreen = ({
     sidebarDragMaxUp,
     clampSidebarDragToBounds,
   ]);
+
+  // Once the user picks another category or filter, the opened post gives way.
+  const feedScopeKey = JSON.stringify([
+    selectedCategory,
+    selectedSidebarFilter,
+    feedFilters,
+  ]);
+  const feedScopeKeyRef = useRef(feedScopeKey);
+  useEffect(() => {
+    if (feedScopeKeyRef.current === feedScopeKey) return;
+    feedScopeKeyRef.current = feedScopeKey;
+    if (!focusedId) setPinnedListingId(null);
+  }, [feedScopeKey, focusedId]);
 
   // Fetch listings from database (all users can see all published listings)
   // Filter by selectedCategory and selectedSidebarFilter if provided
@@ -3826,14 +3855,13 @@ const TikTokFeedScreen = ({
           }
           }
 
-          const focusId =
-            focusListingId != null ? String(focusListingId).trim() : '';
-          if (focusId) {
+          const focusId = pinnedListingId;
+          if (focusId && selectedTopBarFilter === DEFAULT_TOP_BAR_FILTER) {
             const alreadyShown = displayListings.some(
               l => String(l?.id ?? '').trim() === focusId,
             );
             if (!alreadyShown) {
-              const focused = filteredListings.find(
+              const focused = transformedListings.find(
                 l => String(l?.id ?? '').trim() === focusId,
               );
               if (focused) {
@@ -3941,7 +3969,7 @@ const TikTokFeedScreen = ({
     currentUser?.id,
     isProfilePostsFeed,
     profilePostsSubId,
-    focusListingId,
+    pinnedListingId,
   ]);
 
   // Map tik image numbers to require statements
@@ -5305,9 +5333,18 @@ const TikTokFeedScreen = ({
     // Profile post browsing: show that user's posts only — never apply TikTok
     // bottom/top filters (price, city, rooms, liked, etc.).
     if (isProfilePostsFeed) return baseList;
-    return applyFeedFilters(baseList);
+    const filtered = applyFeedFilters(baseList);
+    const pinned =
+      pinnedListingId && selectedTopBarFilter === DEFAULT_TOP_BAR_FILTER
+        ? baseList.find(l => String(l?.id ?? '').trim() === pinnedListingId)
+        : null;
+    return pinned
+      ? [pinned, ...filtered.filter(l => l !== pinned)]
+      : filtered;
   }, [
     baseList,
+    pinnedListingId,
+    selectedTopBarFilter,
     isProfilePostsFeed,
     feedFilters,
     selectedCategory,
@@ -5718,7 +5755,7 @@ const TikTokFeedScreen = ({
         clearTimeout(focusScrollTimerRef.current);
         focusScrollTimerRef.current = null;
       }
-      scrollToIndex(idx, false);
+      if (idx !== currentIndexRef.current) scrollToIndex(idx, false);
       onFocusListingConsumed?.();
       return;
     }
@@ -6833,6 +6870,7 @@ const TikTokFeedScreen = ({
     loadingListings && dbListings.length === 0 && videos.length === 0;
   const showDistanceFilterLoading =
     distanceFilterActive &&
+    !(pinnedListingId && videos.length > 0) &&
     (!userCoordsReady || (!!userCoords && !distanceCalcReady));
   const distanceFilterLoadingText = !userCoordsReady
     ? 'מאתרים את המיקום שלך...'
