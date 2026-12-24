@@ -34,23 +34,27 @@ const STORY_RING_GAP = STORY_LEGACY_SIZES ? 3.5 : PHOTO_INSET - (OUTER * 3.5) / 
  */
 const IOS_RINGS_PER_SCREEN = 4;
 const IOS_EDGE = 14;
-function storySizes(screenWidth, homeScale) {
+function storySizes(screenWidth, homeScale, ringScale) {
   if (STORY_LEGACY_SIZES || !(screenWidth > 0)) {
     return {outer: OUTER, spacing: ITEM_SPACING, edge: 20, gap: STORY_RING_GAP};
   }
-  const outer = Math.min(
+  const appOuter = Math.min(
     96 / homeScale,
     Math.floor(
       (screenWidth - 2 * IOS_EDGE - (IOS_RINGS_PER_SCREEN - 1) * IOS_EDGE) /
         IOS_RINGS_PER_SCREEN,
     ),
   );
+  const outer = appOuter * ringScale;
+  // Smaller rings: still four across, with the freed width between them.
+  const spacing = IOS_EDGE + ((appOuter - outer) * 4) / 5;
   // Same proportions as the 78pt design: 6pt from ring edge to photo.
   const inset = Math.round((PHOTO_INSET * outer) / 78);
   return {
     outer,
-    spacing: IOS_EDGE,
-    edge: IOS_EDGE,
+    label: appOuter,
+    spacing,
+    edge: spacing,
     gap: inset - (outer * 3.5) / 82,
   };
 }
@@ -155,7 +159,7 @@ const StoryRingItem = memo(function StoryRingItem({
 
   return (
     <TouchableOpacity
-      style={[styles.item, {width: sizes.outer}]}
+      style={[styles.item, {width: sizes.outer, gap: sizes.labelGap}]}
       onPress={onPress}
       activeOpacity={0.85}
       accessibilityLabel={`סטוריז של ${ring.display_name || 'משתמש'}`}>
@@ -178,7 +182,13 @@ const StoryRingItem = memo(function StoryRingItem({
         }
       />
       <Text
-        style={[styles.label, STORY_LEGACY_SIZES ? null : {width: sizes.outer}]}
+        style={[
+          styles.label,
+          STORY_LEGACY_SIZES
+            ? null
+            : // Names keep the room they have in the app, also under a smaller ring.
+              {width: sizes.label, maxWidth: sizes.label},
+        ]}
         numberOfLines={STORY_LEGACY_SIZES ? 1 : 2}>
         {ring.display_name || 'משתמש'}
       </Text>
@@ -196,10 +206,18 @@ const HomeStoryStrip = ({
   loading = false,
   /** Home drawn smaller in a short browser window (utils/homeFit). */
   homeScale = 1,
+  ringScale = 1,
+  closedGaps = 0,
 }) => {
   const {width: windowWidth} = useWindowDimensions();
   const screenWidth = windowWidth / homeScale;
-  const sizes = useMemo(() => storySizes(screenWidth, homeScale), [screenWidth, homeScale]);
+  const sizes = useMemo(
+    () => ({
+      ...storySizes(screenWidth, homeScale, ringScale),
+      labelGap: styles.item.gap - 6 * closedGaps,
+    }),
+    [screenWidth, homeScale, ringScale, closedGaps],
+  );
   const [visibleIds, setVisibleIds] = useState(() => new Set());
   const onViewableItemsChanged = useRef(({viewableItems}) => {
     setVisibleIds(

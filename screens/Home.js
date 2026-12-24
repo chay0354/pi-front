@@ -28,6 +28,7 @@ import Carusel from '../components/Carusel';
 import {FeedVideoPlayer} from '../components/FeedVideoPlayer';
 import HomeIntroModal, {
   getHomeHeaderLogoRect,
+  HOME_HEADER_LOGO,
 } from '../components/HomeIntroModal';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import HomeStoryStrip from '../components/HomeStoryStrip';
@@ -261,7 +262,14 @@ const Home = ({
   // A browser has no status bar over the page; keep the logo off the very edge.
   const topInset = Platform.OS === 'web' ? Math.max(insets.top, 8) : insets.top;
   const {width: windowWidth, height: windowHeight} = useWindowDimensions();
-  const {scale: homeScale, cardScale, cardMargin} = homeFit(
+  const {
+    scale: homeScale,
+    cardScale,
+    cardMargin,
+    logoScale,
+    ringScale,
+    gaps: closedGaps,
+  } = homeFit(
     windowWidth,
     windowHeight - topInset - insets.bottom / 2,
   );
@@ -270,12 +278,12 @@ const Home = ({
   const [logoRevealed, setLogoRevealed] = useState(!showIntroModal);
   // Seed with layout math so the intro never animates to a stale/high measure.
   const [logoTargetLayout, setLogoTargetLayout] = useState(() =>
-    getHomeHeaderLogoRect(windowWidth, topInset, homeScale),
+    getHomeHeaderLogoRect(windowWidth, topInset, homeScale * logoScale),
   );
 
   useEffect(() => {
-    setLogoTargetLayout(getHomeHeaderLogoRect(windowWidth, topInset, homeScale));
-  }, [windowWidth, topInset, homeScale]);
+    setLogoTargetLayout(getHomeHeaderLogoRect(windowWidth, topInset, homeScale * logoScale));
+  }, [windowWidth, topInset, homeScale, logoScale]);
   const [storyRings, setStoryRings] = useState(DEFAULT_STORY_RINGS);
   const [storiesLoading, setStoriesLoading] = useState(eagerLoad);
   const [viewerRing, setViewerRing] = useState(null);
@@ -664,7 +672,15 @@ const Home = ({
         <Image
           ref={logoImageRef}
           source={require('../assets/homeLogo.png')}
-          style={[styles.logo, !logoRevealed && styles.logoHidden]}
+          style={[
+            styles.logo,
+            cardMargin != null && {
+              width: HOME_HEADER_LOGO.width * logoScale,
+              height: HOME_HEADER_LOGO.height * logoScale,
+              marginBottom: -6 - 12 * closedGaps,
+            },
+            !logoRevealed && styles.logoHidden,
+          ]}
           onLayout={() => {
             // Optional refine — only accepted in HomeIntroModal when close to
             // the computed header rect (3D flip face can skew measureInWindow).
@@ -691,7 +707,7 @@ const Home = ({
         {/* Tight header: pull up toward the carousel so the project video
             card below gains the freed height (grows toward the top). */}
         <View
-          style={[styles.profileBarHeader, {marginTop: -14, marginBottom: 2}]}>
+          style={[styles.profileBarHeader, {marginTop: -14 - 24 * closedGaps, marginBottom: 2}]}>
           <Text style={styles.profileBarHeaderText}>פרויקטים נבחרים</Text>
           <TouchableOpacity
             onPress={() => onOpenSelectedProjects?.()}
@@ -812,8 +828,19 @@ const Home = ({
         </View>
       </View>
 
-      <View style={styles.profileBar}>
-        <View style={styles.profileBarHeader}>
+      <View
+        style={[
+          styles.profileBar,
+          closedGaps > 0 && {
+            paddingTop: 4 - 2 * closedGaps,
+            paddingBottom: 10 - 8 * closedGaps,
+          },
+        ]}>
+        <View
+          style={[
+            styles.profileBarHeader,
+            closedGaps > 0 && {marginBottom: 10 - 9 * closedGaps},
+          ]}>
           <Text style={styles.profileBarHeaderText}>
             בעלי מקצוע בתחום הנדל״ן
           </Text>
@@ -827,6 +854,8 @@ const Home = ({
           rings={storyRings}
           loading={storiesLoading}
           homeScale={homeScale}
+          ringScale={ringScale}
+          closedGaps={closedGaps}
           onRingPress={handleOpenRing}
         />
       </View>
@@ -862,7 +891,7 @@ const Home = ({
         visible={showIntroModal}
         targetLayout={logoTargetLayout}
         insetsTop={topInset}
-        homeScale={homeScale}
+        homeScale={homeScale * logoScale}
         onShown={onIntroModalShown}
         onHidden={() => setLogoRevealed(true)}
         onFirstPaint={onIntroFirstPaint}
