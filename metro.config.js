@@ -43,6 +43,12 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   }
   const resolved = resolve(context, moduleName, platform);
   const file = (resolved.filePath || '').split(path.sep).join('/');
+  if (/expo-av\/build\/ExponentVideo\.web\.js$/.test(file)) {
+    return {
+      type: 'sourceFile',
+      filePath: path.join(__dirname, 'web/rnw/ExponentVideo.js'),
+    };
+  }
   if (/react-native-safe-area-context\/.+\/NativeSafeAreaProvider\.web\.(js|tsx)$/.test(file)) {
     return {
       type: 'sourceFile',

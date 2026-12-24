@@ -223,7 +223,9 @@ function StorySlideMedia({
     if (Platform.OS !== 'web') return;
     const el = webVideoRef.current;
     if (!el || slide?.media_type !== 'video') return;
-    if (isPaused || !videoLayout) {
+    // Plays (still hidden) before its size is known: Safari reports a stream's
+    // size only once it plays, so waiting for it would never end.
+    if (isPaused) {
       forgetWebVideoSound(el);
       el.pause();
       return;
@@ -245,6 +247,13 @@ function StorySlideMedia({
       onReadyRef.current?.();
     });
   }, []);
+
+  const noteWebVideoSize = useCallback(() => {
+    const el = webVideoRef.current;
+    if (el?.videoWidth && el?.videoHeight) {
+      applyNaturalSize(el.videoWidth, el.videoHeight);
+    }
+  }, [applyNaturalSize]);
 
   const applyImageNaturalSize = useCallback((nw, nh) => {
     if (sizedRef.current) return;
@@ -317,6 +326,7 @@ function StorySlideMedia({
             loop={!onVideoEnd}
             playsInline
             onTimeUpdate={e => {
+              noteWebVideoSize();
               const el = e?.target;
               if (el?.duration > 0) {
                 onVideoProgress?.(Math.min(1, el.currentTime / el.duration));
@@ -325,12 +335,10 @@ function StorySlideMedia({
             onEnded={() => onVideoEnd?.()}
             preload="auto"
             poster={posterUri || undefined}
-            onLoadedMetadata={e => {
-              const el = e?.target || webVideoRef.current;
-              if (el?.videoWidth && el?.videoHeight) {
-                applyNaturalSize(el.videoWidth, el.videoHeight);
-              }
-            }}
+            onLoadedMetadata={noteWebVideoSize}
+            onLoadedData={noteWebVideoSize}
+            onPlaying={noteWebVideoSize}
+            onResize={noteWebVideoSize}
           />
         </View>
       );

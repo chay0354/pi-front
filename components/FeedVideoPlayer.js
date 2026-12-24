@@ -591,12 +591,15 @@ const FeedVideoPlayerWeb = React.forwardRef(function FeedVideoPlayerWeb(
           style={
             fitWidth
               ? {
-                  width: sized ? videoLayout.width : '100%',
-                  height: sized ? videoLayout.height : '100%',
-                  objectFit: sized ? 'fill' : 'contain',
+                  // Full width with the clip's own proportions. Left to the
+                  // browser: Safari reports a stream's size only once it plays,
+                  // too late for the measured layout.
+                  width: '100%',
+                  height: 'auto',
+                  flexShrink: 0,
                   backgroundColor: 'transparent',
                   display: 'block',
-                  opacity: hasFrame || sized ? 1 : 0,
+                  opacity: hasFrame ? 1 : 0,
                   pointerEvents: 'none',
                 }
               : {
@@ -609,13 +612,7 @@ const FeedVideoPlayerWeb = React.forwardRef(function FeedVideoPlayerWeb(
           playsInline
           loop
           muted={!isAudible}
-          onLoadedMetadata={e => {
-            if (fitWidth) {
-              const el = e?.target || webVideoRef.current;
-              if (el?.videoWidth && el?.videoHeight) {
-                noteNaturalSize(el.videoWidth, el.videoHeight);
-              }
-            }
+          onLoadedMetadata={() => {
             if (shouldPlayRef.current) playNow();
           }}
           onLoadedData={() => {
