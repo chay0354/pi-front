@@ -5730,8 +5730,10 @@ const TikTokFeedScreen = ({
   }, [videos.length, scrollToIndex]);
 
   const focusScrollTimerRef = useRef(null);
+  const focusSettleTimersRef = useRef([]);
   useEffect(
     () => () => {
+      focusSettleTimersRef.current.forEach(clearTimeout);
       if (focusScrollTimerRef.current) {
         clearTimeout(focusScrollTimerRef.current);
         focusScrollTimerRef.current = null;
@@ -5755,7 +5757,21 @@ const TikTokFeedScreen = ({
         clearTimeout(focusScrollTimerRef.current);
         focusScrollTimerRef.current = null;
       }
-      if (idx !== currentIndexRef.current) scrollToIndex(idx, false);
+      if (idx !== currentIndexRef.current) {
+        scrollToIndex(idx, false);
+        // Right after mount the phone's list has no height yet and drops the
+        // jump, which left the wrong item on screen: repeat it once laid out.
+        focusSettleTimersRef.current.forEach(clearTimeout);
+        focusSettleTimersRef.current = [150, 600].map(ms =>
+          setTimeout(() => {
+            if (currentIndexRef.current !== idx) return;
+            feedListRef.current?.scrollToOffset({
+              offset: idx * feedPageHeight,
+              animated: false,
+            });
+          }, ms),
+        );
+      }
       onFocusListingConsumed?.();
       return;
     }
@@ -5772,6 +5788,7 @@ const TikTokFeedScreen = ({
     focusListingId,
     loadingListings,
     videos,
+    feedPageHeight,
     scrollToIndex,
     onFocusListingConsumed,
   ]);
@@ -8593,7 +8610,10 @@ const TikTokFeedScreen = ({
                             key={item.key}
                             activeOpacity={0.8}
                             style={styles.hashtagRow}
-                            onPress={() => setSelectedHashtag(item.tag)}>
+                            onPress={() => {
+                              Keyboard.dismiss();
+                              setSelectedHashtag(item.tag);
+                            }}>
                             <View style={styles.hashtagRowIcon}>
                               <Text style={styles.hashtagRowIconText}>#</Text>
                             </View>
