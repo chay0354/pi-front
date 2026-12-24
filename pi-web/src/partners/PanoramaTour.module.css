@@ -1,0 +1,136 @@
+.frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 760px;
+  overflow: hidden;
+  border-radius: 28px;
+  background: #161a26;
+}
+
+.frame:fullscreen {
+  max-height: none;
+  border-radius: 0;
+}
+
+.holder {
+  position: absolute;
+  inset: 0;
+}
+
+/* Pannellum's own English loading box and messages; the frame shows its own. */
+.holder :global(.pnlm-load-box),
+.holder :global(.pnlm-error-msg),
+.holder :global(.pnlm-about-msg) {
+  display: none !important;
+}
+
+.status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 18px;
+  pointer-events: none;
+}
+
+.hint {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(13, 22, 34, 0.62);
+  color: #fff;
+  font-size: 15px;
+  pointer-events: none;
+}
+
+.scenes,
+.tools {
+  position: absolute;
+  bottom: 18px;
+  display: flex;
+  gap: 8px;
+}
+
+.scenes {
+  right: 18px;
+}
+
+.tools {
+  left: 18px;
+}
+
+.scene,
+.sceneActive {
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(13, 22, 34, 0.72);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.scene:hover {
+  background: rgba(13, 22, 34, 0.92);
+}
+
+.sceneActive {
+  background: #9bdcf7;
+  color: #0d1622;
+  font-weight: 600;
+}
+
+.tools button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(13, 22, 34, 0.72);
+  cursor: pointer;
+}
+
+.tools button:hover {
+  background: rgba(13, 22, 34, 0.92);
+}
+
+.tools path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hotSpot {
+  width: 34px;
+  height: 34px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: rgba(93, 169, 214, 0.85);
+  box-shadow: 0 0 0 8px rgba(155, 220, 247, 0.3);
+  cursor: pointer;
+}
+
+.hotSpot span {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(13, 22, 34, 0.82);
+  color: #fff;
+  font-size: 15px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}

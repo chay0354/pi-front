@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {mdiClose} from '@mdi/js';
 import TopBar from '../components/TopBar';
 import {PiRating} from '../components/FeedCard';
@@ -22,6 +22,7 @@ import {AppDownloadQr} from '../promo/AppDownloadQr';
 import {FEATURED_AD_MS, FEATURED_APP_ADS} from '../promo/appDownload';
 import {attachPlayback} from '../profile/lib/attachPlayback';
 import {isReduceMotion} from '../a11y/prefs';
+import ElevateVisionCard from '../partners/ElevateVisionCard';
 import MdiIcon from '../publish/MdiIcon';
 import homeLogo from '../assets/homeLogo.png';
 import noProfileImage from '../assets/noprofileimage.png';
@@ -39,6 +40,8 @@ import imgArrowLeft from '../assets/figma/home/2a8dc.svg';
 import imgArrowRight from '../assets/figma/home/08530.svg';
 import styles from './HomeScreen.module.css';
 import {track} from '../analytics/analytics';
+
+const ElevateVisionScreen = lazy(() => import('../partners/ElevateVisionScreen'));
 
 const STORY_TYPE_LABEL = {
   broker: 'תיווך',
@@ -407,16 +410,26 @@ function StarBadge({value}) {
 }
 
 const TOP_RATED_ROTATE_MS = 10000;
+/** Stands for the Elevate Vision ad between the profiles of a rotating card. */
+const PARTNER_SLOT = 'partner';
+const PROFILES_BETWEEN_ADS = 4;
+
+/** The ad comes second, so it shows after 10 seconds, then again after every few profiles. */
+function withPartnerSlots(entries) {
+  return entries.flatMap((entry, i) => (i % PROFILES_BETWEEN_ADS === 0 ? [entry, PARTNER_SLOT] : [entry]));
+}
 
 /**
  * Cycles the 5-star profiles every 10 seconds (cross-fade). The two sides are offset by `delay`
  * so they don't change at the same moment; hovering a card holds it.
  */
-function RotatingTopRated({entries, side, onOpenPro, delay = 0}) {
+function RotatingTopRated({entries, side, onOpenPro, onOpenPartner, delay = 0}) {
   const [index, setIndex] = useState(0);
   const [fading, setFading] = useState(false);
   const paused = useRef(false);
-  const count = entries?.length || 0;
+  const showsPartner = Boolean(onOpenPartner);
+  const slots = useMemo(() => (showsPartner ? withPartnerSlots(entries || []) : entries || []), [entries, showsPartner]);
+  const count = slots.length;
   useEffect(() => {
     if (count < 2) return undefined;
     let interval = 0;
@@ -439,18 +452,14 @@ function RotatingTopRated({entries, side, onOpenPro, delay = 0}) {
       window.clearTimeout(fadeTimer);
     };
   }, [count, delay]);
-  const entry = count ? entries[index % count] : null;
-  return (
-    <TopRatedCard
-      entry={entry}
-      side={side}
-      onOpenPro={onOpenPro}
-      fading={fading}
-      onHover={hover => {
-        paused.current = hover;
-      }}
-    />
-  );
+  const entry = count ? slots[index % count] : null;
+  const onHover = hover => {
+    paused.current = hover;
+  };
+  if (entry === PARTNER_SLOT) {
+    return <ElevateVisionCard side={side} onOpen={onOpenPartner} fading={fading} onHover={onHover} />;
+  }
+  return <TopRatedCard entry={entry} side={side} onOpenPro={onOpenPro} fading={fading} onHover={onHover} />;
 }
 
 /** "כוכבי פאי" card; `side` is the screen edge the card is attached to. */
@@ -674,6 +683,8 @@ export default function HomeScreen({onOpenCategory, onMenu, onOpenChat, unreadCh
   };
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [storyId, setStoryId] = useState(null);
+  const [partnerOpen, setPartnerOpen] = useState(false);
+  const closePartner = useCallback(() => setPartnerOpen(false), []);
   const [piAiCollapsed, setPiAiCollapsed] = useState(false);
   const onOpenPiAi = () => {
     setPiAiCollapsed(false);
@@ -772,7 +783,7 @@ export default function HomeScreen({onOpenCategory, onMenu, onOpenChat, unreadCh
           projects={projects}
           onOpen={() => setProjectsOpen(true)}
           onOpenProject={openProject}
-          active={nav.active && !directoryOpen && !projectsOpen && !piAiOpen && !storyId}
+          active={nav.active && !directoryOpen && !projectsOpen && !piAiOpen && !storyId && !partnerOpen}
           qrOpen={qrOpen}
           onQrOpen={() => setQrOpen(true)}
           onQrClose={() => setQrOpen(false)}
@@ -795,7 +806,7 @@ export default function HomeScreen({onOpenCategory, onMenu, onOpenChat, unreadCh
             </div>
             <PiAiMascot />
           </div>
-          <RotatingTopRated entries={topProfessionals} side="left" onOpenPro={openPro} />
+          <RotatingTopRated entries={topProfessionals} side="left" onOpenPro={openPro} onOpenPartner={() => setPartnerOpen(true)} />
           </div>
         </div>
 
@@ -872,6 +883,11 @@ export default function HomeScreen({onOpenCategory, onMenu, onOpenChat, unreadCh
         />
       ) : null}
       {projectsOpen ? <SelectedProjectsScreen onClose={() => setProjectsOpen(false)} /> : null}
+      {partnerOpen ? (
+        <Suspense fallback={<div className={styles.partnerLoading} />}>
+          <ElevateVisionScreen onClose={closePartner} />
+        </Suspense>
+      ) : null}
       {storyId && storyRings.length > 0 ? (
         <StoryScreen
           rings={storyRings}
