@@ -9739,7 +9739,7 @@ const styles = StyleSheet.create({
   // Figma node 943:117842 — the 5★ variant uses a slightly wider gap (6px)
   // between the burst icon and the rating number than the 1–4★ variant (4px).
   userSearchMetaStarGroupFive: {
-    gap: Platform.OS === 'web' ? 6 : 12,
+    gap: 12,
   },
   userSearchMetaText: {
     color: 'rgba(255,255,255,0.8)',
@@ -9759,7 +9759,7 @@ const styles = StyleSheet.create({
   userSearchMetaCountFive: {
     color: '#FFD275',
     fontFamily: 'Rubik-Medium',
-    ...(Platform.OS === 'web' ? null : {transform: [{translateX: -6}]}),
+    transform: [{translateX: -6}],
   },
   userSearchDismissBtn: {
     width: 24,
