@@ -5,7 +5,6 @@ import ProfileScreen from './screens/ProfileScreen';
 import SideMenu from './components/SideMenu';
 import {useSlidePresence} from './components/useSlidePresence';
 import RightDrawer from './components/RightDrawer';
-import DesktopOnlyNotice, {useIsPhone} from './components/DesktopOnlyNotice';
 import {DEFAULT_CATEGORY_ID} from './feed/categories';
 import {FeedActionsContext} from './feed/feedActions';
 import {ProfileNavContext, resolveChatPeerProfile} from './profile/navigation';
@@ -71,7 +70,6 @@ function useStageFrame() {
 }
 
 export default function App() {
-  const phone = useIsPhone();
   const {scale, offsetX, stageWidth, height: stageHeight} = useStageFrame();
   const [route, setRoute] = useState({screen: 'home'});
   const [profiles, setProfiles] = useState([]);
@@ -230,8 +228,7 @@ export default function App() {
 
   // The topmost layer is the screen the visitor is on. The account flow reports its own steps.
   let screenName = route.screen;
-  if (phone) screenName = 'desktopOnlyNotice';
-  else if (account) screenName = null;
+  if (account) screenName = null;
   else if (profiles.length > 0) screenName = 'userProfile';
   else if (chat) screenName = 'chat';
   else if (publish) screenName = publish.screen;
@@ -240,8 +237,6 @@ export default function App() {
   useEffect(() => {
     if (screenName) trackScreen(screenName);
   }, [screenName]);
-
-  if (phone) return <DesktopOnlyNotice />;
 
   // A transform (not CSS zoom) keeps element boxes correct for DevTools and the Cursor element picker.
   return (

@@ -2,6 +2,19 @@
 <html lang="he" dir="rtl">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Phones get the app itself, built into /m/ (see public/m and README). Keep this
+      // test the same as the one in /m/index.html, or the two pages bounce visitors.
+      (function () {
+        var phone =
+          (navigator.userAgentData && navigator.userAgentData.mobile) ||
+          /Android.+Mobile|iPhone|iPod|Windows Phone|IEMobile|BlackBerry|Opera Mini|webOS/i.test(navigator.userAgent) ||
+          (matchMedia('(max-width: 767px)').matches && matchMedia('(pointer: coarse)').matches);
+        if (phone && !/^\/admin(\/|$)/.test(location.pathname)) {
+          location.replace('/m/' + location.search + location.hash);
+        }
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
