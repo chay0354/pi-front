@@ -6,7 +6,7 @@ import apartmentVideo from '../assets/elevatevision/apartment.mp4';
 import styles from './ElevateVisionCard.module.css';
 
 /** Home side-card ad: a 3D apartment seen from above, turning slowly. Opens the Elevate Vision screen. */
-export default function ElevateVisionCard({side = 'left', onOpen, fading = false, onHover}) {
+export default function ElevateVisionCard({side = 'left', onOpen}) {
   const videoRef = useRef(null);
   useEffect(() => {
     const video = videoRef.current;
@@ -22,11 +22,9 @@ export default function ElevateVisionCard({side = 'left', onOpen, fading = false
   return (
     <button
       type="button"
-      className={`${styles.card} ${styles[side]} ${fading ? styles.fading : ''}`}
+      className={`${styles.card} ${styles[side]}`}
       aria-label="פרסומת: הפקת סיור וירטואלי עם Elevate Vision"
-      onClick={onOpen}
-      onMouseEnter={() => onHover?.(true)}
-      onMouseLeave={() => onHover?.(false)}>
+      onClick={onOpen}>
       <span className={styles.content}>
         <span className={styles.halo} />
         <video ref={videoRef} className={styles.model} src={apartmentVideo} poster={apartmentPoster} loop muted playsInline preload="auto" tabIndex={-1} aria-hidden />

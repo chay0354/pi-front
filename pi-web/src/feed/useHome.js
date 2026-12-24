@@ -230,9 +230,9 @@ export function useHomeStories() {
   return rings;
 }
 
-/** Professionals strip plus the two "כוכבי פאי" cards (brokers on the right, professionals on the left). */
+/** Professionals strip plus the brokers of the "כוכבי פאי" card. */
 export function useHomeProfessionals() {
-  const [state, setState] = useState({pros: [], topBrokers: [], topProfessionals: []});
+  const [state, setState] = useState({pros: [], topBrokers: []});
   useEffect(() => {
     const controller = new AbortController();
     const {signal} = controller;
@@ -240,11 +240,8 @@ export function useHomeProfessionals() {
       .then(async data => {
         const pros = (Array.isArray(data?.professionals) ? data.professionals : []).map(toPro).filter(p => p.name);
         setState(prev => ({...prev, pros: byPhotoFirst(pros)}));
-        const [topBrokers, topProfessionals] = await Promise.all([
-          topRated(pros, 'broker', signal),
-          topRated(pros, 'professional', signal),
-        ]);
-        if (!signal.aborted) setState(prev => ({...prev, topBrokers, topProfessionals}));
+        const topBrokers = await topRated(pros, 'broker', signal);
+        if (!signal.aborted) setState(prev => ({...prev, topBrokers}));
       })
       .catch(() => {});
     return () => controller.abort();

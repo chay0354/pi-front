@@ -19,41 +19,28 @@
   border-radius: 24px 0 0 24px;
 }
 
-/* Same cross-fade as the "כוכבי פאי" cards it takes turns with. */
 .content {
   position: absolute;
   inset: 0;
   display: block;
-  animation: elevateIn 340ms ease;
-  transition: opacity 340ms ease;
-}
-
-.fading .content {
-  opacity: 0;
-}
-
-@keyframes elevateIn {
-  from {
-    opacity: 0;
-  }
 }
 
 .halo {
   position: absolute;
-  top: -20px;
-  right: -40px;
-  width: 340px;
-  height: 260px;
+  top: -28px;
+  right: -20px;
+  width: 240px;
+  height: 240px;
   background: radial-gradient(closest-side, rgba(93, 169, 214, 0.32), rgba(93, 169, 214, 0));
 }
 
 /* The clip has a near-black background: `lighten` drops it, so only the apartment shows. */
 .model {
   position: absolute;
-  top: 47%;
-  right: -20px;
-  width: 304px;
-  height: 228px;
+  top: 41%;
+  right: -8px;
+  width: 216px;
+  height: 162px;
   object-fit: contain;
   mix-blend-mode: lighten;
   transform: translateY(-50%);

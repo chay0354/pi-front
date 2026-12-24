@@ -409,26 +409,15 @@ function StarBadge({value}) {
 }
 
 const TOP_RATED_ROTATE_MS = 10000;
-/** Stands for the Elevate Vision ad between the profiles of a rotating card. */
-const PARTNER_SLOT = 'partner';
-const PROFILES_BETWEEN_ADS = 4;
-
-/** The ad comes second, so it shows after 10 seconds, then again after every few profiles. */
-function withPartnerSlots(entries) {
-  return entries.flatMap((entry, i) => (i % PROFILES_BETWEEN_ADS === 0 ? [entry, PARTNER_SLOT] : [entry]));
-}
 
 /**
- * Cycles the 5-star profiles every 10 seconds (cross-fade). The two sides are offset by `delay`
- * so they don't change at the same moment; hovering a card holds it.
+ * Cycles the 5-star profiles every 10 seconds (cross-fade); hovering the card holds it.
  */
-function RotatingTopRated({entries, side, onOpenPro, onOpenPartner, delay = 0}) {
+function RotatingTopRated({entries, side, onOpenPro}) {
   const [index, setIndex] = useState(0);
   const [fading, setFading] = useState(false);
   const paused = useRef(false);
-  const showsPartner = Boolean(onOpenPartner);
-  const slots = useMemo(() => (showsPartner ? withPartnerSlots(entries || []) : entries || []), [entries, showsPartner]);
-  const count = slots.length;
+  const count = entries?.length || 0;
   useEffect(() => {
     if (count < 2) return undefined;
     let interval = 0;
@@ -444,20 +433,17 @@ function RotatingTopRated({entries, side, onOpenPro, onOpenPartner, delay = 0}) 
     const start = window.setTimeout(() => {
       step();
       interval = window.setInterval(step, TOP_RATED_ROTATE_MS);
-    }, TOP_RATED_ROTATE_MS + delay);
+    }, TOP_RATED_ROTATE_MS);
     return () => {
       window.clearTimeout(start);
       window.clearInterval(interval);
       window.clearTimeout(fadeTimer);
     };
-  }, [count, delay]);
-  const entry = count ? slots[index % count] : null;
+  }, [count]);
+  const entry = count ? entries[index % count] : null;
   const onHover = hover => {
     paused.current = hover;
   };
-  if (entry === PARTNER_SLOT) {
-    return <ElevateVisionCard side={side} onOpen={onOpenPartner} fading={fading} onHover={onHover} />;
-  }
   return <TopRatedCard entry={entry} side={side} onOpenPro={onOpenPro} fading={fading} onHover={onHover} />;
 }
 
@@ -605,7 +591,7 @@ function ProsStrip({pros, onOpenPro, onOpenDirectory}) {
 /** Home screen (Figma 244:33110) — shown before a category feed, like mobile Home. */
 export default function HomeScreen({onOpenCategory, onMenu, onOpenChat, unreadChatCount = 0}) {
   const projects = useFeaturedProjects();
-  const {topBrokers, topProfessionals} = useHomeProfessionals();
+  const {topBrokers} = useHomeProfessionals();
   const storyRings = useHomeStories();
   const {currentUser} = useSession();
   const [piAiOpen, setPiAiOpen] = useState(false);
@@ -796,7 +782,7 @@ export default function HomeScreen({onOpenCategory, onMenu, onOpenChat, unreadCh
             </div>
             <PiAiMascot />
           </div>
-          <RotatingTopRated entries={topProfessionals} side="left" onOpenPro={openPro} onOpenPartner={() => setPartnerOpen(true)} />
+          <ElevateVisionCard side="left" onOpen={() => setPartnerOpen(true)} />
           </div>
         </div>
 
@@ -810,7 +796,7 @@ export default function HomeScreen({onOpenCategory, onMenu, onOpenChat, unreadCh
             <PiChatMark unread={unreadChatCount > 0} />
           </button>
           <ProPromo onOpen={type => openDirectory([type])} />
-          <RotatingTopRated entries={topBrokers} side="right" onOpenPro={openPro} delay={5000} />
+          <RotatingTopRated entries={topBrokers} side="right" onOpenPro={openPro} />
           </div>
         </div>
         </div>
