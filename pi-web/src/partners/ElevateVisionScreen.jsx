@@ -138,8 +138,8 @@ export default function ElevateVisionScreen({onClose}) {
           </div>
           <h1 className={styles.title}>הלקוחות מטיילים בנכס עוד לפני שהוא נבנה</h1>
           <p className={styles.lead}>
-            Elevate Vision הוא סטודיו מירושלים שמפיק סיורים וירטואליים, הדמיות וסרטים לפרויקטים בנדל״ן. הרוכש מסתובב בין
-            החדרים, רואה את הנוף מהחלון ומגיע לפגישה כשהוא כבר מכיר את הבית.
+            Elevate Vision - סטודיו בחזית הטכנולוגיה שמפיק סיורים וירטואליים, הדמיות וסרטים לפרויקטים בנדל״ן. הרוכש
+            מסתובב בין החדרים, רואה את הנוף מהחלון ומגיע לפגישה כשהוא כבר מכיר את הבית.
           </p>
           <CreateTourLink place="side" />
           <span className={styles.divider} />
