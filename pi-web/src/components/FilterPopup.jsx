@@ -348,6 +348,12 @@ function useRoomsSheet(value, category) {
       <>
         <Stepper label="מספר חדרים" value={rooms} steps={ROOM_STEPS} optional placeholder="הכל" onChange={setRooms} />
         <Stepper label="קומה" value={floor} optional placeholder="הכל" onChange={setFloor} />
+        {!isBnb && (
+          <>
+            <AreaRange label="שטח הנכס" min={area.min} max={area.max} onChange={(min, max) => setArea({min, max})} />
+            <Divider />
+          </>
+        )}
         <CheckRow label={isBnb ? 'כמות חנייה' : 'חנייה'} checked={parkingOn} onToggle={() => setParkingOn(v => !v)} />
         {parkingOn && <QtyPills value={parking} onChange={setParking} />}
         <Divider />
@@ -367,12 +373,6 @@ function useRoomsSheet(value, category) {
         <CheckRow label="מעלית" checked={elevator} onToggle={() => setElevator(v => !v)} />
         <Divider />
         <CheckRow label='ממ"ד' checked={mamad} onToggle={() => setMamad(v => !v)} />
-        {!isBnb && (
-          <>
-            <Divider />
-            <AreaRange label="שטח הנכס" min={area.min} max={area.max} onChange={(min, max) => setArea({min, max})} />
-          </>
-        )}
       </>
     ),
     save: () => {
