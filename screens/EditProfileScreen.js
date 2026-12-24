@@ -491,7 +491,7 @@ const EditProfileScreen = ({onClose, onSaved}) => {
 
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'padding'}
+        behavior={IOS_LOOK ? 'padding' : 'padding'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 12}>
         <ScrollView
           ref={scrollRef}

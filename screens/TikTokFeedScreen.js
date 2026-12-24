@@ -4185,7 +4185,7 @@ const TikTokFeedScreen = ({
   };
 
   useEffect(() => {
-    if (!showCommentsSheet || Platform.OS !== 'ios') {
+    if (!showCommentsSheet || Platform.OS === 'android') {
       setIosCommentsKeyboardHeight(0);
       return undefined;
     }

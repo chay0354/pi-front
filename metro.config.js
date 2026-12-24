@@ -16,14 +16,22 @@ config.resolver = {
   sourceExts: [...(sourceExts || []), 'mjs'],
 };
 
-// Phone website: a few react-native-web files are replaced so styles, text and
-// horizontal scrolling behave as they do in the iOS app. See web/rnw/.
+// Phone website: a few react-native-web files are replaced so styles, text,
+// scrolling, alerts, links, sharing and the keyboard behave as in the iOS app. See web/rnw/.
 const path = require('path');
 const RNW_REPLACEMENTS = {
   'exports/StyleSheet/preprocess': 'preprocess.js',
   'modules/createDOMProps/index': 'createDOMProps.js',
+  'modules/dismissKeyboard/index': 'dismissKeyboard.js',
   'exports/ScrollView/ScrollViewBase': 'ScrollViewBase.js',
   'exports/TextInput/index': 'TextInput.js',
+  'exports/Alert/index': 'Alert.js',
+  'exports/Dimensions/index': 'Dimensions.js',
+  'exports/Keyboard/index': 'Keyboard.js',
+  'exports/KeyboardAvoidingView/index': 'KeyboardAvoidingView.js',
+  'exports/Linking/index': 'Linking.js',
+  'exports/RefreshControl/index': 'RefreshControl.js',
+  'exports/Share/index': 'Share.js',
 };
 const ORIGINAL = '?original';
 const defaultResolveRequest = config.resolver.resolveRequest;

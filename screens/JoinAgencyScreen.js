@@ -19,6 +19,7 @@ import {Colors} from '../constants/styles';
 import {joinAgencyWithCode} from '../utils/api';
 import {hebrewTextAlign} from '../utils/rtlLayout';
 import {useKeyboardInset} from '../utils/formKeyboardScroll';
+import {IOS_LOOK} from '../utils/platformLook';
 
 const BLUE_100 = '#1e1d27';
 const CONTENT_MAX = 366;
@@ -123,7 +124,7 @@ const JoinAgencyScreen = ({onClose, onJoined}) => {
         />
         <KeyboardAvoidingView
           style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          behavior={IOS_LOOK ? 'padding' : undefined}>
           <ScrollView
             ref={scrollRef}
             contentContainerStyle={[

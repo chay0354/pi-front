@@ -13,9 +13,13 @@ const arm = () => {
   window.history.pushState({piBack: true}, '');
 };
 
-/** An open Modal gets its onRequestClose, as Android's back does. */
+/** An open alert is cancelled; an open Modal gets its onRequestClose. */
 const closeModal = () => {
-  if (!document.querySelector('[role="dialog"][aria-modal="true"]')) {
+  if (
+    !document.querySelector(
+      '[role="alertdialog"], [role="dialog"][aria-modal="true"]',
+    )
+  ) {
     return false;
   }
   document.dispatchEvent(new KeyboardEvent('keyup', {key: 'Escape'}));

@@ -10,12 +10,11 @@ import {Dimensions, Keyboard, Platform} from 'react-native';
 
 const FormScrollContext = createContext(null);
 
-/** Tracks soft-keyboard height on native + web (visualViewport). */
+/** Tracks soft-keyboard height on native and on the phone website. */
 export function useKeyboardInset() {
   const [keyboardInset, setKeyboardInset] = useState(0);
 
   useEffect(() => {
-    if (Platform.OS === 'web') return undefined;
     const showEvent =
       Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
     const hideEvent =
@@ -29,28 +28,6 @@ export function useKeyboardInset() {
     return () => {
       showSub.remove();
       hideSub.remove();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return undefined;
-    const viewport = window.visualViewport;
-    if (!viewport) return undefined;
-
-    const syncWebKeyboardInset = () => {
-      const inset = Math.max(
-        0,
-        window.innerHeight - viewport.height - viewport.offsetTop,
-      );
-      setKeyboardInset(inset);
-    };
-
-    syncWebKeyboardInset();
-    viewport.addEventListener('resize', syncWebKeyboardInset);
-    viewport.addEventListener('scroll', syncWebKeyboardInset);
-    return () => {
-      viewport.removeEventListener('resize', syncWebKeyboardInset);
-      viewport.removeEventListener('scroll', syncWebKeyboardInset);
     };
   }, []);
 

@@ -8,10 +8,6 @@ const TOO_LONG_MESSAGE =
   'לא ניתן להעלות סרטון שאורכו מעל 3:30 דקות. בחרו סרטון קצר יותר.';
 
 export function alertVideoTooLong() {
-  if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    window.alert(`${TOO_LONG_TITLE}\n${TOO_LONG_MESSAGE}`);
-    return;
-  }
   Alert.alert(TOO_LONG_TITLE, TOO_LONG_MESSAGE);
 }
 

@@ -813,7 +813,7 @@ const PiAiSearchModal = ({
       </View>
 
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={IOS_LOOK ? 'padding' : undefined}
         style={styles.kbWrap}>
         <View style={styles.body}>
           <View style={styles.searchStack}>

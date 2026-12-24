@@ -957,17 +957,7 @@ const UserProfileScreen = ({
     isBnbReviewsWithStars,
   ]);
 
-  const showAlert = (title, message) => {
-    if (
-      Platform.OS === 'web' &&
-      typeof window !== 'undefined' &&
-      window.alert
-    ) {
-      window.alert(`${title}\n\n${message}`);
-    } else {
-      Alert.alert(title, message);
-    }
-  };
+  const showAlert = (title, message) => Alert.alert(title, message);
 
   // Display name and image for current user by subscription type (broker, company, professional, user)
   const getReviewerDisplayName = u => {
@@ -1478,32 +1468,6 @@ const UserProfileScreen = ({
   };
   const handleProfileShare = () => {
     const title = String(displayName || '').trim() || 'פרופיל';
-    if (
-      Platform.OS === 'web' &&
-      typeof navigator !== 'undefined' &&
-      navigator.share
-    ) {
-      const url =
-        typeof window !== 'undefined' && window.location?.href
-          ? window.location.href
-          : '';
-      navigator.share({title, text: title, url}).catch(() => {});
-      return;
-    }
-    if (
-      Platform.OS === 'web' &&
-      typeof navigator !== 'undefined' &&
-      navigator.clipboard?.writeText
-    ) {
-      const url =
-        typeof window !== 'undefined' && window.location?.href
-          ? window.location.href
-          : '';
-      if (url) {
-        navigator.clipboard.writeText(url);
-        return;
-      }
-    }
     const url =
       typeof window !== 'undefined' && window.location?.href
         ? window.location.href
@@ -3132,7 +3096,7 @@ const UserProfileScreen = ({
     <View style={[styles.container, {paddingTop: heroNavPaddingTop}]}>
       <KeyboardAvoidingView
         style={{flex: 1}}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={IOS_LOOK ? 'padding' : undefined}
         keyboardVerticalOffset={heroNavPaddingTop}>
         <ScrollView
           ref={scrollRef}

@@ -35,6 +35,7 @@ import {
   subscriptionTypes,
   showSkipEmailVerificationTest,
 } from '../utils/constant';
+import {IOS_LOOK} from '../utils/platformLook';
 
 const BG = '#1e1d27';
 const BORDER = '#8c85b3';
@@ -365,7 +366,7 @@ const VerificationScreen = ({
       <View style={styles.overlay} />
       <KeyboardAvoidingView
         style={styles.scrollView}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={IOS_LOOK ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}>
         <ScrollView
           keyboardShouldPersistTaps="handled"

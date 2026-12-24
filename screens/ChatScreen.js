@@ -83,6 +83,7 @@ import {
 } from '../utils/rtlLayout';
 import {isFeedPostListingRecord} from '../utils/listingShape';
 import {muxThumbnailUri} from '../utils/videoPlayback';
+import {voiceFileFormat, voiceRecordingOptions} from '../utils/voiceRecording';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
 const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '';
@@ -730,6 +731,7 @@ const ChatScreen = ({
   const recordingRef = useRef(null);
   const recordStartedAtRef = useRef(0);
   const voiceLockedRef = useRef(false);
+  const voiceHeldRef = useRef(false);
   const voiceCancelArmedRef = useRef(false);
   const voicePulseAnim = useRef(new Animated.Value(1)).current;
   // Recording-composer entrance (0 hidden → 1 shown) and finger-follow slide.
@@ -2008,19 +2010,6 @@ const ChatScreen = ({
     if (!myEmail || sending || isRecording) return;
     if (!(isDirectPeer || (isGroupThread && groupConversationId))) return;
     try {
-      if (Platform.OS === 'web') {
-        const lib = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (lib.status !== 'granted') {
-          Alert.alert('', 'נדרשת גישה למצלמה');
-          return;
-        }
-        const result = await ImagePicker.launchImageLibraryAsync({
-          mediaTypes: ImagePicker.MediaTypeOptions.Images,
-          quality: 0.85,
-        });
-        await sendPickedChatImage(result);
-        return;
-      }
       const cam = await ImagePicker.requestCameraPermissionsAsync();
       if (cam.status !== 'granted') {
         Alert.alert('', 'נדרשת גישה למצלמה');
@@ -2148,7 +2137,6 @@ const ChatScreen = ({
   }, []);
 
   const cancelVoiceRecording = useCallback(async () => {
-    if (Platform.OS === 'web') return;
     const rec = recordingRef.current;
     recordingRef.current = null;
     resetVoiceComposerState();
@@ -2169,7 +2157,6 @@ const ChatScreen = ({
   }, [resetVoiceComposerState]);
 
   const startVoiceRecording = useCallback(async () => {
-    if (Platform.OS === 'web') return;
     if (!myEmail || sending || isWelcome) return;
     if (!(isDirectPeer || (isGroupThread && groupConversationId))) return;
     if (recordingRef.current) return;
@@ -2184,8 +2171,13 @@ const ChatScreen = ({
         playsInSilentModeIOS: true,
       });
       const {recording} = await Audio.Recording.createAsync(
-        Audio.RecordingOptionsPresets.HIGH_QUALITY,
+        voiceRecordingOptions(),
       );
+      if (Platform.OS === 'web' && !voiceHeldRef.current) {
+        // The finger left the button to answer the browser's microphone prompt.
+        await recording.stopAndUnloadAsync().catch(() => {});
+        return;
+      }
       recordingRef.current = recording;
       recordStartedAtRef.current = Date.now();
       voiceLockedRef.current = false;
@@ -2211,7 +2203,6 @@ const ChatScreen = ({
   ]);
 
   const stopVoiceRecordingAndSend = useCallback(async () => {
-    if (Platform.OS === 'web') return;
     const rec = recordingRef.current;
     recordingRef.current = null;
     resetVoiceComposerState();
@@ -2238,8 +2229,7 @@ const ChatScreen = ({
     try {
       const up = await uploadChatMedia({
         uri,
-        type: 'audio/m4a',
-        name: `voice-${Date.now()}.m4a`,
+        ...voiceFileFormat(),
       });
       let res;
       if (isGroupThread && groupConversationId) {
@@ -2312,14 +2302,13 @@ const ChatScreen = ({
   const voiceMicPanResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () =>
-        Platform.OS !== 'web' &&
         canRecordVoiceRef.current &&
         !voiceLockedRef.current,
       onMoveShouldSetPanResponder: () =>
-        Platform.OS !== 'web' &&
         Boolean(recordingRef.current) &&
         !voiceLockedRef.current,
       onPanResponderGrant: () => {
+        voiceHeldRef.current = true;
         startVoiceRecordingRef.current?.();
       },
       onPanResponderMove: (_, gesture) => {
@@ -2346,6 +2335,7 @@ const ChatScreen = ({
         }
       },
       onPanResponderRelease: () => {
+        voiceHeldRef.current = false;
         if (!recordingRef.current) return;
         Animated.spring(voiceSlideX, {
           toValue: 0,
@@ -2361,6 +2351,7 @@ const ChatScreen = ({
         }
       },
       onPanResponderTerminate: () => {
+        voiceHeldRef.current = false;
         Animated.spring(voiceSlideX, {
           toValue: 0,
           useNativeDriver: true,
@@ -3395,8 +3386,7 @@ const ChatScreen = ({
       !!myEmail &&
       composerActive &&
       !isWelcome &&
-      !sending &&
-      Platform.OS !== 'web';
+      !sending;
   }, [myEmail, composerActive, isWelcome, sending]);
 
   const offerLocationText = useMemo(() => {
@@ -3688,30 +3678,8 @@ const ChatScreen = ({
     };
   }, []);
 
-  useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return undefined;
-    const viewport = window.visualViewport;
-    if (!viewport) return undefined;
-
-    const syncWebKeyboardInset = () => {
-      const inset = Math.max(
-        0,
-        window.innerHeight - viewport.height - viewport.offsetTop,
-      );
-      setKeyboardHeight(inset);
-    };
-
-    syncWebKeyboardInset();
-    viewport.addEventListener('resize', syncWebKeyboardInset);
-    viewport.addEventListener('scroll', syncWebKeyboardInset);
-    return () => {
-      viewport.removeEventListener('resize', syncWebKeyboardInset);
-      viewport.removeEventListener('scroll', syncWebKeyboardInset);
-    };
-  }, []);
-
-  // iOS: KeyboardAvoidingView (behavior="padding") below pushes content up.
-  // Web + Android: manually pad the composer by the keyboard height so the
+  // iOS + web: KeyboardAvoidingView (behavior="padding") below pushes content up.
+  // Android: manually pad the composer by the keyboard height so the
   //   input rides above the soft keyboard even when adjustResize doesn't
   //   propagate to the React Native root view.
   const composerBottomInset =
@@ -3721,7 +3689,7 @@ const ChatScreen = ({
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={IOS_LOOK ? 'padding' : undefined}
       keyboardVerticalOffset={0}>
       <View style={[styles.header, {paddingTop: insets.top + 12}]}>
         {isGroupThread ? (
@@ -4013,13 +3981,7 @@ const ChatScreen = ({
         <View
           style={[
             styles.composerShell,
-            isWeb
-              ? {
-                  bottom: keyboardHeight > 0 ? keyboardHeight : 0,
-                  paddingBottom:
-                    keyboardHeight > 0 ? 8 : Math.max(insets.bottom, 8),
-                }
-              : {paddingBottom: composerBottomInset},
+            {paddingBottom: composerBottomInset},
           ]}>
           <View
             style={[
@@ -4229,26 +4191,6 @@ const ChatScreen = ({
                 onPress={handleSend}>
                 <MaterialCommunityIcons name="send" size={22} color="#fff" />
               </TouchableOpacity>
-            ) : Platform.OS === 'web' ? (
-              <Pressable
-                style={styles.inputBarIconBtn}
-                hitSlop={{top: 12, bottom: 12, left: 12, right: 12}}
-                disabled={!composerActive || isWelcome}
-                accessibilityRole="button"
-                accessibilityLabel="הקלט הודעה קולית"
-                onPress={() => {
-                  if (!composerActive || isWelcome) return;
-                  Alert.alert('', 'הקלטת קול זמינה באפליקציה לנייד');
-                }}>
-                <Image
-                  source={require('../assets/pi-chat/mic.png')}
-                  style={[
-                    styles.inputBarAssetIcon,
-                    (!composerActive || isWelcome) && {opacity: 0.45},
-                  ]}
-                  resizeMode="contain"
-                />
-              </Pressable>
             ) : (
               <View
                 style={[
@@ -4269,6 +4211,9 @@ const ChatScreen = ({
                     source={require('../assets/pi-chat/mic.png')}
                     style={[
                       styles.inputBarAssetIcon,
+                      // The picture leaves while the finger is down; as the
+                      // touch target it would take the release with it.
+                      Platform.OS === 'web' && {pointerEvents: 'none'},
                       (!composerActive || isWelcome) && {opacity: 0.45},
                     ]}
                     resizeMode="contain"
@@ -4716,7 +4661,7 @@ const ChatScreen = ({
         onRequestClose={() => setShowGroupDescModal(false)}>
         <KeyboardAvoidingView
           style={styles.groupDescModalRoot}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={IOS_LOOK ? 'padding' : undefined}
           keyboardVerticalOffset={Platform.OS === 'ios' ? 56 : 0}>
           <View style={styles.groupDescModalHeader}>
             <View style={styles.groupDescModalHeaderColStart}>
@@ -5683,7 +5628,6 @@ const styles = StyleSheet.create({
     minHeight: 0,
     backgroundColor: CHAT_BG,
     overflow: 'hidden',
-    ...(isWeb && {position: 'absolute', top: 0, left: 0, right: 0, bottom: 0}),
   },
   // Full image visible: scale to fit the area without cropping (letterboxing uses CHAT_BG).
   chatBackgroundImage: {
@@ -5696,19 +5640,12 @@ const styles = StyleSheet.create({
   scroll: {flex: 1, minHeight: 0},
   scrollContent: {
     padding: 16,
-    paddingBottom: Platform.OS === 'web' ? 100 : 24,
+    paddingBottom: 24,
     flexGrow: 1,
   },
   composerShell: {
     flexShrink: 0,
     backgroundColor: CHAT_CHROME_BG,
-    ...(isWeb && {
-      position: 'absolute',
-      left: 0,
-      right: 0,
-      bottom: 0,
-      zIndex: 10,
-    }),
   },
   dateLabel: {
     textAlign: 'center',

@@ -6,7 +6,6 @@ import {
   Modal,
   TouchableOpacity,
   TextInput,
-  Platform,
   KeyboardAvoidingView,
 } from 'react-native';
 import {IOS_LOOK} from '../utils/platformLook';
@@ -48,7 +47,7 @@ const OpenHouseDetailsModal = ({
       statusBarTranslucent>
       <KeyboardAvoidingView
         style={styles.backdrop}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        behavior={IOS_LOOK ? 'padding' : undefined}>
         <TouchableOpacity
           style={StyleSheet.absoluteFill}
           activeOpacity={1}

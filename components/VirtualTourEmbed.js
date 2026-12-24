@@ -96,22 +96,20 @@ export default function VirtualTourEmbed({url, containerStyle}) {
           style={styles.preview}
           scrollEnabled={false}
         />
-        {Platform.OS === 'web' ? null : (
-          <TouchableOpacity
-            onPress={() => setFullScreen(true)}
-            activeOpacity={0.9}
-            style={styles.tapLayer}
-            accessibilityRole="button"
-            accessibilityLabel="הדמיה במסך מלא">
-            <View style={styles.expandButton}>
-              <Image
-                source={require('../assets/full_screen.png')}
-                style={styles.expandIcon}
-                resizeMode="contain"
-              />
-            </View>
-          </TouchableOpacity>
-        )}
+        <TouchableOpacity
+          onPress={() => setFullScreen(true)}
+          activeOpacity={0.9}
+          style={styles.tapLayer}
+          accessibilityRole="button"
+          accessibilityLabel="הדמיה במסך מלא">
+          <View style={styles.expandButton}>
+            <Image
+              source={require('../assets/full_screen.png')}
+              style={styles.expandIcon}
+              resizeMode="contain"
+            />
+          </View>
+        </TouchableOpacity>
       </View>
       <Modal
         visible={fullScreen}

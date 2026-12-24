@@ -43,6 +43,7 @@ import {FigmaCheckbox} from '../components/FigmaCheckbox';
 import {directoryCardMediaFrame} from '../utils/directoryCoverFrame';
 import {ProfilePictureUpload} from '../components/FormsElement/ProfilePictureUpload';
 import {Title} from '../components/FormsElement/Title';
+import {IOS_LOOK} from '../utils/platformLook';
 
 /**
  * SubscriptionFormScreen Component
@@ -708,7 +709,7 @@ const SubscriptionFormScreen = ({
       <View style={[styles.overlay, styles.companyOverlay]} />
       <KeyboardAvoidingView
         style={styles.scrollView}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={IOS_LOOK ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}>
         <ScrollView
           keyboardShouldPersistTaps="handled"

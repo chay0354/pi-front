@@ -7,7 +7,11 @@ import {requireOptionalNativeModule} from 'expo-modules-core';
  * Falls back to a short Vibration pulse so ticks are never fully silent.
  */
 export function playSoftTick() {
-  if (Platform.OS === 'web') return;
+  if (Platform.OS === 'web') {
+    // Android browsers only; iPhone browsers have no vibration.
+    if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(8);
+    return;
+  }
 
   if (Platform.OS === 'ios') {
     try {

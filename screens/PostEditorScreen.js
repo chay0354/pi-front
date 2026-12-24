@@ -2048,39 +2048,6 @@ const PostEditorScreen = ({
     (lockPreviewLayout && lockedStageHeight > 0) ||
     (textBlocks.length > 0 && effectiveStageHeight > 0);
 
-  const webToolbarInputMarginBottom = useMemo(() => {
-    if (Platform.OS !== 'web' || !editingTextBlockId || isCapturing) {
-      return 0;
-    }
-    if (selectedFormat === 'color') {
-      return 260;
-    }
-    if (selectedFormat === 'aa') {
-      return 140;
-    }
-    return 88;
-  }, [selectedFormat, editingTextBlockId, isCapturing]);
-
-  /**
-   * Web edit slot, inside the stage. iOS and Android float the field in
-   * editorRoot (iosEditingInputBottom / androidEditingInputBottom).
-   */
-  const editingInputBottom = useMemo(() => {
-    if (!editingTextBlockId || isCapturing) {
-      return 12;
-    }
-    const toolbarH = Math.max(formatToolbarHeight, 72);
-    if (Platform.OS === 'web') {
-      return Math.max(toolbarH, webToolbarInputMarginBottom) + 12;
-    }
-    return 12;
-  }, [
-    editingTextBlockId,
-    isCapturing,
-    formatToolbarHeight,
-    webToolbarInputMarginBottom,
-  ]);
-
   /** Safe-area padding under the format bar (keyboard lift uses `bottom` on Android). */
   const formatToolbarSafeBottom = Math.max(bottom, 8);
 
@@ -2092,7 +2059,7 @@ const PostEditorScreen = ({
 
   /** iOS: same slot as Android — above the format bar, not inside the locked stage. */
   const iosEditingInputBottom = useMemo(() => {
-    if (!editingTextBlockId || isCapturing || Platform.OS !== 'ios') {
+    if (!editingTextBlockId || isCapturing || !IOS_LOOK) {
       return 12;
     }
     const gap = 8;
@@ -3037,82 +3004,15 @@ const PostEditorScreen = ({
                       ]}
                       pointerEvents="box-none">
                       {(() => {
-                        const visual = getTextVisualStyle(
-                          editingBlock?.color ?? selectedColor,
-                          editingBlock?.bgMode ?? 0,
-                        );
                         const editingFontSize =
                           editingBlock?.fontSize ?? DEFAULT_FONT_SIZE;
-                        const editingTextField = (
-                          <EditingTextBox
-                            key={editingTextBlockId}
-                            ref={editingInputRef}
-                            nativeID="post-editor-text-input"
-                            initialText={editingBlock?.text ?? ''}
-                            onTextChange={syncEditingDraft}
-                            placeholder="הקלד משהו..."
-                            placeholderTextColor="rgba(255,255,255,0.55)"
-                            selectionColor={visual.textColor}
-                            style={[
-                              styles.editingTextInput,
-                              TEXT_STYLES[selectedTextStyleIndex]?.textStyle,
-                              {
-                                color: visual.textColor,
-                                backgroundColor: visual.backgroundColor,
-                                textAlign: physicalTextAlign(textAlignMode),
-                                writingDirection: 'rtl',
-                                fontSize: editingFontSize,
-                                lineHeight: Math.round(
-                                  editingFontSize * 1.15,
-                                ),
-                              },
-                            ]}
-                            multiline
-                            textAlignVertical="center"
-                            autoCorrect
-                            autoCapitalize="sentences"
-                            returnKeyType="done"
-                            blurOnSubmit
-                            submitBehavior="blurAndSubmit"
-                            onSubmitEditing={() => {
-                              syncEditingDraftFromInput();
-                              finishEditing();
-                            }}
-                            onEndEditing={() => {
-                              syncEditingDraftFromInput();
-                              // Do NOT auto-finish on blur: background video
-                              // (Android SurfaceView / audio focus) and format
-                              // toolbar taps can blur the field. Commit via
-                              // בוצע / keyboard Done (onSubmitEditing) only.
-                            }}
-                          />
-                        );
                         return (
-                          <>
-                            <FontSizeSlider
-                              value={editingFontSize}
-                              onChange={nextSize =>
-                                syncEditingToBlock({ fontSize: nextSize })
-                              }
-                            />
-                            {Platform.OS === 'web' ? (
-                              <View
-                                onLayout={e => {
-                                  editingFieldLayoutRef.current =
-                                    e.nativeEvent.layout;
-                                }}
-                                style={[
-                                  styles.editingInputRow,
-                                  {
-                                    bottom: editingInputBottom,
-                                    justifyContent:
-                                      alignToFlexSelf(textAlignMode),
-                                  },
-                                ]}>
-                                {editingTextField}
-                              </View>
-                            ) : null}
-                          </>
+                          <FontSizeSlider
+                            value={editingFontSize}
+                            onChange={nextSize =>
+                              syncEditingToBlock({ fontSize: nextSize })
+                            }
+                          />
                         );
                       })()}
                     </View>
@@ -3122,8 +3022,7 @@ const PostEditorScreen = ({
             </View>
 
             {editingTextBlockId &&
-              !isCapturing &&
-              (Platform.OS === 'android' || Platform.OS === 'ios') && (
+              !isCapturing && (
                 (() => {
                   const visual = getTextVisualStyle(
                     editingBlock?.color ?? selectedColor,
@@ -3138,13 +3037,13 @@ const PostEditorScreen = ({
                       }}
                       style={[
                         styles.editingInputFloating,
-                        Platform.OS === 'ios' ? { zIndex: 50 } : null,
+                        IOS_LOOK ? { zIndex: 50 } : null,
                         Platform.OS === 'android'
                           ? { left: 22, right: 78 }
                           : null,
                         {
                           bottom:
-                            Platform.OS === 'ios'
+                            IOS_LOOK
                               ? iosEditingInputBottom
                               : androidEditingInputBottom,
                           justifyContent: alignToFlexSelf(textAlignMode),
@@ -3215,12 +3114,10 @@ const PostEditorScreen = ({
                     // When the keyboard is open it covers the home indicator —
                     // don't add safe-area padding on top of keyboardInset (iOS gap).
                     paddingBottom:
-                      Platform.OS === 'web'
-                        ? Math.max(bottom, keyboardInset > 0 ? 8 : 10)
-                        : formatToolbarKeyboardBottom > 0 ||
-                          androidKeyboardComposer.isOpen
-                          ? 0
-                          : formatToolbarSafeBottom,
+                      formatToolbarKeyboardBottom > 0 ||
+                      androidKeyboardComposer.isOpen
+                        ? 0
+                        : formatToolbarSafeBottom,
                   },
                 ]}>
                 {selectedFormat === 'aa' && (
@@ -3582,7 +3479,7 @@ const PostEditorScreen = ({
             setShowHashtagModal(false);
           }}>
           <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            behavior={IOS_LOOK ? 'padding' : undefined}
             style={[
               styles.hashtagAvoid,
               keyboardInset > 0 ? { paddingBottom: keyboardInset } : null,
@@ -3979,19 +3876,6 @@ const styles = StyleSheet.create({
     height: POLYGON_TRACK_HEIGHT,
     alignItems: 'center',
     justifyContent: 'flex-start',
-  },
-  editingInputRow: {
-    position: 'absolute',
-    // Keep a left gutter clear so the growing text field never covers the size slider.
-    left: 56,
-    right: 0,
-    paddingLeft: STAGE_TEXT_PAD_LEFT,
-    paddingRight: STAGE_TEXT_PAD_RIGHT,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 1000001,
-    elevation: Platform.OS === 'android' ? 30 : 0,
   },
   /** iOS and Android: anchored in editorRoot above keyboardControls. */
   editingInputFloating: {
