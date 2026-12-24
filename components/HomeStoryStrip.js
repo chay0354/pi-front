@@ -34,12 +34,12 @@ const STORY_RING_GAP = STORY_LEGACY_SIZES ? 3.5 : PHOTO_INSET - (OUTER * 3.5) / 
  */
 const IOS_RINGS_PER_SCREEN = 4;
 const IOS_EDGE = 14;
-function storySizes(screenWidth) {
+function storySizes(screenWidth, homeScale) {
   if (STORY_LEGACY_SIZES || !(screenWidth > 0)) {
     return {outer: OUTER, spacing: ITEM_SPACING, edge: 20, gap: STORY_RING_GAP};
   }
   const outer = Math.min(
-    96,
+    96 / homeScale,
     Math.floor(
       (screenWidth - 2 * IOS_EDGE - (IOS_RINGS_PER_SCREEN - 1) * IOS_EDGE) /
         IOS_RINGS_PER_SCREEN,
@@ -190,9 +190,16 @@ const StoryRingItem = memo(function StoryRingItem({
  * Story rings: same gold gradient ring as ProfileAvatar; tap opens viewer.
  * Always LTR scroll (left → right), independent of app RTL.
  */
-const HomeStoryStrip = ({rings = [], onRingPress, loading = false}) => {
-  const {width: screenWidth} = useWindowDimensions();
-  const sizes = useMemo(() => storySizes(screenWidth), [screenWidth]);
+const HomeStoryStrip = ({
+  rings = [],
+  onRingPress,
+  loading = false,
+  /** Home drawn smaller in a short browser window (utils/homeFit). */
+  homeScale = 1,
+}) => {
+  const {width: windowWidth} = useWindowDimensions();
+  const screenWidth = windowWidth / homeScale;
+  const sizes = useMemo(() => storySizes(screenWidth, homeScale), [screenWidth, homeScale]);
   const [visibleIds, setVisibleIds] = useState(() => new Set());
   const onViewableItemsChanged = useRef(({viewableItems}) => {
     setVisibleIds(

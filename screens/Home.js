@@ -11,6 +11,7 @@ import {
   TouchableOpacity,
   useWindowDimensions,
 } from 'react-native';
+import {homeFitScale} from '../utils/homeFit';
 import {IOS_LOOK} from '../utils/platformLook';
 import React, {
   useCallback,
@@ -259,17 +260,22 @@ const Home = ({
   const insets = useSafeAreaInsets();
   // A browser has no status bar over the page; keep the logo off the very edge.
   const topInset = Platform.OS === 'web' ? Math.max(insets.top, 8) : insets.top;
-  const {width: windowWidth} = useWindowDimensions();
+  const {width: windowWidth, height: windowHeight} = useWindowDimensions();
+  const homeScale = homeFitScale(
+    windowWidth,
+    windowHeight - topInset - insets.bottom / 2,
+  );
+  const webSideways = Platform.OS === 'web' && windowWidth > windowHeight;
   const logoImageRef = useRef(null);
   const [logoRevealed, setLogoRevealed] = useState(!showIntroModal);
   // Seed with layout math so the intro never animates to a stale/high measure.
   const [logoTargetLayout, setLogoTargetLayout] = useState(() =>
-    getHomeHeaderLogoRect(windowWidth, topInset),
+    getHomeHeaderLogoRect(windowWidth, topInset, homeScale),
   );
 
   useEffect(() => {
-    setLogoTargetLayout(getHomeHeaderLogoRect(windowWidth, topInset));
-  }, [windowWidth, topInset]);
+    setLogoTargetLayout(getHomeHeaderLogoRect(windowWidth, topInset, homeScale));
+  }, [windowWidth, topInset, homeScale]);
   const [storyRings, setStoryRings] = useState(DEFAULT_STORY_RINGS);
   const [storiesLoading, setStoriesLoading] = useState(eagerLoad);
   const [viewerRing, setViewerRing] = useState(null);
@@ -808,6 +814,7 @@ const Home = ({
         <HomeStoryStrip
           rings={storyRings}
           loading={storiesLoading}
+          homeScale={homeScale}
           onRingPress={handleOpenRing}
         />
       </View>
@@ -843,6 +850,7 @@ const Home = ({
         visible={showIntroModal}
         targetLayout={logoTargetLayout}
         insetsTop={topInset}
+        homeScale={homeScale}
         onShown={onIntroModalShown}
         onHidden={() => setLogoRevealed(true)}
         onFirstPaint={onIntroFirstPaint}
@@ -869,13 +877,26 @@ const Home = ({
                 },
               ]}>
               {Platform.OS === 'web' ? (
-                // Browser bars take height that the app has: scroll when the
-                // screen is too short instead of squeezing the project card.
                 <ScrollView
                   style={styles.webScroll}
-                  contentContainerStyle={styles.webScrollContent}
+                  contentContainerStyle={
+                    webSideways ? styles.webSideways : styles.webFit
+                  }
+                  scrollEnabled={webSideways}
                   showsVerticalScrollIndicator={false}>
-                  {frontFace}
+                  <View
+                    style={
+                      homeScale < 1
+                        ? {
+                            width: `${100 / homeScale}%`,
+                            height: `${100 / homeScale}%`,
+                            transform: [{scale: homeScale}],
+                            transformOrigin: 'top right',
+                          }
+                        : styles.webCanvas
+                    }>
+                    {frontFace}
+                  </View>
                 </ScrollView>
               ) : (
                 frontFace
@@ -986,9 +1007,7 @@ const styles = StyleSheet.create({
     transform: [{translateY: Platform.OS === 'android' ? 0 : -18}],
   },
   projectCardSlot: {
-    ...(Platform.OS === 'web'
-      ? {flexGrow: 1, flexShrink: 0, flexBasis: 230}
-      : {flex: 1}),
+    flex: 1,
     marginHorizontal: 20,
   },
   projectCardWrap: {
@@ -1149,8 +1168,15 @@ const styles = StyleSheet.create({
   webScroll: {
     flex: 1,
   },
-  webScrollContent: {
-    flexGrow: 1,
+  webFit: {
+    height: '100%',
+    overflow: 'hidden',
+  },
+  webSideways: {
+    height: 780,
+  },
+  webCanvas: {
+    flex: 1,
   },
   flipFace3d: {
     backfaceVisibility: 'hidden',

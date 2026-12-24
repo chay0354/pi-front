@@ -35,17 +35,18 @@ export const HOME_HEADER_LOGO = {
 };
 
 /** Deterministic header-logo rect (avoids measureInWindow through 3D flip). */
-export function getHomeHeaderLogoRect(screenWidth, insetsTop) {
+export function getHomeHeaderLogoRect(screenWidth, insetsTop, scale = 1) {
   const y =
     (Number(insetsTop) || 0) +
-    HOME_HEADER_LOGO.menuMarginTop +
-    HOME_HEADER_LOGO.menuHeight +
-    HOME_HEADER_LOGO.marginTop;
+    (HOME_HEADER_LOGO.menuMarginTop +
+      HOME_HEADER_LOGO.menuHeight +
+      HOME_HEADER_LOGO.marginTop) *
+      scale;
   return {
-    x: (screenWidth - HOME_HEADER_LOGO.width) / 2,
+    x: (screenWidth - HOME_HEADER_LOGO.width * scale) / 2,
     y,
-    width: HOME_HEADER_LOGO.width,
-    height: HOME_HEADER_LOGO.height,
+    width: HOME_HEADER_LOGO.width * scale,
+    height: HOME_HEADER_LOGO.height * scale,
   };
 }
 
@@ -59,6 +60,8 @@ export default function HomeIntroModal({
   visible,
   targetLayout,
   insetsTop = 0,
+  /** Home drawn smaller in a short browser window (utils/homeFit). */
+  homeScale = 1,
   onShown,
   onHidden,
   onIntroMoveStart,
@@ -90,8 +93,8 @@ export default function HomeIntroModal({
   );
 
   const fallbackTargetRect = useMemo(
-    () => getHomeHeaderLogoRect(frame.width, insetsTop),
-    [frame, insetsTop],
+    () => getHomeHeaderLogoRect(frame.width, insetsTop, homeScale),
+    [frame, insetsTop, homeScale],
   );
 
   // Always interpolate using *some* target (real once resolved, fallback
@@ -156,6 +159,8 @@ export default function HomeIntroModal({
   const targetLayoutRef = useRef(targetLayout);
   const computedTargetRef = useRef(fallbackTargetRect);
   const insetsTopRef = useRef(insetsTop);
+  const homeScaleRef = useRef(homeScale);
+  homeScaleRef.current = homeScale;
   useEffect(() => {
     targetLayoutRef.current = targetLayout;
   }, [targetLayout]);
@@ -285,7 +290,11 @@ export default function HomeIntroModal({
           : measured,
       );
       // Re-freeze the header target now the frame and insets have settled.
-      const target = getHomeHeaderLogoRect(measured.width, insetsTopRef.current);
+      const target = getHomeHeaderLogoRect(
+        measured.width,
+        insetsTopRef.current,
+        homeScaleRef.current,
+      );
       computedTargetRef.current = target;
       setResolvedTarget(prev => (isSameRect(prev, target) ? prev : target));
     }
