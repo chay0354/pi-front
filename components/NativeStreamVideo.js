@@ -167,9 +167,9 @@ const NativeStreamVideo = React.forwardRef(function NativeStreamVideo(
     if (!playingRef.current || endedRef.current) return;
     setTimeout(() => {
       if (!playingRef.current || endedRef.current) return;
-      if (!player || player.playing) return;
-      if (player.status === 'error') return;
       try {
+        // Reading a player that was released meanwhile throws too.
+        if (!player || player.playing || player.status === 'error') return;
         player.play();
       } catch (_) {}
     }, 250);

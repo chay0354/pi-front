@@ -456,6 +456,16 @@ function App() {
     return defaultScreen;
   }, []);
 
+  /**
+   * The phone's Back must leave a screen exactly like its own arrow, which also
+   * clears that screen's state (which posts the feed shows, the open chat...).
+   */
+  const screenBackRef = useRef({});
+  const onScreenBack = (screen, close) => {
+    screenBackRef.current[screen] = close;
+    return close;
+  };
+
   useEffect(() => {
     if (Platform.OS === 'web') return undefined;
     const onBackPress = () => {
@@ -463,7 +473,9 @@ function App() {
       if (currentScreen === screenName.home) {
         return false; // let the OS handle it (minimize/exit confirmation)
       }
-      goBack();
+      const closeScreen = screenBackRef.current[currentScreen];
+      if (closeScreen) closeScreen();
+      else goBack();
       return true;
     };
     const subscription = BackHandler.addEventListener(
@@ -1654,7 +1666,7 @@ function App() {
                 <TikTokFeedScreen
                   key={tikTokFeedRefreshKey} // Force remount when refreshKey changes
                   isScreenActive={currentScreen === screenName.tikTokFeed}
-                  onClose={() => {
+                  onClose={onScreenBack(screenName.tikTokFeed, () => {
                     setBnbPublishHostType(null);
                     const catNum =
                       selectedCategory != null
@@ -1673,7 +1685,7 @@ function App() {
                     // goBack pops this feed off history — setCurrentScreen(returnTo)
                     // left tikTokFeed on the stack and caused profile ↔ post loops.
                     goBack(returnTo);
-                  }}
+                  })}
                   onOpenOfficeListing={(category, opts) => {
                     if (category) setSelectedCategory(category);
                     setBnbPublishHostType(opts?.bnbHostType ?? null);
@@ -2172,7 +2184,7 @@ function App() {
                       'profile',
                   )
                 }
-                onClose={() => {
+                onClose={onScreenBack(screenName.userProfile, () => {
                   if (profileReviewsList) {
                     setProfileReviewsList(null);
                     setProfileReviewsVariant('reviews');
@@ -2190,7 +2202,7 @@ function App() {
                   setProfileOverviewSnapshot(null);
                   setProfileListingFocusKey('');
                   goBack(profileReturnScreen);
-                }}
+                })}
                 onCall={phone => {
                   const u = profileUser;
                   const tel = String(
@@ -2665,11 +2677,11 @@ function App() {
                   }
                   setCurrentScreen(screenName.postEditor);
                 }}
-                onClose={() => {
+                onClose={onScreenBack(screenName.adsForm, () => {
                   setBnbPublishHostType(null);
                   setEditingListing(null);
                   goBack(adsFormReturnScreen);
-                }}
+                })}
                 onPublish={listingData => {
                   const returnScreen = adsFormReturnScreen;
                   const categoryId =
@@ -2705,7 +2717,7 @@ function App() {
                 initialListing={postEditorConfig.editingListing}
                 defaultPostDescription={postEditorConfig.postDescriptionLabel}
                 currentUser={currentUser}
-                onClose={() => {
+                onClose={onScreenBack(screenName.postEditor, () => {
                   setPostEditorConfig(prev => ({
                     ...prev,
                     editingListing: null,
@@ -2713,7 +2725,7 @@ function App() {
                     salesImageAlreadyMirrored: false,
                   }));
                   goBack(postEditorConfig.returnScreen);
-                }}
+                })}
                 onPublish={payload => {
                   const returnScreen = postEditorConfig.returnScreen;
 
@@ -3302,13 +3314,13 @@ function App() {
             )}
             {currentScreen === screenName.chat && (
               <ChatScreen
-                onClose={() => {
+                onClose={onScreenBack(screenName.chat, () => {
                   setSharedListingForChat(null);
                   setSelectedConversation(null);
                   setChatComposerDraft('');
                   setChatListRefreshKey(k => k + 1);
                   goBack(chatReturnScreen);
-                }}
+                })}
                 sharedListing={sharedListingForChat}
                 conversation={selectedConversation}
                 currentUser={currentUser}
