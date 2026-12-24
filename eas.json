@@ -76,6 +76,13 @@
         "image": "macos-tahoe-26.5-xcode-26.6"
       }
     },
+    "production-apk": {
+      "extends": "production",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
+    },
     "simulator": {
       "extends": "production",
       "channel": "simulator",
