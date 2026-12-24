@@ -1,5 +1,5 @@
 import {StyleSheet, View} from 'react-native';
-import {forceLtrStyle} from '../../utils/rtlLayout';
+import {forceLtrRowStyle} from '../../utils/rtlLayout';
 
 import {FormContainer} from './FormContainer';
 import {Title} from './Title';
@@ -41,8 +41,7 @@ export const RadioOptions = ({
 
 const styles = StyleSheet.create({
   optionsContainer: {
-    flexDirection: 'row',
-    ...forceLtrStyle,
+    ...forceLtrRowStyle,
     justifyContent: 'space-between',
   },
 });

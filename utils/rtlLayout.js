@@ -65,6 +65,25 @@ export const formLabelRowStyle = {
  */
 export const forceLtrStyle = {direction: 'ltr'};
 
+/**
+ * Android ignores the `direction` style, so a row that must stay left-to-right
+ * is reversed there instead. Set these after the element's own flexDirection.
+ */
+const androidRtl = Platform.OS === 'android' && I18nManager.isRTL;
+export const forceLtrRowStyle = androidRtl
+  ? {flexDirection: 'row-reverse'}
+  : {flexDirection: 'row', ...forceLtrStyle};
+/** For a row nested in a left-to-right one: iPhone and web inherit it. */
+export const inheritedLtrRowStyle = {
+  flexDirection: androidRtl ? 'row-reverse' : 'row',
+};
+/** Physical right margin / offset inside a left-to-right row. */
+export const ltrMarginRight = value =>
+  androidRtl ? {marginLeft: value} : {marginRight: value};
+export const ltrMarginLeft = value =>
+  androidRtl ? {marginRight: value} : {marginLeft: value};
+export const ltrRight = value => (androidRtl ? {left: value} : {right: value});
+
 /** Force RTL on a container. */
 export const forceRtlStyle = {direction: 'rtl'};
 

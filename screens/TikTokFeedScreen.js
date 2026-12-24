@@ -1691,7 +1691,10 @@ function buildListingsFetchCacheKey(category, sidebarFilter, topBarFilter, userI
 }
 
 const FEED_IMAGE_PROPS =
-  Platform.OS === 'android' ? {fadeDuration: 0} : undefined;
+  Platform.OS === 'android'
+    ? // Full-size phone photos (24MP+) stay blank unless decoded at view size.
+      {fadeDuration: 0, resizeMethod: 'resize'}
+    : undefined;
 
 /** Auto-advance interval for multi-photo ad slideshows in the TikTok feed. */
 const SLIDESHOW_AUTO_ADVANCE_MS = 900;

@@ -227,6 +227,8 @@ const ListingGridCardFigma = ({
         {primaryUri ? (
           <Image
             source={{uri: primaryUri}}
+            // Android: big photos stay blank unless decoded at view size.
+            resizeMethod="resize"
             style={styles.gridCardHeroImage}
             resizeMode="cover"
           />

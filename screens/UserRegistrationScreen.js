@@ -1099,7 +1099,10 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    lineHeight: 14,
+    // Android cuts the tails of "g" and "p" at 14; same height either way.
+    ...(Platform.OS === 'android'
+      ? {lineHeight: 18, marginVertical: -2}
+      : {lineHeight: 14}),
     letterSpacing: 0.14,
     color: '#D2D0DC',
     textAlign: 'left',

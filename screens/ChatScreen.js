@@ -75,6 +75,7 @@ import {usePresence} from '../hooks/PresenceContext';
 import {
   flexEnd,
   flexStart,
+  forceLtrRowStyle,
   forceLtrStyle,
   getRangeSliderPercentFromEvent,
   hebrewTextAlign,
@@ -5760,12 +5761,11 @@ const styles = StyleSheet.create({
     ...forceLtrStyle,
   },
   bubbleTimeMetaInline: {
-    flexDirection: 'row',
+    ...forceLtrRowStyle,
     alignItems: 'center',
     gap: 3,
     alignSelf: flexStart,
     marginTop: 4,
-    ...forceLtrStyle,
   },
   exclusiveStatusBanner: {
     alignSelf: 'stretch',
@@ -5884,11 +5884,10 @@ const styles = StyleSheet.create({
     paddingTop: 28,
     paddingBottom: 7,
     paddingHorizontal: 10,
-    flexDirection: 'row',
+    ...forceLtrRowStyle,
     alignItems: 'center',
     justifyContent: 'flex-end',
     gap: 3,
-    ...forceLtrStyle,
   },
   sharedMediaCaptionBar: {
     position: 'absolute',
@@ -5913,12 +5912,11 @@ const styles = StyleSheet.create({
     textShadowRadius: 2,
   },
   chatPhotoTimeMeta: {
-    flexDirection: 'row',
+    ...forceLtrRowStyle,
     alignItems: 'center',
     justifyContent: 'flex-end',
     gap: 3,
     width: '100%',
-    ...forceLtrStyle,
   },
   chatPhotoTimeText: {
     color: '#FFFFFF',
@@ -6075,10 +6073,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 8,
     left: 12,
-    flexDirection: 'row',
+    ...forceLtrRowStyle,
     alignItems: 'center',
     gap: 3,
-    ...forceLtrStyle,
   },
   bubbleTimeText: {
     color: 'rgba(55,53,72,0.7)',
