@@ -61,7 +61,7 @@ const POPUPS = [
     title: 'אהבתם דירה? שמרו אותה',
     body: 'כל הנכסים ששמרתם מחכים לכם באפליקציה, במקום אחד.',
     image: require('../assets/onbording/slide-9.jpg'),
-    imageStyle: {height: 800, top: -150},
+    imageStyle: {height: 940, top: -175},
     fade: true,
     heart: true,
   },
