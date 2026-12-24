@@ -7,7 +7,7 @@ import {
   View,
 } from 'react-native';
 import {Colors} from '../../constants/styles';
-import {forceLtrStyle} from '../../utils/rtlLayout';
+import {forceLtrRowStyle, inheritedLtrRowStyle, ltrMarginLeft} from '../../utils/rtlLayout';
 
 /**
  * Figma "כמות" stepper — pill border #8C85B3, + | value | − in LTR geometry.
@@ -44,7 +44,7 @@ export const CounterStepper = ({
   };
 
   return (
-    <View style={[styles.pill, forceLtrStyle, style]}>
+    <View style={[styles.pill, style]}>
       <Pressable
         style={({pressed}) => [
           styles.sideButton,
@@ -107,7 +107,7 @@ export const CounterStepper = ({
 
 const styles = StyleSheet.create({
   pill: {
-    flexDirection: 'row',
+    ...forceLtrRowStyle,
     alignItems: 'center',
     height: 52,
     borderRadius: 1000,
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   valueRow: {
-    flexDirection: 'row',
+    ...inheritedLtrRowStyle,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
     color: Colors.whiteGeneral,
     fontSize: 16,
     fontFamily: 'Rubik-Regular',
-    marginLeft: 6,
+    ...ltrMarginLeft(6),
   },
   plusIcon: {
     color: '#fff',

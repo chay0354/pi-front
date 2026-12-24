@@ -17,7 +17,7 @@ import FilterScreenBackBar from '../components/FilterScreenBackBar';
 import AmenityQuantityPill from '../components/AmenityQuantityPill';
 import AreaRangeFilter from '../components/AreaRangeFilter';
 import {AREA_FILTER_CAP, areaBoundsToFilter} from '../utils/areaFilter';
-import {flexStart, forceLtrStyle, getSheetBottomInset} from '../utils/rtlLayout';
+import {flexStart, forceLtrRowStyle, getSheetBottomInset} from '../utils/rtlLayout';
 
 const BG = '#2B2A39';
 const DIVIDER = '#373548';
@@ -428,14 +428,13 @@ const styles = StyleSheet.create({
     textAlign: 'left',
   },
   counterInput: {
-    flexDirection: 'row',
+    ...forceLtrRowStyle,
     alignItems: 'center',
     height: 52,
     borderRadius: 1000,
     borderWidth: 1,
     borderColor: INPUT_BORDER,
     overflow: 'hidden',
-    ...forceLtrStyle,
   },
   counterButtonLeft: {
     flex: 1,

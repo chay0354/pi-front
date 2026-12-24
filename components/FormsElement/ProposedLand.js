@@ -5,7 +5,7 @@ import {Title} from './Title';
 import {Colors, Spacing, FontSizes} from '../../constants/styles';
 import {RadioWithText} from './RadioWithText';
 import {CountUpdate} from './CountUpdate';
-import {forceLtrStyle} from '../../utils/rtlLayout';
+import {forceLtrRowStyle, ltrMarginLeft} from '../../utils/rtlLayout';
 
 export const ProposedLand = ({
   unit: unitProp,
@@ -25,7 +25,7 @@ export const ProposedLand = ({
       <Title text="קרקע מוצעת" required />
       <View style={styles.radioRow}>
         <Text style={styles.subLabel}>שטח הקרקע *</Text>
-        <View style={[styles.unitRow, forceLtrStyle]}>
+        <View style={styles.unitRow}>
           <RadioWithText
             key={1}
             isNotLastIndex={false}
@@ -47,7 +47,7 @@ export const ProposedLand = ({
             isSelected={unit === 'dunam'}
             inline
             radioOptionStyle={{paddingTop: 0}}
-            containerStyle={{marginLeft: 20}}
+            containerStyle={ltrMarginLeft(20)}
           />
         </View>
       </View>
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   unitRow: {
-    flexDirection: 'row',
+    ...forceLtrRowStyle,
     alignItems: 'center',
     flexGrow: 0,
     flexShrink: 0,

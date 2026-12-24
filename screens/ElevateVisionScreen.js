@@ -126,7 +126,8 @@ const ElevateVisionScreen = ({onClose}) => {
         <View style={[styles.textBlock, {width: contentWidth}]}>
           <Text style={styles.title}>סיור וירטואלי לנכס שלכם</Text>
           <Text style={styles.body}>
-            Elevate Vision מפיקה סיורים וירטואליים והדמיות מתקדמות לנדל״ן. הלקוחות
+            {/* Android takes the direction from the first letter; RLM keeps it Hebrew. */}
+            {'\u200F'}Elevate Vision מפיקה סיורים וירטואליים והדמיות מתקדמות לנדל״ן. הלקוחות
             שלכם מטיילים בנכס מכל מקום ובכל שעה, מרגישים את החללים ומגיעים לפגישה
             כשהם כבר יודעים מה הם רוצים.
           </Text>
