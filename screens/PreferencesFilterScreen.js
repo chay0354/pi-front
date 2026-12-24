@@ -19,6 +19,7 @@ import {
   forceLtrRowStyle,
   getRangeSliderPercentFromEvent,
   getSheetBottomInset,
+  ltrRight,
   rangeSliderFillRtlVisualStyle,
   rangeSliderThumbRtlVisualStyle,
   touchPercentToRangeValuePercent,
@@ -465,7 +466,7 @@ const styles = StyleSheet.create({
   },
   genderDot: {
     position: 'absolute',
-    right: 8,
+    ...ltrRight(8),
     top: '50%',
     marginTop: -10,
     width: 20,
