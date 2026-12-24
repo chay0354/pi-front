@@ -79,6 +79,33 @@ function CreateTourLink({place}) {
   );
 }
 
+/** "הצג טלפון" first, like the site's other ads; the number it reveals dials on click. */
+function PhoneRow({onContact}) {
+  const [revealed, setRevealed] = useState(false);
+  const linkRef = useRef(null);
+  useEffect(() => {
+    if (revealed) linkRef.current?.focus({preventScroll: true});
+  }, [revealed]);
+  if (!revealed) {
+    const reveal = () => {
+      onContact('phone_reveal')();
+      setRevealed(true);
+    };
+    return (
+      <button type="button" onClick={reveal}>
+        <LineIcon name="phone" size={24} />
+        <span>הצג טלפון</span>
+      </button>
+    );
+  }
+  return (
+    <a ref={linkRef} href={`tel:${ELEVATE_PHONE}`} onClick={onContact('phone')}>
+      <LineIcon name="phone" size={24} />
+      <span dir="ltr">{ELEVATE_PHONE_LABEL}</span>
+    </a>
+  );
+}
+
 /** Elevate Vision's ad, laid out like a company project ad: details on the right, media on the left. */
 export default function ElevateVisionScreen({onClose}) {
   const backRef = useRef(null);
@@ -141,10 +168,7 @@ export default function ElevateVisionScreen({onClose}) {
               <LineIcon name="globe" size={24} />
               <span dir="ltr">elevatevision.co.il</span>
             </a>
-            <a href={`tel:${ELEVATE_PHONE}`} onClick={contact('phone')}>
-              <LineIcon name="phone" size={24} />
-              <span dir="ltr">{ELEVATE_PHONE_LABEL}</span>
-            </a>
+            <PhoneRow onContact={contact} />
             <a href={`mailto:${ELEVATE_EMAIL}`} onClick={contact('email')}>
               <LineIcon name="mail" size={24} />
               <span dir="ltr">{ELEVATE_EMAIL}</span>

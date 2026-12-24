@@ -199,7 +199,8 @@
   gap: 14px;
 }
 
-.contact a {
+.contact a,
+.contact button {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -209,7 +210,16 @@
   text-decoration: none;
 }
 
-.contact a:hover span {
+.contact button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.contact a:hover span,
+.contact button:hover span {
   text-decoration: underline;
 }
 
