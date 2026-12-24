@@ -21,6 +21,7 @@ import {
   PanResponder,
   Animated,
 } from 'react-native';
+import {NoBackSwipeZone} from '../components/NoBackSwipeZone';
 import {createClient} from '@supabase/supabase-js';
 import * as ImagePicker from 'expo-image-picker';
 import {Audio, ResizeMode, Video} from 'expo-av';
@@ -4391,6 +4392,7 @@ const ChatScreen = ({
                 style={styles.offerTimeline}
                 onLayout={syncExclusiveSliderMeasure}
                 {...exclusiveMonthsPanResponder.panHandlers}>
+                <NoBackSwipeZone />
                 <View style={styles.offerTimelineTrack} />
                 <View
                   style={[styles.offerTimelineActive, timelineActiveStyle]}

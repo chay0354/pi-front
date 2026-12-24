@@ -4,6 +4,8 @@
 # --- Mirror of .gitignore (keep in sync when you change .gitignore) ---
 android/
 ios/
+# The app's own native modules keep their android/ folder.
+!modules/**/android/
 
 node_modules/
 .expo/
