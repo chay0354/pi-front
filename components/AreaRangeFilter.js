@@ -8,6 +8,7 @@ import {
   Platform,
   I18nManager,
 } from 'react-native';
+import {NoBackSwipeZone} from './NoBackSwipeZone';
 import {getRangeSliderPercentFromEvent} from '../utils/rtlLayout';
 import {AREA_FILTER_CAP} from '../utils/areaFilter';
 
@@ -154,6 +155,7 @@ export default function AreaRangeFilter({label, min, max, onChange}) {
           style={styles.slider}
           collapsable={false}
           {...panResponder.panHandlers}>
+          <NoBackSwipeZone />
           <View style={styles.track}>
             <View style={[styles.trackFill, fillStyle(minPercent, maxPercent)]} />
           </View>

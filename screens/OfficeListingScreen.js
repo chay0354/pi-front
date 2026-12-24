@@ -14,6 +14,7 @@ import {
   Dimensions,
   I18nManager,
 } from 'react-native';
+import {NoBackSwipeZone} from '../components/NoBackSwipeZone';
 import * as ImagePicker from 'expo-image-picker';
 import {
   AD_VIDEO_PICKER_OPTIONS,
@@ -155,6 +156,7 @@ const AgeRangeSlider = ({minValue, maxValue, onMinChange, onMaxChange}) => {
                 }
               : undefined
           }>
+          <NoBackSwipeZone />
           <View style={styles.ageRangeSliderTrack}>
             <View
               style={[

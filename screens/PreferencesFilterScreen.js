@@ -9,6 +9,7 @@ import {
   PanResponder,
   Platform,
 } from 'react-native';
+import {NoBackSwipeZone} from '../components/NoBackSwipeZone';
 import {LinearGradient} from 'expo-linear-gradient';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {FigmaCheckbox} from '../components/FigmaCheckbox';
@@ -305,6 +306,7 @@ const PreferencesFilterScreen = ({initialFilter, onClose, onSave}) => {
           }}
           {...panResponder.panHandlers}
           collapsable={false}>
+          <NoBackSwipeZone />
           <View style={styles.sliderTrack}>
             <LinearGradient
               colors={TRACK_GRADIENT}

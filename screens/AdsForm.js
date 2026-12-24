@@ -20,6 +20,7 @@ import {
   I18nManager,
   Alert,
 } from 'react-native';
+import {NoBackSwipeZone} from '../components/NoBackSwipeZone';
 import {FormScrollProvider, useFormScroll} from '../utils/formKeyboardScroll';
 import {useAndroidKeyboardComposer} from '../utils/androidKeyboardComposer';
 import {ContextHook} from '../hooks/ContextHook';
@@ -451,6 +452,7 @@ const AgeRangeSlider = ({minValue, maxValue, onMinChange, onMaxChange}) => {
                 }
               : undefined
           }>
+          <NoBackSwipeZone />
           <View style={styles.ageRangeSliderTrack}>
             <View
               style={[
