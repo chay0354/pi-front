@@ -3309,7 +3309,6 @@ const UserProfileScreen = ({
                     ref={lastAdCarouselRef}
                     data={lastAdImages}
                     extraData={`${lastAdImageIndex}-${fullScreenImageModalVisible}`}
-                    removeClippedSubviews={false}
                     horizontal
                     pagingEnabled
                     // iOS runs RTL natively (heroCarouselListStyle); offsets stay plain.
@@ -4644,8 +4643,6 @@ const UserProfileScreen = ({
             scrollEventThrottle={16}
             showsHorizontalScrollIndicator={false}
             extraData={fullScreenImageIndex}
-            // Android clips the wrong pages of a right-to-left list: black photos.
-            removeClippedSubviews={false}
             initialScrollIndex={0}
             getItemLayout={(data, index) => ({
               length: Dimensions.get('window').width,
@@ -4678,6 +4675,7 @@ const UserProfileScreen = ({
                 ) : (
                   <Image
                     source={{uri: item.uri}}
+                    resizeMethod="resize"
                     style={{
                       width: '100%',
                       height: '100%',
@@ -4692,7 +4690,7 @@ const UserProfileScreen = ({
           {/* Image counter and dots at bottom */}
           <View style={styles.fullScreenImageCounter}>
             <Text style={styles.fullScreenImageCounterText}>
-              {fullScreenImageIndex + 1} / {lastAdImages.length}
+              {`\u200E${fullScreenImageIndex + 1} / ${lastAdImages.length}`}
             </Text>
           </View>
 
