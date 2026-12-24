@@ -322,6 +322,17 @@ const RoomsFilterScreen = ({
           onPlus={() => setFloor(v => shiftFloor(v, 1))}
           onCommitValue={setFloor}
         />
+        {!isBnb && (
+          <>
+            <AreaRangeFilter
+              label="שטח הנכס"
+              min={area.min}
+              max={area.max}
+              onChange={(min, max) => setArea({min, max})}
+            />
+            <View style={styles.sectionDivider} />
+          </>
+        )}
 
         <CheckRow
           label={isBnb ? 'כמות חנייה' : 'חנייה'}
@@ -370,15 +381,6 @@ const RoomsFilterScreen = ({
           onToggle={() => setMamad(!mamad)}
         />
         <View style={styles.divider} />
-
-        {!isBnb && (
-          <AreaRangeFilter
-            label="שטח הנכס"
-            min={area.min}
-            max={area.max}
-            onChange={(min, max) => setArea({min, max})}
-          />
-        )}
       </ScrollView>
 
       <View
@@ -475,6 +477,12 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: DIVIDER,
     marginTop: 20,
+  },
+  sectionDivider: {
+    height: 1,
+    backgroundColor: DIVIDER,
+    marginTop: 12,
+    marginBottom: 8,
   },
   amenityOption: {
     flexDirection: 'row',
