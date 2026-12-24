@@ -106,6 +106,17 @@ export function preprocess(style, options) {
     out['--pi-left'] = direction === 'rtl' ? 'right' : 'left';
     out['--pi-right'] = direction === 'rtl' ? 'left' : 'right';
   }
+  // On the phone `alignSelf` moves an absolute view sideways only, so it does
+  // nothing between two set sides. In CSS it is the vertical axis: Safari shrinks
+  // the view to its content, which left the feed's list with no height.
+  if (
+    base.position === 'absolute' &&
+    out.alignSelf != null &&
+    sides['inset-inline-start'] != null &&
+    sides['inset-inline-end'] != null
+  ) {
+    delete out.alignSelf;
+  }
   // Last, so `marginLeft` beats `margin` whatever the authored order.
   return Object.assign(out, sides);
 }

@@ -43,6 +43,12 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   }
   const resolved = resolve(context, moduleName, platform);
   const file = (resolved.filePath || '').split(path.sep).join('/');
+  if (/react-native-safe-area-context\/.+\/NativeSafeAreaProvider\.web\.(js|tsx)$/.test(file)) {
+    return {
+      type: 'sourceFile',
+      filePath: path.join(__dirname, 'web/rnw/SafeAreaProvider.js'),
+    };
+  }
   const match = /react-native-web\/dist\/(?:cjs\/)?(.+)\.js$/.exec(file);
   const replacement = match && RNW_REPLACEMENTS[match[1]];
   return replacement
