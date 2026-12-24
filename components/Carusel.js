@@ -229,14 +229,17 @@ const CarouselCategoryItem = memo(function CarouselCategoryItem({
   item,
   itemWidth,
   virtualIndex,
-  virtualCenterIndex,
+  /**
+   * Ref, not a value: re-rendering a card when the center changes writes the JS
+   * copy of its opacities, taken mid-scroll, over the settled native ones. On
+   * Android that left a faded center picture on top of the side card.
+   */
+  centerIndexRef,
   onCategorySelect,
   scrollToVirtualIndex,
   scrollAnim,
   viewportWidth,
 }) {
-  const isCenter = virtualIndex === virtualCenterIndex;
-
   // All animation — including which image is visible — is driven by scrollAnim
   // on the native thread. No JS state is used for image selection, so there is
   // no flash when an item crosses the center point mid-scroll.
@@ -305,12 +308,18 @@ const CarouselCategoryItem = memo(function CarouselCategoryItem({
     }, [virtualIndex, itemWidth, viewportWidth, scrollAnim]);
 
   const onPress = useCallback(() => {
-    if (!isCenter) {
+    if (virtualIndex !== centerIndexRef.current) {
       scrollToVirtualIndex(virtualIndex);
       return;
     }
     onCategorySelect?.(item.id);
-  }, [isCenter, virtualIndex, onCategorySelect, scrollToVirtualIndex, item.id]);
+  }, [
+    centerIndexRef,
+    virtualIndex,
+    onCategorySelect,
+    scrollToVirtualIndex,
+    item.id,
+  ]);
 
   return (
     <TouchableOpacity
@@ -392,6 +401,8 @@ const Carusel = ({
   virtualCenterIndexRef.current = initialVirtualIndex;
   const [virtualCenterIndex, setVirtualCenterIndex] =
     useState(initialVirtualIndex);
+  const renderedCenterIndexRef = useRef(virtualCenterIndex);
+  renderedCenterIndexRef.current = virtualCenterIndex;
   const onCategorySelectRef = useRef(onCategorySelect);
   onCategorySelectRef.current = onCategorySelect;
 
@@ -703,6 +714,25 @@ const Carusel = ({
     return Math.abs(scrollPosition - prev.x) / elapsed;
   }, []);
 
+  const settleTimerRef = useRef(null);
+  useEffect(() => () => clearTimeout(settleTimerRef.current), []);
+
+  /** Android: once the carousel rests on a card, put every layer at that card. */
+  const resyncWhenSettled = useCallback(
+    scrollPosition => {
+      if (Platform.OS !== 'android') return;
+      clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = setTimeout(() => {
+        if (isDraggingRef.current) return;
+        const snapX = Math.round(scrollPosition / itemWidth) * itemWidth;
+        if (Math.abs(scrollPosition - snapX) <= SNAP_POSITION_EPSILON) {
+          scrollAnimRef.current.setValue(snapX);
+        }
+      }, 120);
+    },
+    [itemWidth],
+  );
+
   const updateLitCenterDuringScroll = useCallback(
     (scrollPosition, velocity) => {
       // iOS: update on every frame (current behavior).
@@ -735,6 +765,7 @@ const Carusel = ({
       previousScrollXRef.current = scrollPosition;
       lastScrollSampleRef.current = {x: scrollPosition, t: now};
       lastScrollPositionRef.current = scrollPosition;
+      resyncWhenSettled(scrollPosition);
 
       if (isProgrammaticScrollRef.current || isSnappingRef.current) {
         return;
@@ -758,6 +789,7 @@ const Carusel = ({
       repositionInfiniteLoopIfNeeded(scrollPosition);
     },
     [
+      resyncWhenSettled,
       updateLitCenterDuringScroll,
       repositionInfiniteLoopIfNeeded,
       scrollVelocityPxPerMs,
@@ -1007,7 +1039,7 @@ const Carusel = ({
             item={item}
             itemWidth={itemWidth}
             virtualIndex={virtualIndex}
-            virtualCenterIndex={virtualCenterIndex}
+            centerIndexRef={renderedCenterIndexRef}
             onCategorySelect={emitCategorySelect}
             scrollToVirtualIndex={scrollToVirtualIndex}
             scrollAnim={scrollAnimRef.current}
