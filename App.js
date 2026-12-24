@@ -19,6 +19,7 @@ import {
   Animated,
 } from 'react-native';
 import {closeTopAndroidPanel} from './utils/androidBack';
+import './utils/hebrewAlert';
 import {forceRtlStyle} from './utils/rtlLayout';
 import ErrorBoundary from './components/ErrorBoundary';
 import OfflineBanner from './components/OfflineBanner';

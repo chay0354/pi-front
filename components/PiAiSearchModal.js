@@ -176,6 +176,12 @@ const PiAiSearchModal = ({
   const insets = useSafeAreaInsets();
   const {currentUser} = useContext(ContextHook);
   const [query, setQuery] = useState(initialSnapshot?.query || '');
+  // Android measures an auto-height multiline field taller than its text.
+  const [inputHeight, setInputHeight] = useState(32);
+  const handleInputSize = useCallback(event => {
+    const h = Math.ceil(event.nativeEvent.contentSize?.height || 0);
+    setInputHeight(Math.max(32, Math.min(120, h)));
+  }, []);
   /** Full catalog; used for browse (no filter) and as the pool for search ranking. */
   const [allListings, setAllListings] = useState([]);
   const [results, setResults] = useState(
@@ -840,7 +846,13 @@ const PiAiSearchModal = ({
                 )}
               </TouchableOpacity>
               <TextInput
-                style={styles.searchFieldInput}
+                style={[
+                  styles.searchFieldInput,
+                  Platform.OS === 'android' ? {height: inputHeight} : null,
+                ]}
+                onContentSizeChange={
+                  Platform.OS === 'android' ? handleInputSize : undefined
+                }
                 placeholder="תמצא לי דירה,משרד,צימר,שותף"
                 placeholderTextColor="rgba(255,255,255,0.45)"
                 value={query}
