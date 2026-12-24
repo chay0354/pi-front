@@ -946,7 +946,10 @@ const PiAiSearchModal = ({
                 <Text
                   style={styles.welcomePromptExample}
                   maxFontSizeMultiplier={1.35}>
-                  דירת 3 חדרים בתל אביב להשכרה עם נוף לים…
+                  {/* Android cuts the slanted edge letters without a space beside them. */}
+                  {Platform.OS === 'android'
+                    ? '\u00A0דירת 3 חדרים בתל אביב להשכרה עם נוף לים…\u00A0'
+                    : 'דירת 3 חדרים בתל אביב להשכרה עם נוף לים…'}
                 </Text>
                 {emptyMessage ? (
                   <Text

@@ -12,7 +12,12 @@ import {
 } from 'react-native';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {Audio} from 'expo-av';
-import {forceLtrStyle, hebrewTextAlign} from '../utils/rtlLayout';
+import {
+  forceLtrRowStyle,
+  forceLtrStyle,
+  hebrewTextAlign,
+  inheritedLtrRowStyle,
+} from '../utils/rtlLayout';
 import {DEFAULT_PI_PROFILE_AVATAR} from '../utils/userProfileImage';
 
 const VOICE_WAVE_BAR_COUNT = 28;
@@ -263,7 +268,7 @@ export default function ChatVoiceMessageBubble({
               ]}
             />
           </View>
-          <View style={[styles.metaRow, forceLtrStyle]}>
+          <View style={styles.metaRow}>
             <View style={styles.metaTimeRow}>
               {showReadTicks ? (
                 <MaterialCommunityIcons
@@ -423,12 +428,12 @@ const styles = StyleSheet.create({
     }),
   },
   metaRow: {
-    flexDirection: 'row',
+    ...forceLtrRowStyle,
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   metaTimeRow: {
-    flexDirection: 'row',
+    ...inheritedLtrRowStyle,
     alignItems: 'center',
     gap: 3,
   },

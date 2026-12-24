@@ -16,7 +16,7 @@ import FilterSaveButton from '../components/FilterSaveButton';
 import FilterScreenBackBar from '../components/FilterScreenBackBar';
 import {
   flexStart,
-  forceLtrStyle,
+  forceLtrRowStyle,
   getRangeSliderPercentFromEvent,
   getSheetBottomInset,
   rangeSliderFillRtlVisualStyle,
@@ -426,10 +426,9 @@ const styles = StyleSheet.create({
     textAlign: 'left',
   },
   genderRow: {
-    flexDirection: 'row',
+    ...forceLtrRowStyle,
     gap: 10,
     marginBottom: 24,
-    ...forceLtrStyle,
   },
   genderPillWrap: {
     flex: 1,

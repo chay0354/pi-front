@@ -217,6 +217,18 @@ const isVideoLikeMediaUrl = url => {
  * right for the next), which FlatList handles itself. Android unchanged.
  */
 // Android has the same VirtualizedList RTL mirroring, so it runs RTL natively too.
+/** Android draws a dashed border on a flat view as a solid line. */
+const ConstructionStatusLine = () =>
+  Platform.OS === 'android' ? (
+    <View style={styles.constructionStatusDashes}>
+      {Array.from({length: 40}, (_, i) => (
+        <View key={i} style={styles.constructionStatusDash} />
+      ))}
+    </View>
+  ) : (
+    <View style={styles.constructionStatusDottedLine} />
+  );
+
 const heroCarouselListStyle = Platform.OS === 'web' ? forceLtrStyle : null;
 
 function iosPagingOffset(index, count, pageSize) {
@@ -3330,6 +3342,7 @@ const UserProfileScreen = ({
                         <View style={{width: lastAdCardWidth}}>
                           <Image
                             source={{uri: item.uri}}
+                              resizeMethod="resize"
                             style={[
                               styles.lastAdImage,
                               {width: lastAdCardWidth},
@@ -3740,11 +3753,7 @@ const UserProfileScreen = ({
                                       </Text>
                                     </View>
                                     {isNotLast ? (
-                                      <View
-                                        style={
-                                          styles.constructionStatusDottedLine
-                                        }
-                                      />
+                                      <ConstructionStatusLine />
                                     ) : null}
                                   </React.Fragment>
                                 );
@@ -3806,11 +3815,7 @@ const UserProfileScreen = ({
                                             </Text>
                                           </View>
                                           {isNotLast ? (
-                                            <View
-                                              style={
-                                                styles.constructionStatusDottedLine
-                                              }
-                                            />
+                                            <ConstructionStatusLine />
                                           ) : null}
                                         </React.Fragment>
                                       );
@@ -4181,6 +4186,13 @@ const UserProfileScreen = ({
                         item.search_address ||
                         ''
                       ).trim() || '—';
+                    // A lone card is laid out left-to-right on iPhone (see
+                    // myPropertiesListContentSingle): badge on the right.
+                    const singlePropertyBadgeStyle =
+                      Platform.OS === 'android' &&
+                      myPropertyListings.length === 1
+                        ? {right: undefined, left: 6}
+                        : null;
                     return (
                       <TouchableOpacity
                         style={styles.myPropertiesCard}
@@ -4192,6 +4204,7 @@ const UserProfileScreen = ({
                           {firstImg ? (
                             <Image
                               source={{uri: firstImg}}
+                              resizeMethod="resize"
                               style={styles.myPropertiesCardImage}
                               resizeMode="cover"
                             />
@@ -4211,11 +4224,18 @@ const UserProfileScreen = ({
                           {isCompany && isPreSaleListing(item) ? (
                             <Image
                               source={require('../assets/pre-sale.png')}
-                              style={styles.myPropertiesCardBadgeImage}
+                              style={[
+                                styles.myPropertiesCardBadgeImage,
+                                singlePropertyBadgeStyle,
+                              ]}
                               resizeMode="contain"
                             />
                           ) : !isCompany ? (
-                            <View style={styles.myPropertiesCardBadge}>
+                            <View
+                              style={[
+                                styles.myPropertiesCardBadge,
+                                singlePropertyBadgeStyle,
+                              ]}>
                               <Text style={styles.myPropertiesCardBadgeText}>
                                 {purposeLabel}
                               </Text>
@@ -4830,7 +4850,8 @@ const styles = StyleSheet.create({
   myPropertiesListContentSingle: {
     flexGrow: 1,
     ...forceLtrStyle,
-    justifyContent: 'flex-end',
+    // Physical right: Android ignores `direction`, so its start is the right.
+    justifyContent: Platform.OS === 'android' ? 'flex-start' : 'flex-end',
   },
   myPropertiesListPlaceholder: {
     paddingVertical: 24,
@@ -5778,6 +5799,20 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     borderColor: 'rgba(255,255,255,0.35)',
     marginBottom: 18,
+  },
+  constructionStatusDashes: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 3,
+    height: 2,
+    overflow: 'hidden',
+    marginBottom: 18,
+  },
+  constructionStatusDash: {
+    width: 3,
+    height: 2,
+    flexShrink: 0,
+    backgroundColor: 'rgba(255,255,255,0.35)',
   },
   lastAdPostedBy: {
     marginBottom: 8,

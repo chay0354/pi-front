@@ -1,6 +1,6 @@
 import React from 'react';
 import {StyleSheet, Text, View, TouchableOpacity, Image} from 'react-native';
-import {forceLtrStyle} from '../../utils/rtlLayout';
+import {forceLtrRowStyle, ltrMarginRight, ltrRight} from '../../utils/rtlLayout';
 
 import {LinearGradient} from 'expo-linear-gradient';
 import {Colors} from '../../constants/styles';
@@ -54,11 +54,10 @@ export const RadioButton = ({data, condition, setCondition}) => {
 
 const styles = StyleSheet.create({
   purposeButtons: {
-    flexDirection: 'row',
+    ...forceLtrRowStyle,
     justifyContent: 'space-between',
     gap: 10,
     marginVertical: 5,
-    ...forceLtrStyle,
   },
   purposeButtonContainer: {
     flex: 1,
@@ -82,13 +81,13 @@ const styles = StyleSheet.create({
     color: Colors.whiteGeneral,
     fontSize: 18,
     fontFamily: 'Rubik-Medium',
-    marginRight: 10,
+    ...ltrMarginRight(10),
   },
   purposeButtonTextSelected: {
     color: Colors.black,
     fontSize: 18,
     fontFamily: 'Rubik-Medium',
-    marginRight: 10,
+    ...ltrMarginRight(10),
   },
   radioButtonGradient: {
     width: 20,
@@ -100,7 +99,7 @@ const styles = StyleSheet.create({
     borderColor: '#CCA447',
     backgroundColor: '#27262F',
     position: 'absolute',
-    right: 6,
+    ...ltrRight(6),
   },
   radioButtonSelected: {
     width: 17,
@@ -116,6 +115,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: 'transparent',
     position: 'absolute',
-    right: 6,
+    ...ltrRight(6),
   },
 });
