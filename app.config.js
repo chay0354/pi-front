@@ -237,6 +237,7 @@ module.exports = {
       './plugins/withAndroidBootSplash',
       // Survives EAS prebuild (.easignore drops local android/) — pads app above system nav.
       './plugins/withAndroidNavBarInset',
+      './plugins/withAndroidLargeHeap',
     ],
     extra: {
       apiUrl:
