@@ -3059,7 +3059,7 @@ const UserProfileScreen = ({
       },
       {
         key: 'penthouses',
-        title: 'נטהאוזים',
+        title: 'פנטהאוזים',
         iconKey: 'penthouses',
         area: n(po.penthouse_area),
         price: n(po.penthouse_price),
