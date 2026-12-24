@@ -224,6 +224,8 @@
 
 /* 16px wider than the column for the POPULAR fold; overflow to the right like the design. */
 .projectFrame {
+  /* Shared by the "לכל הפרויקטים" tab and the POPULAR ribbon. */
+  --ribbon-gold: #fee787 4.5575%, #bd9947 50.763%, #9c6522 88.314%;
   position: relative;
   flex: 1 1 auto;
   align-self: stretch;
@@ -232,9 +234,8 @@
 }
 
 /* Gold folder tab flush with the card's top-left corner; the right shoulder flows into the card.
-   System gold, top to bottom; the shoulder takes the gradient's bottom stop so the seam is invisible. */
+   Same gold as POPULAR, straight down so the shoulder meets it without a seam. */
 .projectTag {
-  --tab-fill: #e5a80f;
   position: absolute;
   z-index: 6;
   bottom: calc(100% - 1px);
@@ -246,14 +247,14 @@
   padding: 0 18px 0 14px;
   border: 0;
   border-radius: 24px 14px 0 0;
-  background: linear-gradient(180deg, #ffe56a 4.56%, #f7c63a 50.76%, #e5a80f 88.31%);
+  background: linear-gradient(180deg, var(--ribbon-gold));
   color: var(--blue-100);
   font-size: 17px;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  filter: drop-shadow(0 -2px 10px rgba(247, 198, 58, 0.25));
+  filter: drop-shadow(0 -2px 10px rgba(189, 153, 71, 0.25));
   transition: background-color 160ms ease, filter 160ms ease;
 }
 
@@ -274,7 +275,10 @@
 
 .projectTag::after {
   right: -14px;
-  background: radial-gradient(circle at 100% 0, transparent 13.5px, var(--tab-fill) 14px);
+  /* The tab's own gradient, continued into the curved foot. */
+  background: linear-gradient(180deg, var(--ribbon-gold)) bottom / 100% 38px no-repeat;
+  -webkit-mask: radial-gradient(circle at 100% 0, transparent 13.5px, #000 14px);
+  mask: radial-gradient(circle at 100% 0, transparent 13.5px, #000 14px);
 }
 
 .projectTagArrow {
@@ -283,7 +287,7 @@
 }
 
 .projectTag:hover {
-  filter: brightness(1.08) drop-shadow(0 -2px 14px rgba(247, 198, 58, 0.5));
+  filter: brightness(1.08) drop-shadow(0 -2px 14px rgba(189, 153, 71, 0.5));
 }
 
 .projectTag:hover .projectTagArrow {
@@ -536,7 +540,7 @@
   height: 34px;
   padding: 12px;
   border-radius: 10px 10px 0 10px;
-  background: linear-gradient(186.23deg, #fee787 4.5575%, #bd9947 50.763%, #9c6522 88.314%);
+  background: linear-gradient(186.23deg, var(--ribbon-gold));
 }
 
 .popularText {
