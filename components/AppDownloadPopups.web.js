@@ -287,6 +287,7 @@ const styles = StyleSheet.create({
   hero: {
     alignSelf: 'stretch',
     height: HERO_HEIGHT,
+    marginHorizontal: -24,
     marginBottom: 16,
     alignItems: 'center',
     overflow: 'hidden',
@@ -306,7 +307,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  alerts: {alignSelf: 'stretch', paddingTop: 62, gap: 10},
+  alerts: {alignSelf: 'stretch', paddingTop: 62, paddingHorizontal: 24, gap: 10},
   alert: {
     flexDirection: 'row',
     alignItems: 'center',
