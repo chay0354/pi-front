@@ -21,7 +21,7 @@ import {ContextHook} from '../hooks/ContextHook';
 import {getListings, unlikeListing} from '../utils/api';
 import {isFavoritesFeedPost as isFeedPost} from '../utils/favoriteAds';
 import FeedBottomBar from '../components/FeedBottomBar';
-import {flexStart} from '../utils/rtlLayout';
+import {flexStart, forceLtrRowStyle} from '../utils/rtlLayout';
 import {
   loadTikTokLikedState,
   persistLikedListingIds,
@@ -687,8 +687,7 @@ const styles = StyleSheet.create({
    *  side the card uncovers when swiped left), whatever the RTL settings. */
   swipeActionPanel: {
     ...StyleSheet.absoluteFillObject,
-    direction: 'ltr',
-    flexDirection: 'row',
+    ...forceLtrRowStyle,
     justifyContent: 'flex-end',
   },
   swipeActionInner: {

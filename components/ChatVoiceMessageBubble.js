@@ -14,6 +14,7 @@ import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {Audio} from 'expo-av';
 import {
   forceLtrRowStyle,
+  forceLtrRowStyle,
   forceLtrStyle,
   hebrewTextAlign,
   inheritedLtrRowStyle,
@@ -60,7 +61,7 @@ function formatSentTime(createdAt) {
 
 function WaveformBars({bars, barColor, messageId}) {
   return (
-    <View style={[styles.waveBarsRow, forceLtrStyle]}>
+    <View style={[styles.waveBarsRow, forceLtrRowStyle]}>
       {bars.map((height, index) => (
         <View key={`${messageId}-bar-${index}`} style={styles.waveBarSlot}>
           <View style={[styles.waveBar, {height, backgroundColor: barColor}]} />

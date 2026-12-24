@@ -51,7 +51,7 @@ import {
   resolveSubscriptionId,
 } from '../utils/api';
 import { resolvePublisherIdentityForSave } from '../utils/listingPublisherIdentity';
-import { forceLtrStyle } from '../utils/rtlLayout';
+import { androidPageIndex, forceLtrStyle } from '../utils/rtlLayout';
 import { ensureVideoWithinLimit } from '../utils/videoDurationLimit';
 import {
   DEFAULT_POST_DESCRIPTION,
@@ -2698,7 +2698,7 @@ const PostEditorScreen = ({
           disabled={publishing}
           style={[styles.backBtn, publishing && styles.backBtnDisabled]}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Text style={styles.backArrow}>‹</Text>
+          <Text style={styles.backArrow}>{'\u200E‹'}</Text>
         </TouchableOpacity>
         <View style={styles.tabs}>
           <TouchableOpacity onPress={openCameraTabMediaPicker}>
@@ -3284,19 +3284,13 @@ const PostEditorScreen = ({
                       showsHorizontalScrollIndicator={false}
                       keyboardShouldPersistTaps="handled"
                       onMomentumScrollEnd={e => {
-                        const page =
-                          Math.round(
-                            e.nativeEvent.contentOffset.x /
-                            Math.max(
-                              e.nativeEvent.layoutMeasurement.width,
-                              1,
-                            ),
-                          ) || 0;
-                        const clampedPage = Math.min(
-                          Math.max(page, 0),
-                          COLOR_PAGES.length - 1,
+                        setColorPageIndex(
+                          androidPageIndex(
+                            e.nativeEvent.contentOffset.x,
+                            COLOR_PAGES.length,
+                            e.nativeEvent.layoutMeasurement.width,
+                          ),
                         );
-                        setColorPageIndex(clampedPage);
                       }}
                       style={styles.colorsPager}
                       contentContainerStyle={{ flexGrow: 1 }}>

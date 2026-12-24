@@ -1175,7 +1175,8 @@ const styles = StyleSheet.create({
     color: TEXT_SECONDARY,
     fontSize: 15,
     fontFamily: 'Rubik-Regular',
-    textAlign: hebrewTextAlign,
+    // The field's box is left-to-right on iPhone, so its text starts on the left.
+    textAlign: Platform.OS === 'android' ? 'right' : hebrewTextAlign,
     writingDirection: 'rtl',
   },
   requiredMark: {

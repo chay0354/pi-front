@@ -146,16 +146,18 @@ import {
   flexStart,
   forceLtrStyle,
   hebrewTextAlign,
+  pagesRunRtl,
+  androidPageIndex,
 } from '../utils/rtlLayout';
 
-/** iOS keeps RTL paging under direction:ltr. Index 0 sits at the far offset. */
+/** The first page is on the right, so index 0 sits at the far offset. */
 function iosPagingOffset(index, count, pageSize) {
   const n = Math.max(1, Number(count) || 1);
   const size = Math.max(1, Number(pageSize) || 1);
   const i = Math.max(0, Math.min(n - 1, Number(index) || 0));
-  if (Platform.OS !== 'ios' || n <= 1) return i * size;
-  // iOS pagers lay pages out right-to-left (IOS_RTL_PAGER_CONTENT), so the
-  // first page sits at the far end of the content.
+  if (!pagesRunRtl || n <= 1) return i * size;
+  // Pages run right-to-left (IOS_RTL_PAGER_CONTENT; forced RTL on Android), so
+  // the first page sits at the far end of the content.
   return (n - 1 - i) * size;
 }
 
@@ -164,7 +166,7 @@ function iosPagingIndex(scrollX, count, pageSize) {
   const size = Math.max(1, Number(pageSize) || 1);
   const raw = Math.round((Number(scrollX) || 0) / size);
   const clamped = Math.max(0, Math.min(n - 1, raw));
-  if (Platform.OS !== 'ios' || n <= 1) return clamped;
+  if (!pagesRunRtl || n <= 1) return clamped;
   return n - 1 - clamped;
 }
 
@@ -330,8 +332,9 @@ const ListCardImages = ({images, width, height = 252}) => {
         showsHorizontalScrollIndicator={false}
         style={{width, height}}
         onMomentumScrollEnd={e => {
-          const i = Math.round(e.nativeEvent.contentOffset.x / width);
-          setIndex(i);
+          setIndex(
+            androidPageIndex(e.nativeEvent.contentOffset.x, items.length, width),
+          );
         }}>
         {items.map((item, i) => (
           <View key={i} style={{width, height}}>
@@ -349,7 +352,8 @@ const ListCardImages = ({images, width, height = 252}) => {
           bottom: 10,
           left: 0,
           right: 0,
-          flexDirection: 'row-reverse',
+          // Android: first dot on the right, like the first photo.
+          flexDirection: Platform.OS === 'android' ? 'row' : 'row-reverse',
           justifyContent: 'center',
           alignItems: 'center',
           gap: 6,
@@ -363,7 +367,15 @@ const ListCardImages = ({images, width, height = 252}) => {
             onPress={e => {
               e?.stopPropagation?.();
               setIndex(i);
-              scrollRef.current?.scrollTo({x: i * width, y: 0, animated: true});
+              const page =
+                Platform.OS === 'android' && pagesRunRtl
+                  ? items.length - 1 - i
+                  : i;
+              scrollRef.current?.scrollTo({
+                x: page * width,
+                y: 0,
+                animated: true,
+              });
             }}>
             <View
               style={{
@@ -11503,8 +11515,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    flexDirection: Platform.OS === 'ios' ? 'row' : 'row-reverse',
-    ...(Platform.OS === 'ios' ? {direction: 'ltr'} : null),
+    // First dot on the right, like the first photo.
+    flexDirection: Platform.OS === 'web' ? 'row-reverse' : 'row',
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 15,

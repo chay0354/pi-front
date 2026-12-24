@@ -727,7 +727,7 @@ const OfficeListingScreen = ({onClose, onPublish, initialCategory = null}) => {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={onClose} style={styles.backButton}>
-          <Text style={styles.backArrow}>‹</Text>
+          <Text style={styles.backArrow}>{'\u200E‹'}</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>יצירת מודעה</Text>
       </View>
