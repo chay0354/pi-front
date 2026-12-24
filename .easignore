@@ -54,3 +54,6 @@ build-view.json
 
 # Windows reserved-name junk if it ever gets created in the tree
 nul
+
+# Local test output, never part of a build.
+/out/
