@@ -158,39 +158,6 @@
   padding: 8px 0 4px;
 }
 
-/* Figma "3": the faded skyline sits behind the top bar and fades out by y 406. */
-.backdrop {
-  position: absolute;
-  top: -674px;
-  left: 0;
-  width: 100%;
-  height: 1080px;
-  pointer-events: none;
-}
-
-.backdropImage {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  opacity: 0.3;
-}
-
-.backdropImage img {
-  position: absolute;
-  top: -21.12%;
-  left: -3.92%;
-  width: 105.51%;
-  height: 282.93%;
-  max-width: none;
-}
-
-.backdropFade {
-  position: absolute;
-  inset: 0;
-  /* Clear behind the category row, solid before the project title and the Pi AI mark. */
-  background: linear-gradient(to bottom, rgba(30, 29, 39, 0) 62%, #1e1d27 76%);
-}
-
 /* ---- Section header ("פרויקטים נבחרים" / "בעלי מקצוע") ---- */
 
 .sectionHeader {

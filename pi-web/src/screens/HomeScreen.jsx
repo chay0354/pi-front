@@ -26,7 +26,6 @@ import ElevateVisionCard from '../partners/ElevateVisionCard';
 import MdiIcon from '../publish/MdiIcon';
 import homeLogo from '../assets/homeLogo.png';
 import noProfileImage from '../assets/noprofileimage.png';
-import imgBackdrop from '../assets/figma/home/8b3ea.png';
 import imgMuted from '../assets/figma/home/3d2da.svg';
 import imgPopularFold from '../assets/figma/home/8c929.svg';
 import imgPiAiLogo from '../assets/figma/home/23cb0.svg';
@@ -728,15 +727,6 @@ export default function HomeScreen({onOpenCategory, onMenu, onOpenChat, unreadCh
   return (
     <div className={styles.screen}>
       <div className={styles.stage} ref={stageRef}>
-        {!piAiResults ? (
-          <div className={styles.backdrop} aria-hidden>
-            <div className={styles.backdropImage}>
-              <img src={imgBackdrop} alt="" />
-            </div>
-            <div className={styles.backdropFade} />
-          </div>
-        ) : null}
-
         <TopBar
           selectedCategory={null}
           onSelectCategory={openCategoryFromAi}

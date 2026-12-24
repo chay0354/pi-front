@@ -11,7 +11,19 @@
   filter: drop-shadow(0 10px 10px rgba(0, 0, 0, 0.2));
 }
 
+/* The app's home background: the same towers, dimmed into the bar and fading out at its lower edge.
+   The strip is the photo and its mirror image, so it repeats without a seam on wide windows. */
+.buildings {
+  position: absolute;
+  inset: 0;
+  background: url('../assets/header-buildings.webp') center top / 1920px auto repeat-x;
+  opacity: 0.18;
+  mask-image: linear-gradient(to bottom, #000 45%, transparent);
+  pointer-events: none;
+}
+
 .utilityRow {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -24,20 +36,14 @@
   height: 40px;
 }
 
-.line {
-  width: calc(100% + 80px);
-  max-width: none;
-  height: 1px;
-  margin-top: 8px;
-}
-
 .strip {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 40px;
   width: 1860px;
-  margin-top: 19px;
+  position: relative;
+  margin-top: 28px;
 }
 
 .group {

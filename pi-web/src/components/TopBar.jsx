@@ -2,7 +2,6 @@ import {
   ApartmentsTile,
   Home,
   Rectangle1,
-  imgLine,
   imgMenu,
 } from './figma/topbar.generated';
 import homeLogo from '../assets/homeLogo.png';
@@ -48,6 +47,7 @@ export default function TopBar({selectedCategory, onSelectCategory, onHome, onMe
 
   return (
     <header className={styles.bar}>
+      <div className={styles.buildings} aria-hidden />
       <div className={styles.utilityRow}>
         <button type="button" className={styles.iconButton} aria-label="דף הבית" onClick={onHome}>
           <Home className="relative shrink-0 size-[40px]" />
@@ -56,7 +56,6 @@ export default function TopBar({selectedCategory, onSelectCategory, onHome, onMe
           <img src={imgMenu} alt="" width={40} height={40} />
         </button>
       </div>
-      <img className={styles.line} src={imgLine} alt="" />
       <nav className={styles.strip} aria-label="קטגוריות">
         <div className={styles.group}>{renderGroup(LEFT_CATEGORIES)}</div>
         <button type="button" className={styles.logo} aria-label="Pi 2701" onClick={onHome}>
