@@ -11,7 +11,7 @@ import {
   TouchableOpacity,
   useWindowDimensions,
 } from 'react-native';
-import {homeFitScale} from '../utils/homeFit';
+import {homeFit} from '../utils/homeFit';
 import {IOS_LOOK} from '../utils/platformLook';
 import React, {
   useCallback,
@@ -261,7 +261,7 @@ const Home = ({
   // A browser has no status bar over the page; keep the logo off the very edge.
   const topInset = Platform.OS === 'web' ? Math.max(insets.top, 8) : insets.top;
   const {width: windowWidth, height: windowHeight} = useWindowDimensions();
-  const homeScale = homeFitScale(
+  const {scale: homeScale, cardScale, cardMargin} = homeFit(
     windowWidth,
     windowHeight - topInset - insets.bottom / 2,
   );
@@ -699,7 +699,18 @@ const Home = ({
             <Text style={styles.profileBarHeaderButtonText}>חפשו עוד</Text>
           </TouchableOpacity>
         </View>
-        <View style={styles.projectCardSlot}>
+        <View
+          style={[
+            styles.projectCardSlot,
+            cardMargin != null && {marginHorizontal: cardMargin},
+          ]}>
+          <View
+            style={
+              cardMargin != null
+                ? // The card itself is not drawn smaller with the canvas.
+                  scaledBox(cardScale / homeScale)
+                : styles.webCanvas
+            }>
           <TouchableOpacity
             activeOpacity={featureListing ? 0.92 : 1}
             disabled={!featureListing || featureMediaLoading}
@@ -797,6 +808,7 @@ const Home = ({
               resizeMode="contain"
             />
           </TouchableOpacity>
+          </View>
         </View>
       </View>
 
@@ -886,13 +898,8 @@ const Home = ({
                   showsVerticalScrollIndicator={false}>
                   <View
                     style={
-                      homeScale < 1
-                        ? {
-                            width: `${100 / homeScale}%`,
-                            height: `${100 / homeScale}%`,
-                            transform: [{scale: homeScale}],
-                            transformOrigin: 'top right',
-                          }
+                      homeScale !== 1
+                        ? scaledBox(homeScale)
                         : styles.webCanvas
                     }>
                     {frontFace}
@@ -938,6 +945,14 @@ const Home = ({
 };
 
 export default memo(Home);
+
+/** Phone website: fills its parent, with everything in it drawn at `scale`. */
+const scaledBox = scale => ({
+  width: `${100 / scale}%`,
+  height: `${100 / scale}%`,
+  transform: [{scale}],
+  transformOrigin: 'top right',
+});
 
 const styles = StyleSheet.create({
   background: {
