@@ -1118,8 +1118,8 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
     textAlign: 'right',
     marginLeft: 10,
-    paddingTop: Platform.OS === 'ios' ? 6 : 4,
-    paddingBottom: Platform.OS === 'ios' ? 6 : 4,
+    paddingTop: 6,
+    paddingBottom: 6,
   },
   searchFieldLeftArtImage: {
     height: 22,

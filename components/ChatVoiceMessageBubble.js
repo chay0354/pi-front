@@ -14,7 +14,6 @@ import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {Audio} from 'expo-av';
 import {
   forceLtrRowStyle,
-  forceLtrRowStyle,
   forceLtrStyle,
   hebrewTextAlign,
   inheritedLtrRowStyle,
@@ -365,7 +364,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   playIconOffset: {
-    marginLeft: Platform.OS === 'ios' ? 2 : 1,
+    marginLeft: 2,
   },
   waveColumn: {
     flex: 1,

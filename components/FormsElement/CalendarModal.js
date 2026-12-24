@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     overflow: 'hidden',
-    paddingBottom: Platform.OS === 'ios' ? 30 : 10,
+    paddingBottom: 30,
     paddingTop: Spacing.m2,
   },
 });

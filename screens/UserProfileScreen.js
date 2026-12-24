@@ -120,6 +120,7 @@ import {
   subscriptionTypes,
   categoryImages,
 } from '../utils/constant';
+import {useAndroidBack} from '../utils/androidBack';
 import {
   resolveProfileDisplayName,
   resolveProfileEmail,
@@ -130,6 +131,8 @@ import {
   flexStart,
   forceLtrStyle,
   forceRtlStyle,
+  inheritedLtrRowStyle,
+  ltrLeft,
   pagesRunRtl,
 } from '../utils/rtlLayout';
 
@@ -2084,6 +2087,7 @@ const UserProfileScreen = ({
     scrollLastAdCarouselToIndex(fullScreenImageIndex, false);
     setFullScreenImageModalVisible(false);
   }, [fullScreenImageIndex, scrollLastAdCarouselToIndex]);
+  useAndroidBack(fullScreenImageModalVisible, closeFullScreenImageModal);
 
   useEffect(() => {
     if (!fullScreenImageModalVisible) return;
@@ -3305,6 +3309,7 @@ const UserProfileScreen = ({
                     ref={lastAdCarouselRef}
                     data={lastAdImages}
                     extraData={`${lastAdImageIndex}-${fullScreenImageModalVisible}`}
+                    removeClippedSubviews={false}
                     horizontal
                     pagingEnabled
                     // iOS runs RTL natively (heroCarouselListStyle); offsets stay plain.
@@ -4189,11 +4194,15 @@ const UserProfileScreen = ({
                       ).trim() || '—';
                     // A lone card is laid out left-to-right on iPhone (see
                     // myPropertiesListContentSingle): badge on the right.
-                    const singlePropertyBadgeStyle =
+                    const singleOnAndroid =
                       Platform.OS === 'android' &&
-                      myPropertyListings.length === 1
-                        ? {right: undefined, left: 6}
-                        : null;
+                      myPropertyListings.length === 1;
+                    const badgeSideStyle = singleOnAndroid
+                      ? {left: 6}
+                      : {right: 6};
+                    const singlePropertyTextStyle = singleOnAndroid
+                      ? {textAlign: 'right'}
+                      : null;
                     return (
                       <TouchableOpacity
                         style={styles.myPropertiesCard}
@@ -4227,7 +4236,7 @@ const UserProfileScreen = ({
                               source={require('../assets/pre-sale.png')}
                               style={[
                                 styles.myPropertiesCardBadgeImage,
-                                singlePropertyBadgeStyle,
+                                badgeSideStyle,
                               ]}
                               resizeMode="contain"
                             />
@@ -4235,7 +4244,7 @@ const UserProfileScreen = ({
                             <View
                               style={[
                                 styles.myPropertiesCardBadge,
-                                singlePropertyBadgeStyle,
+                                badgeSideStyle,
                               ]}>
                               <Text style={styles.myPropertiesCardBadgeText}>
                                 {purposeLabel}
@@ -4244,11 +4253,18 @@ const UserProfileScreen = ({
                           ) : null}
                         </View>
                         <View style={styles.myPropertiesCardBottom}>
-                          <Text style={styles.myPropertiesCardPrice}>
+                          <Text
+                            style={[
+                              styles.myPropertiesCardPrice,
+                              singlePropertyTextStyle,
+                            ]}>
                             {priceStr}
                           </Text>
                           <Text
-                            style={styles.myPropertiesCardLocation}
+                            style={[
+                              styles.myPropertiesCardLocation,
+                              singlePropertyTextStyle,
+                            ]}
                             numberOfLines={1}>
                             {location}
                           </Text>
@@ -4628,6 +4644,8 @@ const UserProfileScreen = ({
             scrollEventThrottle={16}
             showsHorizontalScrollIndicator={false}
             extraData={fullScreenImageIndex}
+            // Android clips the wrong pages of a right-to-left list: black photos.
+            removeClippedSubviews={false}
             initialScrollIndex={0}
             getItemLayout={(data, index) => ({
               length: Dimensions.get('window').width,
@@ -4891,7 +4909,6 @@ const styles = StyleSheet.create({
   myPropertiesCardBadge: {
     position: 'absolute',
     top: 6,
-    right: 6,
     backgroundColor: '#fff',
     paddingVertical: 3,
     paddingHorizontal: 10,
@@ -4902,7 +4919,6 @@ const styles = StyleSheet.create({
     height: 32,
     position: 'absolute',
     top: 6,
-    right: 6,
   },
   myPropertiesCardBadgeText: {
     color: '#1E1D27',
@@ -5561,9 +5577,9 @@ const styles = StyleSheet.create({
   },
   postGridViewBadge: {
     position: 'absolute',
-    left: 6,
+    ...ltrLeft(6),
     bottom: 6,
-    flexDirection: 'row',
+    ...inheritedLtrRowStyle,
     alignItems: 'center',
     gap: 3,
     zIndex: 2,

@@ -18,6 +18,7 @@ import {
   BackHandler,
   Animated,
 } from 'react-native';
+import {closeTopAndroidPanel} from './utils/androidBack';
 import {forceRtlStyle} from './utils/rtlLayout';
 import ErrorBoundary from './components/ErrorBoundary';
 import OfflineBanner from './components/OfflineBanner';
@@ -457,6 +458,7 @@ function App() {
   useEffect(() => {
     if (Platform.OS === 'web') return undefined;
     const onBackPress = () => {
+      if (closeTopAndroidPanel()) return true;
       if (currentScreen === screenName.home) {
         return false; // let the OS handle it (minimize/exit confirmation)
       }
@@ -1029,6 +1031,8 @@ function App() {
   }, [analyticsAllowed, currentScreen]);
 
   const pendingShareUrlRef = useRef(null);
+  /** The link that opened the app is handled once, not on every re-run below. */
+  const initialUrlHandledRef = useRef(false);
 
   useEffect(() => {
     const handleIncomingUrl = ({url}) => {
@@ -1042,7 +1046,9 @@ function App() {
     const sub = Linking.addEventListener('url', handleIncomingUrl);
     Linking.getInitialURL()
       .then(url => {
-        if (url) handleIncomingUrl({url});
+        if (!url || initialUrlHandledRef.current) return;
+        initialUrlHandledRef.current = true;
+        handleIncomingUrl({url});
       })
       .catch(() => {});
     return () => {

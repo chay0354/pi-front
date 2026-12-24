@@ -141,6 +141,7 @@ import {
   getListingGeocodeQuery,
   haversineDistanceKm,
 } from '../utils/geocoding';
+import {useAndroidBack} from '../utils/androidBack';
 import {resolveUserReferenceCoords} from '../utils/userLocation';
 import {
   flexStart,
@@ -8297,6 +8298,39 @@ const TikTokFeedScreen = ({
     </View>
   );
 
+  /** One step back inside the user search panel, then back to the feed. */
+  const closeUserSearchStep = () => {
+    // Viewing a tag's explore grid → step back to the results list first.
+    if (selectedHashtag) {
+      setSelectedHashtag(null);
+      return;
+    }
+    setShowUserSearchPanel(false);
+    setUserSearchQuery('');
+    setSelectedHashtag(null);
+    setFailedSearchAvatarKeys(new Set());
+    // Return to the same default feed as a fresh TikTok open: pics, first item, no stale search trigger.
+    setSelectedTopBarFilter(DEFAULT_TOP_BAR_FILTER);
+    AsyncStorage.setItem(
+      TIKTOK_TOP_BAR_FILTER_STORAGE_KEY,
+      DEFAULT_TOP_BAR_FILTER,
+    ).catch(() => {});
+    if (videos.length > 0) {
+      scrollToIndex(0);
+    } else {
+      setCurrentIndex(0);
+    }
+    if (typeof onUserSearchBackToDefaultFeed === 'function') {
+      onUserSearchBackToDefaultFeed();
+    }
+  };
+
+  useAndroidBack(isScreenActive && showUserSearchPanel, closeUserSearchStep);
+  useAndroidBack(isScreenActive && showBottomSheet, () =>
+    setShowBottomSheet(false),
+  );
+  useAndroidBack(isScreenActive && showCommentsSheet, closeCommentsSheet);
+
   return (
     <View style={styles.container}>
       {/* Top bar - back, center filters (spacer keeps filters centered) */}
@@ -8310,29 +8344,7 @@ const TikTokFeedScreen = ({
           hitSlop={12}
           onPress={() => {
             if (showUserSearchPanel) {
-              // Viewing a tag's explore grid → step back to the results list first.
-              if (selectedHashtag) {
-                setSelectedHashtag(null);
-                return;
-              }
-              setShowUserSearchPanel(false);
-              setUserSearchQuery('');
-              setSelectedHashtag(null);
-              setFailedSearchAvatarKeys(new Set());
-              // Return to the same default feed as a fresh TikTok open: pics, first item, no stale search trigger.
-              setSelectedTopBarFilter(DEFAULT_TOP_BAR_FILTER);
-              AsyncStorage.setItem(
-                TIKTOK_TOP_BAR_FILTER_STORAGE_KEY,
-                DEFAULT_TOP_BAR_FILTER,
-              ).catch(() => {});
-              if (videos.length > 0) {
-                scrollToIndex(0);
-              } else {
-                setCurrentIndex(0);
-              }
-              if (typeof onUserSearchBackToDefaultFeed === 'function') {
-                onUserSearchBackToDefaultFeed();
-              }
+              closeUserSearchStep();
               return;
             }
             onClose?.();
@@ -9727,7 +9739,7 @@ const styles = StyleSheet.create({
   // Figma node 943:117842 — the 5★ variant uses a slightly wider gap (6px)
   // between the burst icon and the rating number than the 1–4★ variant (4px).
   userSearchMetaStarGroupFive: {
-    gap: Platform.OS === 'ios' ? 12 : 6,
+    gap: Platform.OS === 'web' ? 6 : 12,
   },
   userSearchMetaText: {
     color: 'rgba(255,255,255,0.8)',
@@ -9747,7 +9759,7 @@ const styles = StyleSheet.create({
   userSearchMetaCountFive: {
     color: '#FFD275',
     fontFamily: 'Rubik-Medium',
-    ...(Platform.OS === 'ios' ? {transform: [{translateX: -6}]} : null),
+    ...(Platform.OS === 'web' ? null : {transform: [{translateX: -6}]}),
   },
   userSearchDismissBtn: {
     width: 24,
@@ -11282,7 +11294,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     color: '#fff',
     paddingHorizontal: 16,
-    paddingVertical: Platform.OS === 'ios' ? 10 : 8,
+    paddingVertical: 10,
     fontSize: 20,
     lineHeight: 28,
     letterSpacing: 0.2,

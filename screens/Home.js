@@ -53,6 +53,8 @@ import {
   userCategories,
   DEFAULT_HOME_CAROUSEL_CATEGORY_ID,
 } from '../utils/constant';
+import {useAndroidBack} from '../utils/androidBack';
+import {AndroidFontPaddingContext} from '../utils/androidTextMetrics';
 import {flexStart, forceLtrStyle} from '../utils/rtlLayout';
 
 const FALLBACK_PROJECT_IMAGE = require('../assets/category1.png');
@@ -478,6 +480,8 @@ const Home = ({
     flipAnimRef.current.start();
   }, [flipProgress]);
 
+  useAndroidBack(flipped && isScreenActive && !viewerVisible, toggleFlip);
+
   const onLogoPress = useCallback(() => {
     logoTapCountRef.current += 1;
     if (logoTapResetTimerRef.current) {
@@ -803,14 +807,16 @@ const Home = ({
   );
 
   const backFace = aiMounted ? (
-    <PiAiSearchModal
-      embedded
-      visible={flipped}
-      onClose={toggleFlip}
-      onOpenUserProfile={handleAiOpenProfile}
-      initialSnapshot={aiSnapshot}
-      onSnapshotChange={onAiSnapshotChange}
-    />
+    <AndroidFontPaddingContext.Provider value={false}>
+      <PiAiSearchModal
+        embedded
+        visible={flipped}
+        onClose={toggleFlip}
+        onOpenUserProfile={handleAiOpenProfile}
+        initialSnapshot={aiSnapshot}
+        onSnapshotChange={onAiSnapshotChange}
+      />
+    </AndroidFontPaddingContext.Provider>
   ) : null;
 
   // 3D card flip on native; web keeps a crossfade (horizontal carousels break in 3D).
@@ -823,7 +829,7 @@ const Home = ({
     : undefined;
 
   return (
-    <>
+    <AndroidFontPaddingContext.Provider value={true}>
       <HomeIntroModal
         visible={showIntroModal}
         targetLayout={logoTargetLayout}
@@ -873,20 +879,22 @@ const Home = ({
             ) : null}
           </View>
 
-          <StoryViewerModal
-            visible={viewerVisible}
-            ring={viewerRing}
-            prevRing={viewerPrevRing}
-            nextRing={viewerNextRing}
-            onClose={handleCloseViewer}
-            onAdvanceToNextUser={handleAdvanceToNextUser}
-            onAdvanceToPrevUser={handleAdvanceToPrevUser}
-            onOpenProfile={handleOpenStoryProfile}
-          />
+          <AndroidFontPaddingContext.Provider value={false}>
+            <StoryViewerModal
+              visible={viewerVisible}
+              ring={viewerRing}
+              prevRing={viewerPrevRing}
+              nextRing={viewerNextRing}
+              onClose={handleCloseViewer}
+              onAdvanceToNextUser={handleAdvanceToNextUser}
+              onAdvanceToPrevUser={handleAdvanceToPrevUser}
+              onOpenProfile={handleOpenStoryProfile}
+            />
+          </AndroidFontPaddingContext.Provider>
         </View>
       </View>
       </HomeBackground>
-    </>
+    </AndroidFontPaddingContext.Provider>
   );
 };
 
