@@ -23,6 +23,17 @@
         if (!phone && !local) location.replace('/' + location.search + location.hash);
       })();
     </script>
+    <script>
+      function piReload() {
+        try {
+          if (sessionStorage.getItem('piReloaded')) return;
+          sessionStorage.setItem('piReloaded', '1');
+        } catch (e) {
+          return;
+        }
+        location.reload();
+      }
+    </script>
     <title>pi 2701</title>
     <style>
       /* Read by web/rnw/preprocess.js: textAlign left/right under forced RTL. */
@@ -60,6 +71,14 @@
         width: 100%;
         height: 100%;
       }
+      /* Splash picture until the app's code arrives (scripts/build-phone-web.js). */
+      #boot {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
       input,
       textarea {
         -webkit-user-select: text;
@@ -83,7 +102,7 @@
     <noscript>
       <p>Enable JavaScript to run this app.</p>
     </noscript>
-    <div id="root"></div>
-  <script src="/m/_expo/static/js/web/index-821f671d7cdaf76c81f7ff3283582df3.js" defer></script>
+    <div id="root"><img id="boot" alt="" src="/m/assets/assets/SplashScreen.405fb69b47cee30e3c15bff85d002c34.webp" /></div>
+  <script src="/m/_expo/static/js/web/index-ccb62f42f4d703a0edc7430c015ad6a8.js" defer onerror="piReload()"></script>
 </body>
 </html>
