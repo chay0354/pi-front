@@ -26,7 +26,7 @@ const composite = width => ({
  * Rating 5 draws the digit next to the ring art. Transforms are not mirrored
  * by RTL. The phones keep the digit a little left of the star.
  */
-const DIGIT_SHIFT_X = Platform.OS === 'web' ? 3 : -6;
+const DIGIT_SHIFT_X = -6;
 /** Professionals directory badges: iPhone draws the digit ~6pt below the star's center. */
 const LG_DIGIT_LIFT_IOS = Platform.OS === 'ios' ? 6 : 0;
 
@@ -193,7 +193,7 @@ export function PiRatingBadge({
   // art and draw the digit and ring inside it at the composite's own spots.
   // Under Yoga 3 the old flow layout (digit + absolute ring) landed ~45pt
   // further in than the 1-4 badges in the same card row.
-  if (isFive && Platform.OS !== 'web' && (variant === 'grid' || variant === 'list')) {
+  if (isFive && (variant === 'grid' || variant === 'list')) {
     const boxW = v.composite.width;
     const boxH = v.composite.height;
     const ringSize = v.ring.width;
@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
   compactFollowWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Platform.OS === 'web' ? 4 : 10,
+    gap: 10,
   },
   compactFollowText: {
     color: 'rgba(255,255,255,0.8)',
@@ -350,7 +350,7 @@ const styles = StyleSheet.create({
   compactSearchGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Platform.OS === 'web' ? 2 : 8,
+    gap: 8,
   },
   compactSearchText: {
     color: 'rgba(255,255,255,0.8)',

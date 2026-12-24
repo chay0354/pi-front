@@ -674,7 +674,7 @@ const styles = StyleSheet.create({
   },
   bnbFiveDigit: {
     transform: [
-      {translateX: Platform.OS === 'web' ? 3 : -6},
+      {translateX: -6},
       {translateY: 3},
     ],
   },
