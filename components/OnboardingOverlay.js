@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Dimensions,
   I18nManager,
+  Platform,
 } from 'react-native';
 
 const ONBOARDING_IMAGES = [
@@ -23,9 +24,18 @@ const ONBOARDING_IMAGES = [
   require('../assets/onbording/12.png'),
 ];
 
+/** Width / height of the pictures. */
+const PICTURE_RATIO = 390 / 844;
+
 const OnboardingSlide = ({imageSource, onNext, onSkip}) => {
   const {width: screenWidth, height: screenHeight} = Dimensions.get('window');
-  const skipWidth = screenWidth * 0.1;
+  // A browser window is shorter than the picture's shape: the word "skip" sits
+  // away from the edge, so the zone covers the empty margin and the word.
+  const pictureWidth = Math.min(screenWidth, screenHeight * PICTURE_RATIO);
+  const skipWidth =
+    Platform.OS === 'web'
+      ? (screenWidth - pictureWidth) / 2 + pictureWidth * 0.25
+      : screenWidth * 0.1;
   const skipHeight = screenHeight * 0.1;
   const nextWidth = screenWidth * 0.4;
   const nextHeight = screenHeight * 0.2;
