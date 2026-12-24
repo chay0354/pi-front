@@ -2430,9 +2430,12 @@ const TikTokFeedScreen = ({
   /** Sidebar intro clip — same band as chrome (page minus bottom bar reserve). */
   const sidebarClipHeight = Math.max(1, feedPageHeight - feedChromeBottom);
   // The feed page is the reference frame every post preview letterboxes into.
+  // A feed opened from a profile has a taller page (no filter bar): registering
+  // it re-cropped the profile's tiles on the way back.
   useEffect(() => {
+    if (isProfilePostsFeed) return;
     setFeedPostPageSize(screenWidth, feedPageHeight);
-  }, [feedPageHeight, screenWidth]);
+  }, [feedPageHeight, isProfilePostsFeed, screenWidth]);
   useEffect(() => {
     currentIndexRef.current = currentIndex;
   }, [currentIndex]);
