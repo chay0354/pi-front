@@ -31,8 +31,8 @@ const RETRY_MS = 3000;
 const NEXT_POPUP_KEY = 'pi_app_popup_next_v1';
 
 const CARD = '#1E1D27';
-const CARD_CLEAR = 'rgba(30,29,39,0)';
-const HERO_HEIGHT = 216;
+/** The pictures in assets/app-popups are drawn for this box. */
+const HERO_RATIO = 390 / 216;
 
 const POPUPS = [
   {
@@ -40,15 +40,13 @@ const POPUPS = [
     title: 'לחוויה המלאה של פאי',
     body: 'מסך מלא, התראות בזמן אמת, שמירה ועוד…',
     image: require('../assets/onbording/slide-1.jpg'),
-    imageStyle: {height: 232, bottom: -8},
+    mascot: true,
   },
   {
     id: 'full_screen',
     title: 'דירות נראות טוב יותר במסך מלא',
     body: 'בלי שורת כתובת ובלי הפרעות. רק אתם והדירה.',
-    image: require('../assets/onbording/slide-9.jpg'),
-    imageStyle: {height: 500, top: 20},
-    fade: true,
+    image: require('../assets/app-popups/full-screen.jpg'),
   },
   {
     id: 'alerts',
@@ -60,18 +58,14 @@ const POPUPS = [
     id: 'saved',
     title: 'אהבתם דירה? שמרו אותה',
     body: 'כל הנכסים ששמרתם מחכים לכם באפליקציה, במקום אחד.',
-    image: require('../assets/onbording/slide-9.jpg'),
-    imageStyle: {height: 940, top: -175},
-    fade: true,
+    image: require('../assets/app-popups/saved.jpg'),
     heart: true,
   },
   {
     id: 'chat',
     title: 'כל השיחות במקום אחד',
     body: 'מדברים ישירות עם המפרסם בפאי צ׳אט, וממשיכים מאיפה שעצרתם.',
-    image: require('../assets/onbording/slide-8.jpg'),
-    imageStyle: {height: 560, top: 16},
-    fade: true,
+    image: require('../assets/app-popups/chat.jpg'),
   },
 ];
 
@@ -108,8 +102,8 @@ function Hero({popup}) {
       {popup.image ? (
         <Image
           source={popup.image}
-          style={[styles.heroImage, popup.imageStyle]}
-          resizeMode="contain"
+          style={popup.mascot ? styles.mascot : styles.picture}
+          resizeMode={popup.mascot ? 'contain' : 'cover'}
         />
       ) : null}
       {popup.alerts ? (
@@ -128,13 +122,6 @@ function Hero({popup}) {
             </View>
           ))}
         </View>
-      ) : null}
-      {popup.fade ? (
-        <LinearGradient
-          pointerEvents="none"
-          colors={[CARD_CLEAR, CARD]}
-          style={styles.heroFade}
-        />
       ) : null}
       {popup.heart ? (
         <View style={styles.heart}>
@@ -286,15 +273,21 @@ const styles = StyleSheet.create({
   },
   hero: {
     alignSelf: 'stretch',
-    height: HERO_HEIGHT,
+    aspectRatio: HERO_RATIO,
     marginHorizontal: -24,
     marginBottom: 16,
     alignItems: 'center',
     overflow: 'hidden',
   },
   noHero: {height: 32},
-  heroImage: {position: 'absolute', aspectRatio: 1336 / 2112},
-  heroFade: {position: 'absolute', left: 0, right: 0, bottom: 0, height: 72},
+  mascot: {
+    position: 'absolute',
+    bottom: '-4%',
+    height: '107%',
+    aspectRatio: 1336 / 2112,
+  },
+  /** These fade into the card by themselves. */
+  picture: {width: '100%', height: '100%'},
   heart: {
     position: 'absolute',
     bottom: 12,
