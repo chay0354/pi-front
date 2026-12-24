@@ -316,7 +316,18 @@ const DEFAULT_TIKTOK_TOP_FILTER = 'pics';
  */
 function App() {
   const {prefs: a11yPrefs, applyEpoch, ready: a11yReady} = useAccessibility();
-  const [fontsLoaded] = useFonts(criticalFonts);
+  const [fontsReady, fontsError] = useFonts(criticalFonts);
+  // A slow or failed font must not hold the website on the splash: the text
+  // shows in the phone's font and switches when Rubik arrives.
+  const [webFontWaitOver, setWebFontWaitOver] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return undefined;
+    const timer = setTimeout(() => setWebFontWaitOver(true), 2500);
+    return () => clearTimeout(timer);
+  }, []);
+  const fontsLoaded =
+    fontsReady ||
+    (Platform.OS === 'web' && (webFontWaitOver || Boolean(fontsError)));
 
   useEffect(() => {
     if (!fontsLoaded) return undefined;
