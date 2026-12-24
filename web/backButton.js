@@ -13,10 +13,21 @@ const arm = () => {
   window.history.pushState({piBack: true}, '');
 };
 
+/** An open Modal gets its onRequestClose, as Android's back does. */
+const closeModal = () => {
+  if (!document.querySelector('[role="dialog"][aria-modal="true"]')) {
+    return false;
+  }
+  document.dispatchEvent(new KeyboardEvent('keyup', {key: 'Escape'}));
+  return true;
+};
+
 function onPopState() {
   if (!armed) return;
   armed = false;
-  const handled = [...listeners].reverse().some(handler => handler() === true);
+  const handled =
+    closeModal() ||
+    [...listeners].reverse().some(handler => handler() === true);
   if (handled) arm();
   else window.history.back();
 }
