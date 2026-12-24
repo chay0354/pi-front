@@ -263,7 +263,13 @@ const ProfessionalCard = ({
               src={videoUri}
               style={
                 framedStyle
-                  ? {...framedStyle, objectFit: 'contain'}
+                  ? {
+                      // Plain <video>: `left` isn't mirrored for it, as in the app.
+                      ...framedStyle,
+                      left: 'auto',
+                      right: framedStyle.left,
+                      objectFit: 'contain',
+                    }
                   : styles.cardMediaWebVideo
               }
               autoPlay
