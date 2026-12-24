@@ -498,7 +498,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 20,
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: Platform.OS === 'ios' ? 28 : 16,
+    paddingBottom: 28,
   },
   grabberWrap: {alignItems: 'center', paddingVertical: 6},
   grabber: {
@@ -580,7 +580,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#2B2A39',
     borderRadius: 12,
     paddingHorizontal: 12,
-    paddingVertical: Platform.OS === 'ios' ? 10 : 6,
+    paddingVertical: 10,
     marginBottom: 8,
   },
   searchInput: {

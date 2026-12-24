@@ -82,6 +82,7 @@ export const ltrMarginRight = value =>
   androidRtl ? {marginLeft: value} : {marginRight: value};
 export const ltrMarginLeft = value =>
   androidRtl ? {marginRight: value} : {marginLeft: value};
+export const ltrLeft = value => (androidRtl ? {right: value} : {left: value});
 export const ltrRight = value => (androidRtl ? {left: value} : {right: value});
 
 /**

@@ -51,6 +51,7 @@ import {getListings, getBoostQuota, boostListing, deleteListing, resolveSubscrip
 import {listingImageUrls} from '../utils/listingGridCardFigma';
 import {resolveListingEditVideoSourceUrl} from '../utils/videoPlayback';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {useAndroidBack} from '../utils/androidBack';
 import {flexStart} from '../utils/rtlLayout';
 import {
   getUserBnbHostLock,
@@ -424,6 +425,7 @@ const EditPublishAdScreen = ({
   const [freezeConfirmListing, setFreezeConfirmListing] = useState(null);
   const [unfreezeConfirmListing, setUnfreezeConfirmListing] = useState(null);
   const [showCreateSheet, setShowCreateSheet] = useState(false);
+  useAndroidBack(showCreateSheet, () => setShowCreateSheet(false));
   const [frozenListingIds, setFrozenListingIds] = useState([]);
   const [boostConfirmListing, setBoostConfirmListing] = useState(null);
   const [boostQuota, setBoostQuota] = useState({

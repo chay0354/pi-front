@@ -37,7 +37,7 @@ const PostTargetProfessionalsSheet = ({
   const [selectedTypes, setSelectedTypes] = useState([]);
   const translateY = useRef(new Animated.Value(SHEET_HEIGHT)).current;
   const overlay = useRef(new Animated.Value(0)).current;
-  const baseSheetPaddingBottom = Platform.OS === 'ios' ? 28 : 16;
+  const baseSheetPaddingBottom = 28;
   const sheetPaddingBottom =
     insets.bottom > 0
       ? baseSheetPaddingBottom + insets.bottom
