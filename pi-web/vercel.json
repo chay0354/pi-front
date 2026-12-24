@@ -8,5 +8,12 @@
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     }
   ],
+  "redirects": [
+    {
+      "source": "/download/android",
+      "destination": "https://drive.google.com/uc?export=download&id=1gYLX0u-bayjWrEDStacwDV6FyHH7rqDq",
+      "permanent": false
+    }
+  ],
   "rewrites": [{ "source": "/((?!m/).*)", "destination": "/index.html" }]
 }
