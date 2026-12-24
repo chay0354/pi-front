@@ -174,9 +174,7 @@ const FeedVideoProgressBar = React.forwardRef(function FeedVideoProgressBar(
                 borderRadius: size.dot / 2,
                 top: (size.track - size.dot) / 2,
               },
-              Platform.OS === 'web'
-                ? {right: -size.dot / 2}
-                : {left: -size.dot / 2},
+              {left: -size.dot / 2},
             ]}
           />
         </Animated.View>
@@ -203,7 +201,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     bottom: 0,
-    ...(Platform.OS === 'web' ? {left: 0} : {right: 0}),
+    right: 0,
     backgroundColor: ACCENT,
   },
   dot: {

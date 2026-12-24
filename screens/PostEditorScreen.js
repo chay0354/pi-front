@@ -30,6 +30,7 @@ import {
   Pressable,
   I18nManager,
 } from 'react-native';
+import {IOS_LOOK} from '../utils/platformLook';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import FreeImageCropModal from '../components/FreeImageCropModal';
@@ -51,7 +52,7 @@ import {
   resolveSubscriptionId,
 } from '../utils/api';
 import { resolvePublisherIdentityForSave } from '../utils/listingPublisherIdentity';
-import { forceLtrStyle } from '../utils/rtlLayout';
+import { forceLtrStyle, rowReverseInset} from '../utils/rtlLayout';
 import { ensureVideoWithinLimit } from '../utils/videoDurationLimit';
 import {
   DEFAULT_POST_DESCRIPTION,
@@ -439,7 +440,7 @@ const STAGE_TEXT_PAD_RIGHT = 2;
  * *physical* side to the literal value that actually lands there on native.
  */
 const physicalTextAlign = align => {
-  if (Platform.OS === 'web' || !I18nManager.isRTL) return align;
+  if (!I18nManager.isRTL) return align;
   if (align === 'left') return 'right';
   if (align === 'right') return 'left';
   return 'center';
@@ -813,7 +814,7 @@ const DraggableTextBlock = React.memo(
             // translate transform moves the layer, so the drag shows two
             // copies. Moving the frame itself (left/top) leaves nothing
             // behind. Android keeps the transform.
-            ...(Platform.OS === 'ios'
+            ...(IOS_LOOK
               ? { left: position.x, top: position.y }
               : {
                 left: 0,
@@ -4293,7 +4294,7 @@ const styles = StyleSheet.create({
     // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
     top: -2,
-    left: -2,
+    ...rowReverseInset('left', -2),
     minWidth: 18,
     height: 18,
     paddingHorizontal: 4,

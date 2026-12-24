@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   scroll: {
-    paddingTop: Platform.OS === 'web' ? 43 : 50,
+    paddingTop: 50,
     paddingHorizontal: 24,
     paddingBottom: 40,
   },

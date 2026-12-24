@@ -10,6 +10,7 @@ import {
   Easing,
   I18nManager,
 } from 'react-native';
+import {IOS_LOOK} from '../utils/platformLook';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {Audio} from 'expo-av';
 import {forceLtrStyle, hebrewTextAlign} from '../utils/rtlLayout';
@@ -19,7 +20,7 @@ const VOICE_WAVE_BAR_COUNT = 28;
 const DEFAULT_CHAT_AVATAR = DEFAULT_PI_PROFILE_AVATAR;
 // On native force-RTL, authored `left` becomes physical-right (and vice-versa).
 // Anchoring the fill/scrubber on the physical LEFT therefore needs `right` here.
-const WAVE_RTL = Platform.OS !== 'web' && I18nManager.isRTL;
+const WAVE_RTL = I18nManager.isRTL;
 
 function buildVoiceWaveform(seed, count = VOICE_WAVE_BAR_COUNT) {
   let h = 2166136261;
@@ -359,7 +360,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   playIconOffset: {
-    marginLeft: Platform.OS === 'ios' ? 2 : 1,
+    marginLeft: IOS_LOOK ? 2 : 1,
   },
   waveColumn: {
     flex: 1,

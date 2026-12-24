@@ -8,6 +8,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import {IOS_LOOK} from '../utils/platformLook';
 import {
   bootFrameLtrStyle,
   getBootFrameSize,
@@ -26,9 +27,9 @@ export const HOME_HEADER_LOGO = {
   // ~10% bigger than the 130x122 Figma size (owner asked for "a tiny bit
   // bigger"); grows mostly upward so the carousel below stays put.
   // iOS only; Android keeps its Home layout unchanged (owner's request).
-  width: Platform.OS === 'ios' ? 143 : 130,
-  height: Platform.OS === 'ios' ? 134 : 122,
-  marginTop: Platform.OS === 'ios' ? -42 : -36,
+  width: IOS_LOOK ? 143 : 130,
+  height: IOS_LOOK ? 134 : 122,
+  marginTop: IOS_LOOK ? -42 : -36,
   menuMarginTop: 20,
   menuHeight: 20,
 };

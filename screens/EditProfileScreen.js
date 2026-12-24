@@ -12,6 +12,7 @@ import {
   KeyboardAvoidingView,
   Dimensions,
 } from 'react-native';
+import {IOS_LOOK} from '../utils/platformLook';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {LinearGradient} from 'expo-linear-gradient';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -973,7 +974,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 2,
     // forceRTL flips left/right. Physical right matches the upload badge.
-    ...(Platform.OS === 'web' ? {right: 2} : {left: 2}),
+    left: 2,
   },
   avatarEditBadge: {
     width: 24,
@@ -1004,7 +1005,7 @@ const styles = StyleSheet.create({
   logoEditBadgeWrap: {
     position: 'absolute',
     bottom: 2,
-    ...(Platform.OS === 'web' ? {right: 2} : {left: 2}),
+    left: 2,
   },
   logoCameraBadge: {
     width: 24,
@@ -1100,12 +1101,12 @@ const styles = StyleSheet.create({
     // Hebrew chips start on the physical right.
     // Android RTL + row-reverse packed the first chip to the left; `row` starts on the right.
     // iOS row-reverse under an LTR lock starts on the right (plain `row` would start on the left).
-    flexDirection: Platform.OS === 'ios' ? 'row-reverse' : 'row',
+    flexDirection: IOS_LOOK ? 'row-reverse' : 'row',
     flexWrap: 'wrap',
     gap: 8,
     width: '100%',
     justifyContent: 'flex-start',
-    ...(Platform.OS === 'ios' ? {direction: 'ltr'} : null),
+    ...(IOS_LOOK ? {direction: 'ltr'} : null),
   },
   chip: {
     borderRadius: 20,
@@ -1152,7 +1153,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: DIVIDER,
     paddingHorizontal: 16,
-    paddingVertical: Platform.OS === 'ios' ? 14 : 11,
+    paddingVertical: IOS_LOOK ? 14 : 11,
     color: '#FFFFFF',
     fontSize: 15,
     fontFamily: 'Rubik-Regular',

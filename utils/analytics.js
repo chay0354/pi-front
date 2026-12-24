@@ -2,7 +2,7 @@
  * Product analytics (PostHog, US Cloud). The key is the public, write-only project token.
  *
  * Nothing is created or sent before the terms are accepted: App calls startAnalytics()
- * only then, and every call before that is dropped. Off in dev and in the web build.
+ * only then, and every call before that is dropped. Off in dev.
  */
 import {Platform} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -15,7 +15,13 @@ const TOKEN =
 const HOST =
   String(process.env.EXPO_PUBLIC_POSTHOG_HOST || '').trim() || 'https://us.i.posthog.com';
 
-const enabled = !__DEV__ && Platform.OS !== 'web';
+const IS_WEB = Platform.OS === 'web';
+const PLATFORM_PROPS = IS_WEB
+  ? {platform: 'web', device_layout: 'phone'}
+  : {platform: 'app'};
+/** The phone website counts as website traffic; test runs on localhost don't count. */
+const enabled =
+  !__DEV__ && !(IS_WEB && /^(localhost|127\.)/.test(window.location.hostname));
 
 let client = null;
 let identifiedId = null;
@@ -40,7 +46,7 @@ export function startAnalytics() {
       captureAppLifecycleEvents: true,
       enableSessionReplay: false,
     });
-    client.register({platform: 'app'});
+    client.register(PLATFORM_PROPS);
   } catch (_) {
     client = null;
   }
@@ -65,7 +71,7 @@ export function syncAnalyticsUser(user) {
     } else if (identifiedId) {
       identifiedId = null;
       c.reset();
-      c.register({platform: 'app'});
+      c.register(PLATFORM_PROPS);
     }
   });
 }

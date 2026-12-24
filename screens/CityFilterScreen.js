@@ -37,7 +37,6 @@ const DOT_SIZE = 4;
 const MARKER_CELL_WIDTH = 38;
 const UNLIMITED_MARKER_WIDTH = 54;
 const CUSTOM_MARKER_INPUT_WIDTH = 44;
-const IS_WEB = Platform.OS === 'web';
 
 function parseInitialDistanceState(km) {
   if (km == null || km === '') {
@@ -74,15 +73,13 @@ function snapIndexToPercent(index) {
  */
 function sliderPosStyle(percent, size) {
   const p = Math.max(0, Math.min(100, Number(percent) || 0));
-  return IS_WEB
-    ? {right: `${p}%`, marginRight: -size / 2}
-    : {left: `${p}%`, marginLeft: -size / 2};
+  return {left: `${p}%`, marginLeft: -size / 2};
 }
 
 /** Gold fill anchored at the ללא הגבלה (physical right) end, growing toward the thumb. */
 function distanceFillStyle(percent) {
   const w = Math.max(0, Math.min(100, Number(percent) || 0));
-  return IS_WEB ? {right: '0%', width: `${w}%`} : {left: '0%', width: `${w}%`};
+  return {left: '0%', width: `${w}%`};
 }
 
 /** km value → valuePercent (ללא הגבלה→0 … custom→100). */
@@ -95,7 +92,7 @@ function distanceValueToPercent(value) {
   return snapIndexToPercent(idx);
 }
 
-const SLIDER_IS_RTL_VISUAL = IS_WEB || I18nManager.isRTL;
+const SLIDER_IS_RTL_VISUAL = I18nManager.isRTL;
 const touchPercentToValuePercent = touchPercent =>
   SLIDER_IS_RTL_VISUAL ? 100 - touchPercent : touchPercent;
 

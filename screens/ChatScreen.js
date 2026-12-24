@@ -21,6 +21,7 @@ import {
   PanResponder,
   Animated,
 } from 'react-native';
+import {IOS_LOOK} from '../utils/platformLook';
 import {createClient} from '@supabase/supabase-js';
 import * as ImagePicker from 'expo-image-picker';
 import {Audio, ResizeMode, Video} from 'expo-av';
@@ -78,6 +79,7 @@ import {
   getRangeSliderPercentFromEvent,
   hebrewTextAlign,
   physicalRightInputStyle,
+  rowReverseInset,
 } from '../utils/rtlLayout';
 import {isFeedPostListingRecord} from '../utils/listingShape';
 import {muxThumbnailUri} from '../utils/videoPlayback';
@@ -108,7 +110,7 @@ const CHAT_BG = '#373548';
 
 const EXCLUSIVE_MONTHS_MIN = 1;
 const EXCLUSIVE_MONTHS_MAX = 10;
-const EXCLUSIVE_SLIDER_IS_RTL_VISUAL = Platform.OS === 'web' || I18nManager.isRTL;
+const EXCLUSIVE_SLIDER_IS_RTL_VISUAL = I18nManager.isRTL;
 
 function exclusiveMonthsFromTouchPercent(touchPercent) {
   const valuePercent = EXCLUSIVE_SLIDER_IS_RTL_VISUAL
@@ -3516,15 +3518,11 @@ const ChatScreen = ({
     return Math.max(0, Math.min(100, ((clamped - 1) / 9) * 100));
   }, [exclusiveMonths]);
   const timelineThumbStyle = useMemo(() => {
-    return Platform.OS === 'web'
-      ? {right: `${timelinePercent}%`, marginRight: -11}
-      : {left: `${timelinePercent}%`, marginLeft: -11};
+    return {left: `${timelinePercent}%`, marginLeft: -11};
   }, [timelinePercent]);
   const timelineActiveStyle = useMemo(() => {
     const widthStr = `${timelinePercent}%`;
-    return Platform.OS === 'web'
-      ? {right: 0, width: widthStr}
-      : {left: 0, width: widthStr};
+    return {left: 0, width: widthStr};
   }, [timelinePercent]);
 
   const syncExclusiveSliderMeasure = useCallback(() => {
@@ -3717,7 +3715,7 @@ const ChatScreen = ({
   //   input rides above the soft keyboard even when adjustResize doesn't
   //   propagate to the React Native root view.
   const composerBottomInset =
-    Math.max(insets.bottom, Platform.OS === 'ios' ? 8 : 0) +
+    Math.max(insets.bottom, IOS_LOOK ? 8 : 0) +
     (Platform.OS === 'android' ? keyboardHeight : 0);
 
   return (
@@ -4902,7 +4900,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: BG,
     ...(isWeb && {
-      height: '100vh',
+      height: '100%',
       overflow: 'hidden',
       display: 'flex',
       flexDirection: 'column',
@@ -5083,7 +5081,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: BG,
     paddingTop: 48,
-    ...(isWeb && {minHeight: '100vh'}),
+    ...(isWeb && {minHeight: '100%'}),
   },
   groupDescModalHeader: {
     flexDirection: 'row-reverse',
@@ -5165,7 +5163,7 @@ const styles = StyleSheet.create({
   addMembersRoot: {
     flex: 1,
     backgroundColor: '#1E1D27',
-    ...(isWeb && {minHeight: '100vh'}),
+    ...(isWeb && {minHeight: '100%'}),
   },
   addMembersHeader: {
     flexDirection: 'row-reverse',
@@ -5227,7 +5225,7 @@ const styles = StyleSheet.create({
   addMembersSearchIcon: {
     // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
-    left: 14,
+    ...rowReverseInset('left', 14),
     zIndex: 1,
   },
   addMembersChipsSection: {
@@ -5261,7 +5259,7 @@ const styles = StyleSheet.create({
     // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
     top: -4,
-    right: -4,
+    ...rowReverseInset('right', -4),
     width: 22,
     height: 22,
     borderRadius: 11,
@@ -5407,7 +5405,7 @@ const styles = StyleSheet.create({
   offerRoot: {
     flex: 1,
     backgroundColor: '#1E1D27',
-    ...(isWeb && {minHeight: '100vh'}),
+    ...(isWeb && {minHeight: '100%'}),
   },
   offerHeader: {
     paddingBottom: 10,
@@ -5652,7 +5650,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     paddingHorizontal: 16,
     paddingTop: 12,
-    paddingBottom: isWeb ? 12 : 20,
+    paddingBottom: 20,
     backgroundColor: 'rgba(30,29,39,0.95)',
   },
   offerSubmitBtn: {
@@ -5783,16 +5781,13 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
     borderRadius: 16,
     maxWidth: '100%',
-    ...(Platform.OS === 'web'
-      ? {borderTopLeftRadius: 4}
-      : {borderTopRightRadius: 4}),
+    borderTopRightRadius: 4,
   },
   bubbleThem: {backgroundColor: BUBBLE_GOLD, alignSelf: flexStart},
   bubbleMe: {
     backgroundColor: BUBBLE_ME,
-    ...(Platform.OS === 'web'
-      ? {borderTopLeftRadius: 16, borderTopRightRadius: 4}
-      : {borderTopRightRadius: 16, borderTopLeftRadius: 4}),
+    borderTopRightRadius: 16,
+    borderTopLeftRadius: 4,
     alignSelf: flexStart,
   },
   bubbleVoiceOnly: {
@@ -6142,7 +6137,7 @@ const styles = StyleSheet.create({
   bubbleTime: {
     position: 'absolute',
     bottom: 8,
-    ...(Platform.OS === 'web' ? {right: 12} : {left: 12}),
+    left: 12,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
@@ -6370,7 +6365,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     ...physicalRightInputStyle,
     backgroundColor: 'transparent',
-    ...(Platform.OS === 'ios' && {
+    ...(IOS_LOOK && {
       paddingTop: 2,
       paddingBottom: 2,
     }),

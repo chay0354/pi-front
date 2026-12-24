@@ -17,7 +17,7 @@ const RATING_PICKER_STAR_FIVE = require('../assets/starts/5.png');
 
 /** Under forceRTL, flex rows mirror on native — reverse so 1 is physical left. */
 const getStarPickerOrder = () =>
-  Platform.OS !== 'web' && I18nManager.isRTL
+  I18nManager.isRTL
     ? [...STAR_VALUES].reverse()
     : STAR_VALUES;
 
@@ -93,7 +93,7 @@ const RatingImprovePicker = ({value = 0, onChange, style}) => {
     <View
       style={[
         styles.wrap,
-        Platform.OS === 'web' ? forceLtrStyle : null,
+        null,
         style,
       ]}
       onLayout={onWrapLayout}
@@ -101,7 +101,7 @@ const RatingImprovePicker = ({value = 0, onChange, style}) => {
       <View
         style={[
           styles.row,
-          Platform.OS === 'web' ? forceLtrStyle : null,
+          null,
           {gap: dims.gap, maxWidth: BASE_ROW_WIDTH * scale},
         ]}
         accessible={false}>

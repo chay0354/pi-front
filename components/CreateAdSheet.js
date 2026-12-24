@@ -12,7 +12,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {flexStart} from '../utils/rtlLayout';
 
 /** Physical right under force-RTL + swapLeftAndRightInRTL on native. */
-const hebrewTextAlign = Platform.OS === 'web' ? 'right' : 'left';
+const hebrewTextAlign = 'left';
 
 /** Figma file 7 — node 2:238701 (מגירת צור מודעה). */
 const FIGMA = {

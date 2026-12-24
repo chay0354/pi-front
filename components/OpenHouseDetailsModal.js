@@ -9,6 +9,7 @@ import {
   Platform,
   KeyboardAvoidingView,
 } from 'react-native';
+import {IOS_LOOK} from '../utils/platformLook';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 
@@ -167,7 +168,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#8C85B3',
     paddingHorizontal: 14,
-    paddingVertical: Platform.OS === 'ios' ? 12 : 10,
+    paddingVertical: IOS_LOOK ? 12 : 10,
     color: '#FFFFFF',
     fontSize: 16,
     fontFamily: 'Rubik-Regular',

@@ -26,6 +26,7 @@ import {
   InteractionManager,
   Keyboard,
 } from 'react-native';
+import {IOS_LOOK} from '../utils/platformLook';
 import {useSafeAreaFrame, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {track} from '../utils/analytics';
 import {areasMatchFilter} from '../utils/areaFilter';
@@ -146,6 +147,7 @@ import {
   flexStart,
   forceLtrStyle,
   hebrewTextAlign,
+  rowReverseInset,
 } from '../utils/rtlLayout';
 
 /** iOS keeps RTL paging under direction:ltr. Index 0 sits at the far offset. */
@@ -1498,7 +1500,7 @@ const getListingHashtags = listing => {
 
 /** Web StyleSheet omits `direction`; keep post overlay chips/buttons RTL-aligned. */
 const postOverlayRtlDirection =
-  Platform.OS === 'web' ? {direction: 'rtl'} : null;
+  null;
 
 const resolveFollowUuid = (...candidates) => {
   for (const candidate of candidates) {
@@ -2063,7 +2065,7 @@ const ImageSwiper = ({
                     height: layout.height,
                     top: layout.top,
                     left:
-                      Platform.OS === 'ios'
+                      IOS_LOOK
                         ? pageWidth - layout.left - layout.width
                         : layout.left,
                     overflow: 'hidden',
@@ -9417,7 +9419,7 @@ const styles = StyleSheet.create({
     // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
     top: 0,
-    left: 0,
+    ...rowReverseInset('left', 0),
     minWidth: 16,
     height: 16,
     paddingHorizontal: 3,
@@ -9704,15 +9706,15 @@ const styles = StyleSheet.create({
   userSearchMetaStarGroup: {
     // Android RTL + row: digit on the left, star on the right.
     // iOS row would put the star first, so the iPhone group is reversed.
-    flexDirection: Platform.OS === 'ios' ? 'row-reverse' : 'row',
-    ...(Platform.OS === 'ios' ? {direction: 'ltr'} : null),
+    flexDirection: IOS_LOOK ? 'row-reverse' : 'row',
+    ...(IOS_LOOK ? {direction: 'ltr'} : null),
     alignItems: 'center',
     gap: 4,
   },
   // Figma node 943:117842 — the 5★ variant uses a slightly wider gap (6px)
   // between the burst icon and the rating number than the 1–4★ variant (4px).
   userSearchMetaStarGroupFive: {
-    gap: Platform.OS === 'ios' ? 12 : 6,
+    gap: IOS_LOOK ? 12 : 6,
   },
   userSearchMetaText: {
     color: 'rgba(255,255,255,0.8)',
@@ -9732,7 +9734,7 @@ const styles = StyleSheet.create({
   userSearchMetaCountFive: {
     color: '#FFD275',
     fontFamily: 'Rubik-Medium',
-    ...(Platform.OS === 'ios' ? {transform: [{translateX: -6}]} : null),
+    ...(IOS_LOOK ? {transform: [{translateX: -6}]} : null),
   },
   userSearchDismissBtn: {
     width: 24,
@@ -11267,7 +11269,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     color: '#fff',
     paddingHorizontal: 16,
-    paddingVertical: Platform.OS === 'ios' ? 10 : 8,
+    paddingVertical: IOS_LOOK ? 10 : 8,
     fontSize: 20,
     lineHeight: 28,
     letterSpacing: 0.2,
@@ -11500,8 +11502,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    flexDirection: Platform.OS === 'ios' ? 'row' : 'row-reverse',
-    ...(Platform.OS === 'ios' ? {direction: 'ltr'} : null),
+    flexDirection: IOS_LOOK ? 'row' : 'row-reverse',
+    ...(IOS_LOOK ? {direction: 'ltr'} : null),
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 15,

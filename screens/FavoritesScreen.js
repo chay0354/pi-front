@@ -21,7 +21,7 @@ import {ContextHook} from '../hooks/ContextHook';
 import {getListings, unlikeListing} from '../utils/api';
 import {isFavoritesFeedPost as isFeedPost} from '../utils/favoriteAds';
 import FeedBottomBar from '../components/FeedBottomBar';
-import {flexStart} from '../utils/rtlLayout';
+import {flexStart, rowReverseInset} from '../utils/rtlLayout';
 import {
   loadTikTokLikedState,
   persistLikedListingIds,
@@ -409,7 +409,7 @@ const FavoritesScreen = ({
           styles.topBar,
           {
             height: 54 + insets.top,
-            paddingTop: insets.top + (Platform.OS === 'web' ? 8 : 2),
+            paddingTop: insets.top + 2,
           },
         ]}>
         <Pressable
@@ -609,7 +609,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingTop: Platform.OS === 'web' ? 8 : 2,
+    paddingTop: 2,
     backgroundColor: BG,
   },
   topBarSideBtn: {
@@ -644,7 +644,7 @@ const styles = StyleSheet.create({
     // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
     top: 0,
-    left: 0,
+    ...rowReverseInset('left', 0),
     minWidth: 16,
     height: 16,
     paddingHorizontal: 3,

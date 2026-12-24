@@ -15,6 +15,7 @@ import {
   Easing,
   useWindowDimensions,
 } from 'react-native';
+import {IOS_LOOK} from '../utils/platformLook';
 import {useSafeAreaFrame, useSafeAreaInsets} from 'react-native-safe-area-context';
 import NativeStreamVideo from './NativeStreamVideo';
 import {LinearGradient} from 'expo-linear-gradient';
@@ -31,6 +32,7 @@ import {
   resolveStorySlidePlayback,
   resolveStorySlideUri,
 } from '../utils/videoPlayback';
+import {forgetWebVideoSound, playWebVideo} from '../utils/webVideoPlay';
 import {
   parsePostTextOverlayPayload,
 } from '../utils/postTextOverlay';
@@ -69,7 +71,7 @@ const FEED_OVERLAY_TEXT_MAX_WIDTH = Math.min(
 
 /** Web StyleSheet omits `direction`; keep post overlay chips/buttons RTL-aligned. */
 const postOverlayRtlDirection =
-  Platform.OS === 'web' ? {direction: 'rtl'} : null;
+  null;
 
 const webTextShadow = (color, offsetW, offsetH, radius) =>
   Platform.select({
@@ -82,10 +84,10 @@ const webTextShadow = (color, offsetW, offsetH, radius) =>
   });
 
 /** App uses forceRTL — `row` / authored `left` flip. Stories stay Instagram LTR. */
-const NATIVE_RTL = Platform.OS !== 'web' && I18nManager.isRTL;
+const NATIVE_RTL = I18nManager.isRTL;
 const storyLtrRow = NATIVE_RTL ? 'row-reverse' : 'row';
 const storyPagerLtrStyle =
-  Platform.OS === 'web' ? {direction: 'ltr'} : null;
+  null;
 
 /** Instagram: swipe finger left → next user; finger right → previous user. */
 function storyPanDx(dx) {
@@ -222,14 +224,12 @@ function StorySlideMedia({
     const el = webVideoRef.current;
     if (!el || slide?.media_type !== 'video') return;
     if (isPaused || !videoLayout) {
+      forgetWebVideoSound(el);
       el.pause();
       return;
     }
-    const playPromise = el.play();
-    if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch(() => {});
-    }
-  }, [isPaused, slide?.media_type, uri, videoLayout]);
+    playWebVideo(el, {muted: isMuted});
+  }, [isPaused, isMuted, slide?.media_type, uri, videoLayout]);
 
   const applyNaturalSize = useCallback((nw, nh) => {
     if (sizedRef.current) return;
@@ -314,8 +314,6 @@ function StorySlideMedia({
               display: 'block',
               opacity: sized ? 1 : 0,
             }}
-            autoPlay={!isPaused}
-            muted={isMuted}
             loop={!onVideoEnd}
             playsInline
             onTimeUpdate={e => {
@@ -994,7 +992,7 @@ const StoryViewerModal = ({
 
   if (!ring || total === 0) return null;
 
-  const overlayPadTop = Math.max(insets.top, Platform.OS === 'ios' ? 8 : 4);
+  const overlayPadTop = Math.max(insets.top, IOS_LOOK ? 8 : 4);
   const blockTapZones = isUserPanning || isUserSwitching;
 
   return (

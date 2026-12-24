@@ -13,6 +13,7 @@ import {
   Image,
   Animated,
 } from 'react-native';
+import {IOS_LOOK} from '../utils/platformLook';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {Colors, BorderRadius} from '../constants/styles';
@@ -63,10 +64,10 @@ import {flexStart, forceLtrStyle, forceRtlStyle} from '../utils/rtlLayout';
 
 /** Pi badge is always LTR (number then star) — isolated from RTL list rows. */
 const piBadgeLtrDirection =
-  Platform.OS === 'web' ? {direction: 'ltr'} : null;
+  null;
 /** Web StyleSheet omits direction; native uses I18nManager + forceRtlStyle on rows. */
 const listRtlDirection =
-  Platform.OS === 'web' ? {direction: 'rtl'} : null;
+  null;
 
 function friendlyPiAiError(err) {
   const msg = String(err?.message || err || '');
@@ -1115,8 +1116,8 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
     textAlign: 'right',
     marginLeft: 10,
-    paddingTop: Platform.OS === 'ios' ? 6 : 4,
-    paddingBottom: Platform.OS === 'ios' ? 6 : 4,
+    paddingTop: IOS_LOOK ? 6 : 4,
+    paddingBottom: IOS_LOOK ? 6 : 4,
   },
   searchFieldLeftArtImage: {
     height: 22,

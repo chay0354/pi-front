@@ -838,7 +838,7 @@ const styles = StyleSheet.create({
   elevateBar: {
     flex: 1,
     // forceRTL on native: first child (the title) sits on the physical right, like "הודעות".
-    flexDirection: Platform.OS === 'web' ? 'row-reverse' : 'row',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },

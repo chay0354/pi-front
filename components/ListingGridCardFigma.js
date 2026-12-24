@@ -45,10 +45,10 @@ import {flexStart, forceLtrStyle, forceRtlStyle} from '../utils/rtlLayout';
 
 /** Pi badge is always LTR (number then star) — isolated from RTL grid rows. */
 const piBadgeLtrDirection =
-  Platform.OS === 'web' ? {direction: 'ltr'} : null;
+  null;
 /** Web StyleSheet omits direction; native uses I18nManager + forceRtlStyle on rows. */
 const gridRtlDirection =
-  Platform.OS === 'web' ? {direction: 'rtl'} : null;
+  null;
 
 const CARD_BG = '#2B2A39';
 const IMG_PLACEHOLDER_BG = '#1e1d2b';
@@ -512,7 +512,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     zIndex: 2,
-    ...(Platform.OS === 'web' ? {left: 12} : {right: 12}),
+    right: 12,
   },
   /**
    * Edit pen — same styling as EditPublishAd `editBadge`; physical top-right
@@ -530,7 +530,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 3,
-    ...(Platform.OS === 'web' ? {right: 12} : {left: 12}),
+    left: 12,
   },
   gridCardDots: {
     position: 'absolute',

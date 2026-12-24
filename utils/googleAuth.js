@@ -1,4 +1,5 @@
 import {Platform} from 'react-native';
+import {takeGoogleToken} from './webSocialAuth';
 
 function getGoogleClientIds() {
   const webClientId = String(
@@ -41,6 +42,11 @@ export async function signInWithGoogleIdToken() {
   const configError = getGoogleSignInConfigError();
   if (configError) {
     throw new Error(configError);
+  }
+
+  // Phone website: WebGoogleButtonOverlay already got the token from the popup.
+  if (Platform.OS === 'web') {
+    return {idToken: takeGoogleToken(), user: null};
   }
 
   let GoogleSignin;

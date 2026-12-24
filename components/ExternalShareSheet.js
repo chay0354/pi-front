@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Platform,
 } from 'react-native';
+import {IOS_LOOK} from '../utils/platformLook';
 import {
   EXTERNAL_SHARE_PLATFORMS,
   listingIdForShare,
@@ -85,7 +86,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.55)',
     justifyContent: 'flex-end',
     paddingHorizontal: 16,
-    paddingBottom: Platform.OS === 'ios' ? 36 : 20,
+    paddingBottom: IOS_LOOK ? 36 : 20,
   },
   card: {
     backgroundColor: '#1E1D27',

@@ -15,6 +15,7 @@ import {LinearGradient} from 'expo-linear-gradient';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Colors, BorderRadius} from '../constants/styles';
 import {getHeaderTitle, subscriptionTypes} from '../utils/constant';
+import companyProfileImage from '../utils/companyProfileImage';
 import {flexEnd, flexStart} from '../utils/rtlLayout';
 
 const BLUE_100 = '#1e1d27';
@@ -30,10 +31,10 @@ const CONTENT_MAX = 366;
 const SUBSCRIPTION_PROFILE_IMAGE = {
   [subscriptionTypes.broker]: require('../assets/subscription-broker-profile.png'),
   [subscriptionTypes.professional]: require('../assets/subscription-professional-profile.png'),
-  [subscriptionTypes.company]: require('../assets/subscription-company-profile.png'),
+  [subscriptionTypes.company]: companyProfileImage,
   // Business: the plain Pi 2701 logo on black (owner's request).
   [subscriptionTypes.business]: require('../assets/subscription-business-pi-black.png'),
-  [subscriptionTypes.projectMarketer]: require('../assets/subscription-company-profile.png'),
+  [subscriptionTypes.projectMarketer]: companyProfileImage,
 };
 
 const COMPANY_FEATURES = [
@@ -192,7 +193,7 @@ const SubscriptionScreen = ({
     onStart();
   };
 
-  const topPad = Math.max(insets.top, Platform.OS === 'web' ? 12 : 8);
+  const topPad = Math.max(insets.top, 8);
 
   return (
     <View style={styles.root}>

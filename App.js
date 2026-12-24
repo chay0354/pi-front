@@ -455,7 +455,6 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (Platform.OS === 'web') return undefined;
     const onBackPress = () => {
       if (currentScreen === screenName.home) {
         return false; // let the OS handle it (minimize/exit confirmation)
@@ -1113,7 +1112,6 @@ function App() {
 
   // When returning to the app (mobile), sync unread count
   useEffect(() => {
-    if (Platform.OS === 'web') return undefined;
     const sub = AppState.addEventListener('change', next => {
       if (next === 'active' && currentUser?.email) refreshUnreadChatCount();
     });
@@ -1421,7 +1419,6 @@ function App() {
   }, [currentScreen, goBack]);
 
   useEffect(() => {
-    if (Platform.OS === 'web') return undefined;
     const onBackPress = () => {
       if (!companyReportPayload) return false;
       closeCompanyReport();
@@ -1450,7 +1447,6 @@ function App() {
   }, [currentScreen, goBack]);
 
   useEffect(() => {
-    if (Platform.OS === 'web') return undefined;
     const onBackPress = () => {
       if (
         !profileReviewsList ||

@@ -301,7 +301,7 @@ export default function PropertyAlertsScreen({currentUser, onClose, onOpenListin
 
   return (
     <View style={styles.root}>
-      <View style={[styles.topBar, {paddingTop: insets.top + (Platform.OS === 'web' ? 8 : 2)}]}>
+      <View style={[styles.topBar, {paddingTop: insets.top + 2}]}>
         <Pressable onPress={onClose} style={styles.backBtn} hitSlop={12} accessibilityRole="button" accessibilityLabel="חזרה">
           <MaterialCommunityIcons name="chevron-left" size={28} color="#FFFFFF" />
         </Pressable>

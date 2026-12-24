@@ -238,6 +238,10 @@ module.exports = {
       // Survives EAS prebuild (.easignore drops local android/) — pads app above system nav.
       './plugins/withAndroidNavBarInset',
     ],
+    // Phone website: served from a subfolder of the site (scripts/build-phone-web.js).
+    ...(process.env.PI_WEB_BASE_URL
+      ? { experiments: { baseUrl: process.env.PI_WEB_BASE_URL } }
+      : {}),
     extra: {
       apiUrl:
         process.env.EXPO_PUBLIC_API_URL || 'https://pi-back.vercel.app',

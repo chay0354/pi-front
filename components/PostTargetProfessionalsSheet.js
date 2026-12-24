@@ -11,6 +11,7 @@ import {
   Platform,
   Dimensions,
 } from 'react-native';
+import {IOS_LOOK} from '../utils/platformLook';
 import {LinearGradient} from 'expo-linear-gradient';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -37,7 +38,7 @@ const PostTargetProfessionalsSheet = ({
   const [selectedTypes, setSelectedTypes] = useState([]);
   const translateY = useRef(new Animated.Value(SHEET_HEIGHT)).current;
   const overlay = useRef(new Animated.Value(0)).current;
-  const baseSheetPaddingBottom = Platform.OS === 'ios' ? 28 : 16;
+  const baseSheetPaddingBottom = IOS_LOOK ? 28 : 16;
   const sheetPaddingBottom =
     insets.bottom > 0
       ? baseSheetPaddingBottom + insets.bottom

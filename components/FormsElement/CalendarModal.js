@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Platform,
 } from 'react-native';
+import {IOS_LOOK} from '../../utils/platformLook';
 import {Calendar, LocaleConfig} from 'react-native-calendars';
 import {Colors, Spacing, BorderRadius, FontSizes} from '../../constants/styles';
 
@@ -80,7 +81,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     overflow: 'hidden',
-    paddingBottom: Platform.OS === 'ios' ? 30 : 10,
+    paddingBottom: IOS_LOOK ? 30 : 10,
     paddingTop: Spacing.m2,
   },
 });

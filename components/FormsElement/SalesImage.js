@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 10,
     backgroundColor: 'rgba(0,0,0,0.62)',
-    ...(Platform.OS === 'web' ? {left: 8} : {right: 8}),
+    right: 8,
   },
   removeChipText: {
     color: '#FFFFFF',

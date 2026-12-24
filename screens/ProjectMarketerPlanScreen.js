@@ -45,7 +45,7 @@ const PLAN_OPTIONS = [
 
 const ProjectMarketerPlanScreen = ({onClose, onSelectPlan, onJoinAgency}) => {
   const insets = useSafeAreaInsets();
-  const topPad = Math.max(insets.top, Platform.OS === 'web' ? 12 : 8);
+  const topPad = Math.max(insets.top, 8);
 
   return (
     <View style={styles.root}>

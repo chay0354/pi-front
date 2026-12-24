@@ -17,13 +17,14 @@ import {
   Text,
   Animated,
 } from 'react-native';
+import {IOS_LOOK} from '../utils/platformLook';
 import {playSoftTick} from '../utils/softHaptics';
 import {userCategories} from '../utils/constant';
 
 /** Min gap between consecutive tick pulses (ms). */
-const TICK_MIN_GAP_MS = Platform.OS === 'ios' ? 48 : 36;
+const TICK_MIN_GAP_MS = IOS_LOOK ? 48 : 36;
 /** Stagger between multi-step ticks when scroll jumps over several categories. */
-const TICK_STEP_STAGGER_MS = Platform.OS === 'ios' ? 50 : 40;
+const TICK_STEP_STAGGER_MS = IOS_LOOK ? 50 : 40;
 /** Cap ticks from a single jump so a loop teleport never buzzes forever. */
 const TICK_MAX_STEPS = 8;
 
@@ -49,46 +50,6 @@ const LOOP_EDGE_BUFFER_ITEMS = 1.5;
 function positiveMod(value, modulus) {
   if (modulus <= 0) return 0;
   return ((value % modulus) + modulus) % modulus;
-}
-
-function webCarouselItemCenterX(index, itemWidth, contentWidth) {
-  return contentWidth - (index + 0.5) * itemWidth;
-}
-
-function webCarouselSnapScrollX(
-  centerIndex,
-  itemWidth,
-  contentWidth,
-  viewportWidth,
-) {
-  const itemCenter = webCarouselItemCenterX(
-    centerIndex,
-    itemWidth,
-    contentWidth,
-  );
-  const maxScroll = Math.max(0, contentWidth - viewportWidth);
-  return Math.max(0, Math.min(itemCenter - viewportWidth / 2, maxScroll));
-}
-
-function webCarouselClosestIndex(
-  scrollPosition,
-  itemWidth,
-  contentWidth,
-  viewportWidth,
-  listLength,
-) {
-  const viewportCenter = scrollPosition + viewportWidth / 2;
-  let closestIndex = 0;
-  let minDistance = Infinity;
-  for (let index = 0; index < listLength; index++) {
-    const itemCenter = webCarouselItemCenterX(index, itemWidth, contentWidth);
-    const distance = Math.abs(viewportCenter - itemCenter);
-    if (distance < minDistance) {
-      minDistance = distance;
-      closestIndex = index;
-    }
-  }
-  return closestIndex;
 }
 
 function nativeCarouselClosestIndex(
@@ -165,24 +126,6 @@ function nativeClosestIndexWithHysteresis(
     totalItems,
     currentCenterIndex,
     nativeCarouselItemCenterX,
-  );
-}
-
-function webClosestIndexWithHysteresis(
-  scrollPosition,
-  itemWidth,
-  contentWidth,
-  viewportWidth,
-  totalItems,
-  currentCenterIndex,
-) {
-  return closestIndexWithHysteresis(
-    scrollPosition,
-    itemWidth,
-    viewportWidth,
-    totalItems,
-    currentCenterIndex,
-    (index, width) => webCarouselItemCenterX(index, width, contentWidth),
   );
 }
 
@@ -528,29 +471,13 @@ const Carusel = ({
       let closestVirtualIndex;
       let snapScrollX;
 
-      if (Platform.OS === 'web') {
-        closestVirtualIndex = webCarouselClosestIndex(
-          scrollPosition,
-          itemWidth,
-          contentWidth,
-          viewportWidth,
-          totalItems,
-        );
-        snapScrollX = webCarouselSnapScrollX(
-          closestVirtualIndex,
-          itemWidth,
-          contentWidth,
-          viewportWidth,
-        );
-      } else {
-        closestVirtualIndex = nativeCarouselClosestIndex(
-          scrollPosition,
-          itemWidth,
-          viewportWidth,
-          totalItems,
-        );
-        snapScrollX = nativeCarouselSnapScrollX(closestVirtualIndex, itemWidth);
-      }
+      closestVirtualIndex = nativeCarouselClosestIndex(
+        scrollPosition,
+        itemWidth,
+        viewportWidth,
+        totalItems,
+      );
+      snapScrollX = nativeCarouselSnapScrollX(closestVirtualIndex, itemWidth);
 
       tickIfLogicalChange(
         virtualCenterIndexRef.current,
@@ -598,25 +525,6 @@ const Carusel = ({
   const closestVirtualIndexForScroll = useCallback(
     (scrollPosition, useHysteresis = true) => {
       const currentCenter = virtualCenterIndexRef.current;
-      if (Platform.OS === 'web') {
-        if (!useHysteresis) {
-          return webCarouselClosestIndex(
-            scrollPosition,
-            itemWidth,
-            contentWidth,
-            viewportWidth,
-            totalItems,
-          );
-        }
-        return webClosestIndexWithHysteresis(
-          scrollPosition,
-          itemWidth,
-          contentWidth,
-          viewportWidth,
-          totalItems,
-          currentCenter,
-        );
-      }
       if (!useHysteresis) {
         return nativeCarouselClosestIndex(
           scrollPosition,
@@ -755,6 +663,11 @@ const Carusel = ({
         androidScrollNextEmitRef.current = now + 48;
       }
 
+      // Moving a browser scroller mid-fling stops it; the settle handler does it.
+      if (Platform.OS === 'web') {
+        return;
+      }
+
       repositionInfiniteLoopIfNeeded(scrollPosition);
     },
     [
@@ -773,9 +686,6 @@ const Carusel = ({
 
   const handleScrollEndDrag = () => {
     isDraggingRef.current = false;
-    if (Platform.OS === 'web') {
-      runSnapToCenter(lastScrollPositionRef.current);
-    }
   };
 
   const handleMomentumScrollEnd = event => {
@@ -797,14 +707,7 @@ const Carusel = ({
       }
       const clamped = Math.max(0, Math.min(virtualIndex, totalItems - 1));
       const scrollX =
-        Platform.OS === 'web'
-          ? webCarouselSnapScrollX(
-              clamped,
-              itemWidth,
-              contentWidth,
-              viewportWidth,
-            )
-          : nativeCarouselSnapScrollX(clamped, itemWidth);
+        nativeCarouselSnapScrollX(clamped, itemWidth);
       if (!animated) {
         // Instant jump: set state immediately since no scroll events will fire.
         tickIfLogicalChange(virtualCenterIndexRef.current, clamped);
@@ -838,24 +741,9 @@ const Carusel = ({
     [infiniteLoop, listLength, scrollToVirtualIndex],
   );
 
-  const handleWebCategoryChipPress = useCallback(
-    (index, categoryId) => {
-      scrollToIndex(index, true);
-      emitCategorySelect(categoryId);
-    },
-    [scrollToIndex, emitCategorySelect],
-  );
-
   const initialScrollX =
     viewportWidth > 0
-      ? Platform.OS === 'web'
-        ? webCarouselSnapScrollX(
-            initialVirtualIndex,
-            itemWidth,
-            contentWidth,
-            viewportWidth,
-          )
-        : nativeCarouselSnapScrollX(initialVirtualIndex, itemWidth)
+      ? nativeCarouselSnapScrollX(initialVirtualIndex, itemWidth)
       : 0;
 
   const scrollToInitialCenter = useCallback(
@@ -1015,39 +903,16 @@ const Carusel = ({
           />
         ))}
       </Animated.ScrollView>
-      {Platform.OS === 'web' ? (
-        <View style={styles.webCategoryPicker}>
-          {list.map((item, index) => {
-            const selected = logicalCenterIndex === index;
-            return (
-              <TouchableOpacity
-                key={item.id}
-                style={[
-                  styles.webCategoryChip,
-                  selected && styles.webCategoryChipSelected,
-                ]}
-                onPress={() => handleWebCategoryChipPress(index, item.id)}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityState={{selected}}>
-                <Text
-                  style={[
-                    styles.webCategoryChipText,
-                    selected && styles.webCategoryChipTextSelected,
-                  ]}>
-                  {item.name}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      ) : null}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  // Phone website: a plain left-to-right scroller, so offsets match the app's,
+  // with the browser doing the snap that snapToInterval does natively.
   webCarouselScroll: {
+    direction: 'ltr',
+    scrollSnapType: 'x mandatory',
     width: '100%',
     overflowX: 'auto',
     overflowY: 'hidden',
@@ -1055,7 +920,7 @@ const styles = StyleSheet.create({
     touchAction: 'pan-x',
   },
   carouselContent: {
-    flexDirection: 'row-reverse',
+    flexDirection: Platform.OS === 'web' ? 'row' : 'row-reverse',
     alignItems: 'center',
     flexGrow: 0,
     flexShrink: 0,
@@ -1067,6 +932,7 @@ const styles = StyleSheet.create({
     justifyContent: CATEGORY_LEGACY_SIZES ? 'center' : 'flex-start',
     overflow: 'visible',
     flexShrink: 0,
+    ...(Platform.OS === 'web' ? {scrollSnapAlign: 'center'} : null),
   },
   imageSlot: {
     width: CATEGORY_SLOT_W,
@@ -1080,39 +946,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     left: 0,
-  },
-  webCategoryPicker: {
-    flexDirection: 'row-reverse',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    marginTop: 12,
-    marginBottom: 4,
-    width: '100%',
-  },
-  webCategoryChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.35)',
-    backgroundColor: 'rgba(30, 29, 39, 0.85)',
-  },
-  webCategoryChipSelected: {
-    borderColor: '#FFC40A',
-    backgroundColor: 'rgba(255, 196, 10, 0.15)',
-  },
-  webCategoryChipText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontFamily: 'Rubik-Regular',
-    textAlign: 'center',
-  },
-  webCategoryChipTextSelected: {
-    color: '#FFC40A',
-    fontFamily: 'Rubik-Medium',
   },
 });
 

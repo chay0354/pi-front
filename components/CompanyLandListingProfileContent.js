@@ -8,6 +8,7 @@ import {
   Dimensions,
   Platform,
 } from 'react-native';
+import {IOS_LOOK} from '../utils/platformLook';
 import {SimpleLineIcons, MaterialCommunityIcons} from '@expo/vector-icons';
 import LocationMap from './LocationMap';
 import PartnersSmartInfoBlock from './PartnersSmartInfoBlock';
@@ -336,7 +337,7 @@ const styles = StyleSheet.create({
     gap: 2,
     minWidth: 48,
     minHeight: 48,
-    ...(Platform.OS === 'ios'
+    ...(IOS_LOOK
       ? {alignSelf: 'flex-start', position: 'relative'}
       : null),
   },
@@ -346,7 +347,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     marginLeft: -7,
     top: -20,
-    ...(Platform.OS === 'ios' ? {left: 0, marginLeft: 0} : null),
+    ...(IOS_LOOK ? {left: 0, marginLeft: 0} : null),
   },
   piBadgeText: {
     color: GOLD_PI,

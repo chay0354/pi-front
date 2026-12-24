@@ -1,11 +1,12 @@
 import {Platform} from 'react-native';
+import {signInWithAppleOnWeb} from './webSocialAuth';
 
 /**
- * Native Sign in with Apple (iOS only).
+ * Sign in with Apple: native on iOS, Apple's popup on the phone website.
  * Requires expo-apple-authentication + usesAppleSignIn + App ID capability.
  */
 export function isAppleSignInSupported() {
-  return Platform.OS === 'ios';
+  return Platform.OS === 'ios' || Platform.OS === 'web';
 }
 
 export function getAppleSignInConfigError() {
@@ -28,6 +29,7 @@ export async function signInWithAppleIdToken() {
   if (configError) {
     throw new Error(configError);
   }
+  if (Platform.OS === 'web') return signInWithAppleOnWeb();
 
   let AppleAuthentication;
   try {

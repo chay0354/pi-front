@@ -21,7 +21,7 @@ const SPLASH_LOGO_FRACTION = {
  * right. The native splash bitmap is never mirrored, so every view that has to
  * line up with it must lay out LTR or the whole frame lands mirrored.
  */
-export const bootFrameLtrStyle = Platform.OS === 'web' ? {} : {direction: 'ltr'};
+export const bootFrameLtrStyle = {direction: 'ltr'};
 
 let frameSize = null;
 const listeners = new Set();

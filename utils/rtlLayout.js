@@ -10,7 +10,7 @@ import {I18nManager, Platform} from 'react-native';
  */
 export const textAlign = 'right';
 /** Physical right for Hebrew under forceRTL + swapLeftAndRightInRTL on native. */
-export const hebrewTextAlign = Platform.OS === 'web' ? 'right' : 'left';
+export const hebrewTextAlign = 'left';
 
 /**
  * Physical-right alignment for a TextInput on iPhone and Android, whether the
@@ -65,9 +65,8 @@ export const formLabelRowStyle = {
  */
 export const forceLtrStyle = {direction: 'ltr'};
 
-/** Force RTL on a container (native). Web relies on I18nManager / document dir. */
-export const forceRtlStyle =
-  Platform.OS === 'web' ? {} : {direction: 'rtl'};
+/** Force RTL on a container. */
+export const forceRtlStyle = {direction: 'rtl'};
 
 /**
  * Absolute `left` that lands on a PHYSICAL x from measureInWindow.
@@ -80,7 +79,7 @@ export function physicalLeftStyle(x, width, parentWidth) {
   const px = Math.round(Number(x) || 0);
   const w = Math.max(0, Math.round(Number(width) || 0));
   const parentW = Math.max(0, Math.round(Number(parentWidth) || 0));
-  const nativeRtl = Platform.OS !== 'web' && I18nManager.isRTL;
+  const nativeRtl = I18nManager.isRTL;
   return {
     left: nativeRtl && parentW > 0 ? parentW - px - w : px,
     width: w,
@@ -93,10 +92,19 @@ export function getSheetBottomInset(insets, min = 8) {
   return Math.max(Number(insets?.bottom) || 0, min);
 }
 
+/**
+ * Yoga 3 (RN 0.81) puts absolute insets of a row-reverse parent's child on the
+ * other side. Browsers don't, so give the phone website the side the app shows.
+ */
+export const rowReverseInset = (side, value) =>
+  Platform.OS === 'web'
+    ? {[side === 'left' ? 'right' : 'left']: value}
+    : {[side]: value};
+
 export const RANGE_SLIDER_THUMB_SIZE = 22;
 
 function useNativeRtlSliderMirror() {
-  return Platform.OS !== 'web' && I18nManager.isRTL;
+  return I18nManager.isRTL;
 }
 
 /** Under swapLeftAndRightInRTL, `left`/`width` % are mirrored — flip percent on native. */
@@ -238,7 +246,7 @@ export function getRangeSliderPercentFromEvent(
  */
 export function touchPercentToRangeValuePercent(touchPercent) {
   const p = Math.max(0, Math.min(100, Number(touchPercent) || 0));
-  const isRtlVisual = Platform.OS === 'web' || I18nManager.isRTL;
+  const isRtlVisual = I18nManager.isRTL;
   return isRtlVisual ? 100 - p : p;
 }
 
@@ -248,9 +256,7 @@ export function rangeSliderThumbRtlVisualStyle(
   thumbSize = RANGE_SLIDER_THUMB_SIZE,
 ) {
   const p = Math.max(0, Math.min(100, Number(percent) || 0));
-  return Platform.OS === 'web'
-    ? {right: `${p}%`, marginRight: -thumbSize / 2}
-    : {left: `${p}%`, marginLeft: -thumbSize / 2};
+  return {left: `${p}%`, marginLeft: -thumbSize / 2};
 }
 
 /** Dual-handle fill between min/max — matches PriceFilterScreen. */
@@ -258,9 +264,7 @@ export function rangeSliderFillRtlVisualStyle(minPercent, maxPercent) {
   const min = Math.max(0, Math.min(100, Number(minPercent) || 0));
   const max = Math.max(0, Math.min(100, Number(maxPercent) || 0));
   const w = Math.max(0, max - min);
-  return Platform.OS === 'web'
-    ? {right: `${min}%`, width: `${w}%`}
-    : {left: `${min}%`, width: `${w}%`};
+  return {left: `${min}%`, width: `${w}%`};
 }
 
 /** Single-thumb slider: filled segment from `percent` to the track end (e.g. distance slider). */

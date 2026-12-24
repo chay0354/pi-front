@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, Image, Platform, StyleSheet} from 'react-native';
+import {IOS_LOOK} from '../utils/platformLook';
 import {
   PI_RATING_BADGE_RING,
   PI_RATING_FIVE_STARS_COMPACT,
@@ -27,9 +28,9 @@ const composite = width => ({
  * by RTL. iPhone keeps the digit a little left of the star. Android uses the
  * last committed offset, which sits the digit against the star.
  */
-const DIGIT_SHIFT_X = Platform.OS === 'ios' ? -6 : 3;
+const DIGIT_SHIFT_X = IOS_LOOK ? -6 : 3;
 /** Professionals directory badges: iPhone draws the digit ~6pt below the star's center. */
-const LG_DIGIT_LIFT_IOS = Platform.OS === 'ios' ? 6 : 0;
+const LG_DIGIT_LIFT_IOS = IOS_LOOK ? 6 : 0;
 
 const VARIANTS = {
   profile: {
@@ -132,7 +133,7 @@ export function PiRatingBadge({
         <View
           style={[
             styles.compactFollowWrap,
-            Platform.OS === 'ios' ? forceLtrStyle : null,
+            IOS_LOOK ? forceLtrStyle : null,
             style,
           ]}>
           <Text style={[styles.compactFollowText, textStyle]}>{displayLabel}</Text>
@@ -164,7 +165,7 @@ export function PiRatingBadge({
             styles.compactSearchGroup,
             // iOS lays this row out left-to-right, which put the star before
             // the digit. row-reverse under an LTR lock puts the digit first.
-            Platform.OS === 'ios'
+            IOS_LOOK
               ? [forceLtrStyle, {flexDirection: 'row-reverse'}]
               : null,
             style,
@@ -194,7 +195,7 @@ export function PiRatingBadge({
   // art and draw the digit and ring inside it at the composite's own spots.
   // Under Yoga 3 the old flow layout (digit + absolute ring) landed ~45pt
   // further in than the 1-4 badges in the same card row.
-  if (isFive && Platform.OS === 'ios' && (variant === 'grid' || variant === 'list')) {
+  if (isFive && IOS_LOOK && (variant === 'grid' || variant === 'list')) {
     const boxW = v.composite.width;
     const boxH = v.composite.height;
     const ringSize = v.ring.width;
@@ -263,7 +264,7 @@ export function PiRatingBadge({
           // Android RTL + row-reverse puts the digit on the left and the
           // absolute ring on its right. iOS row-reverse under the LTR lock
           // swaps them, so the iPhone row is a plain left-to-right row.
-          Platform.OS === 'ios'
+          IOS_LOOK
             ? {
                 alignSelf: 'flex-start',
                 position: 'relative',
@@ -318,7 +319,7 @@ const styles = StyleSheet.create({
   compactFollowWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Platform.OS === 'ios' ? 10 : 4,
+    gap: IOS_LOOK ? 10 : 4,
   },
   compactFollowText: {
     color: 'rgba(255,255,255,0.8)',
@@ -349,7 +350,7 @@ const styles = StyleSheet.create({
   compactSearchGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Platform.OS === 'ios' ? 8 : 2,
+    gap: IOS_LOOK ? 8 : 2,
   },
   compactSearchText: {
     color: 'rgba(255,255,255,0.8)',

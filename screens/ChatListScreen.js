@@ -25,6 +25,7 @@ import {
   Animated,
   PanResponder,
 } from 'react-native';
+import {IOS_LOOK} from '../utils/platformLook';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {
@@ -54,6 +55,7 @@ import {
   flexStart,
   hebrewTextAlign,
   physicalRightInputStyle,
+  rowReverseInset,
 } from '../utils/rtlLayout';
 import ProfileAvatar from '../components/ProfileAvatar';
 import ChatListRowAvatar, {
@@ -2387,7 +2389,7 @@ const ChatListScreen = ({
               )}
             </ScrollView>
           )}
-          {Platform.OS === 'ios' ? (
+          {IOS_LOOK ? (
             <CircleImageCropModal
               embedded
               visible={groupCropVisible}
@@ -2399,7 +2401,7 @@ const ChatListScreen = ({
           ) : null}
         </View>
       </Modal>
-      {Platform.OS === 'ios' ? null : (
+      {IOS_LOOK ? null : (
         <CircleImageCropModal
           visible={groupCropVisible}
           imageUri={groupCropUri}
@@ -2479,7 +2481,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Rubik-Regular',
     ...physicalRightInputStyle,
   },
-  searchIcon: {position: 'absolute', left: 16},
+  searchIcon: {position: 'absolute', ...rowReverseInset('left', 16)},
   phonePeopleBlock: {
     width: '100%',
     backgroundColor: '#2B2A39',
@@ -2679,7 +2681,7 @@ const styles = StyleSheet.create({
   chatUnreadBadge: {
     // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
-    right: 16,
+    ...rowReverseInset('right', 16),
     top: 12,
     minWidth: 24,
     height: 24,
@@ -2717,7 +2719,7 @@ const styles = StyleSheet.create({
   ncRoot: {
     flex: 1,
     backgroundColor: NC_SCREEN_BG,
-    ...(isWeb && {minHeight: '100vh'}),
+    ...(isWeb && {minHeight: '100%'}),
   },
   ncTopSection: {
     backgroundColor: NC_TOP_SECTION_BG,
@@ -2817,7 +2819,7 @@ const styles = StyleSheet.create({
   ncSearchClearInside: {
     // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
-    right: 8,
+    ...rowReverseInset('right', 8),
     top: 0,
     bottom: 0,
     width: 44,
@@ -2847,7 +2849,7 @@ const styles = StyleSheet.create({
   ncSearchInputPadClear: {
     paddingLeft: 52,
   },
-  ncSearchIcon: {position: 'absolute', left: 14, zIndex: 1},
+  ncSearchIcon: {position: 'absolute', ...rowReverseInset('left', 14), zIndex: 1},
   ncBrokerSearchError: {
     color: '#E57373',
     fontSize: 13,
@@ -3103,7 +3105,7 @@ const styles = StyleSheet.create({
     // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
     bottom: 0,
-    left: 0,
+    ...rowReverseInset('left', 0),
     width: 22,
     height: 22,
     borderRadius: 11,

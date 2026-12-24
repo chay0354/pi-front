@@ -15,6 +15,7 @@ import {
 } from '../utils/fitWidthMedia';
 import {forceLtrStyle} from '../utils/rtlLayout';
 import NativeStreamVideo from './NativeStreamVideo';
+import {forgetWebVideoSound, playWebVideo} from '../utils/webVideoPlay';
 
 /** After a load error, wait before allowing another attempt for this uri. */
 const ERROR_RETRY_MS = 15000;
@@ -225,9 +226,7 @@ const FeedVideoPlayerWeb = React.forwardRef(function FeedVideoPlayerWeb(
         const el = webVideoRef.current;
         if (!el || generation !== playGenerationRef.current) return;
         if (!el.getAttribute?.('src') && uri) el.src = uri;
-        el.muted = muted === undefined ? false : !!muted;
-        const play = el.play?.();
-        if (play && typeof play.catch === 'function') play.catch(() => {});
+        playWebVideo(el, {muted: muted === undefined ? false : !!muted});
         return;
       }
       const player = videoRef.current;
@@ -284,6 +283,7 @@ const FeedVideoPlayerWeb = React.forwardRef(function FeedVideoPlayerWeb(
       if (Platform.OS === 'web') {
         const el = webVideoRef.current;
         if (!el || shouldPlayRef.current) return;
+        forgetWebVideoSound(el);
         el.pause?.();
         el.muted = true;
         return;
@@ -310,6 +310,7 @@ const FeedVideoPlayerWeb = React.forwardRef(function FeedVideoPlayerWeb(
       if (Platform.OS === 'web') {
         const el = webVideoRef.current;
         if (!el || shouldPlayRef.current) return;
+        forgetWebVideoSound(el);
         el.pause?.();
         el.muted = true;
         return;
@@ -385,7 +386,16 @@ const FeedVideoPlayerWeb = React.forwardRef(function FeedVideoPlayerWeb(
     const shouldMute = muted !== undefined ? !!muted : !isActive;
     if (Platform.OS === 'web') {
       const el = webVideoRef.current;
-      if (el) el.muted = shouldMute;
+      if (!el) return;
+      if (shouldMute) {
+        forgetWebVideoSound(el);
+        el.muted = true;
+      } else if (el.paused) {
+        el.muted = false;
+      } else {
+        // Unmuting outside a tap pauses the clip on iPhone; this recovers.
+        playWebVideo(el);
+      }
       return;
     }
     const player = videoRef.current;
@@ -589,13 +599,11 @@ const FeedVideoPlayerWeb = React.forwardRef(function FeedVideoPlayerWeb(
                   opacity: hasFrame || sized ? 1 : 0,
                   pointerEvents: 'none',
                 }
-              : [
-                  styles.webVideo,
-                  {
-                    pointerEvents: 'none',
-                    opacity: hasFrame ? 1 : 0,
-                  },
-                ]
+              : {
+                  ...styles.webVideo,
+                  pointerEvents: 'none',
+                  opacity: hasFrame ? 1 : 0,
+                }
           }
           preload="auto"
           playsInline

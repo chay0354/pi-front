@@ -17,13 +17,7 @@ const CONTENT_W = Math.min(366, SCREEN_W - 48);
 const CARD_BG = '#2B2A39';
 const logoPiAi = require('../assets/paiailogo.png');
 
-const isWeb = Platform.OS === 'web';
-const baseUrl =
-  isWeb && typeof window !== 'undefined' ? window.location.origin : '';
-const buttonSources =
-  isWeb && typeof window !== 'undefined'
-    ? [1, 2, 3, 4, 5, 6, 7, 8].map(i => ({uri: `${baseUrl}/ai-icon-${i}.png`}))
-    : [
+const buttonSources = [
         require('../assets/ai-icon-2.png'),
         require('../assets/ai-icon-1.png'),
         require('../assets/ai-icon-4.png'),

@@ -29,26 +29,21 @@ import {flexEnd, getRangeSliderPercentFromEvent} from '../utils/rtlLayout';
  *   Web: <html dir="rtl"> doesn't flip absolute `left` — use `right` directly.
  */
 const RANGE_SLIDER_THUMB_SIZE = 22;
-const IS_WEB = Platform.OS === 'web';
 
 function priceThumbStyle(percent) {
   const p = Math.max(0, Math.min(100, Number(percent) || 0));
-  return IS_WEB
-    ? {right: `${p}%`, marginRight: -RANGE_SLIDER_THUMB_SIZE / 2}
-    : {left: `${p}%`, marginLeft: -RANGE_SLIDER_THUMB_SIZE / 2};
+  return {left: `${p}%`, marginLeft: -RANGE_SLIDER_THUMB_SIZE / 2};
 }
 
 function priceFillStyle(minPercent, maxPercent) {
   const min = Math.max(0, Math.min(100, Number(minPercent) || 0));
   const max = Math.max(0, Math.min(100, Number(maxPercent) || 0));
   const w = Math.max(0, max - min);
-  return IS_WEB
-    ? {right: `${min}%`, width: `${w}%`}
-    : {left: `${min}%`, width: `${w}%`};
+  return {left: `${min}%`, width: `${w}%`};
 }
 
 /** Touch X is always LTR-physical; map to value% by flipping under RTL visual. */
-const PRICE_SLIDER_IS_RTL_VISUAL = IS_WEB || I18nManager.isRTL;
+const PRICE_SLIDER_IS_RTL_VISUAL = I18nManager.isRTL;
 const touchPercentToValuePercent = touchPercent =>
   PRICE_SLIDER_IS_RTL_VISUAL ? 100 - touchPercent : touchPercent;
 

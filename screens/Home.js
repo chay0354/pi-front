@@ -1,14 +1,17 @@
 import {
   StyleSheet,
   Text,
+  ScrollView,
   View,
   Image,
   Animated,
+  BackHandler,
   Platform,
   InteractionManager,
   TouchableOpacity,
   useWindowDimensions,
 } from 'react-native';
+import {IOS_LOOK} from '../utils/platformLook';
 import React, {
   useCallback,
   useEffect,
@@ -254,17 +257,19 @@ const Home = ({
   onIntroMoveStart,
 }) => {
   const insets = useSafeAreaInsets();
+  // A browser has no status bar over the page; keep the logo off the very edge.
+  const topInset = Platform.OS === 'web' ? Math.max(insets.top, 8) : insets.top;
   const {width: windowWidth} = useWindowDimensions();
   const logoImageRef = useRef(null);
   const [logoRevealed, setLogoRevealed] = useState(!showIntroModal);
   // Seed with layout math so the intro never animates to a stale/high measure.
   const [logoTargetLayout, setLogoTargetLayout] = useState(() =>
-    getHomeHeaderLogoRect(windowWidth, insets.top),
+    getHomeHeaderLogoRect(windowWidth, topInset),
   );
 
   useEffect(() => {
-    setLogoTargetLayout(getHomeHeaderLogoRect(windowWidth, insets.top));
-  }, [windowWidth, insets.top]);
+    setLogoTargetLayout(getHomeHeaderLogoRect(windowWidth, topInset));
+  }, [windowWidth, topInset]);
   const [storyRings, setStoryRings] = useState(DEFAULT_STORY_RINGS);
   const [storiesLoading, setStoriesLoading] = useState(eagerLoad);
   const [viewerRing, setViewerRing] = useState(null);
@@ -478,6 +483,16 @@ const Home = ({
     flipAnimRef.current.start();
   }, [flipProgress]);
 
+  // Browser back closes the Pi AI side instead of leaving the site.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !flipped || !isScreenActive) return undefined;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      toggleFlip();
+      return true;
+    });
+    return () => sub.remove();
+  }, [flipped, isScreenActive, toggleFlip]);
+
   const onLogoPress = useCallback(() => {
     logoTapCountRef.current += 1;
     if (logoTapResetTimerRef.current) {
@@ -512,14 +527,20 @@ const Home = ({
     inputRange: [0, 1],
     outputRange: ['180deg', '360deg'],
   });
-  const frontOpacity = flipProgress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [1, 0],
-  });
-  const backOpacity = flipProgress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, 1],
-  });
+  // Browsers may show the mirrored back of a turned face: hide it at half turn.
+  const isWeb = Platform.OS === 'web';
+  const frontOpacity = isWeb
+    ? flipProgress.interpolate({
+        inputRange: [0, 0.499, 0.5, 1],
+        outputRange: [1, 1, 0, 0],
+      })
+    : 1;
+  const backOpacity = isWeb
+    ? flipProgress.interpolate({
+        inputRange: [0, 0.499, 0.5, 1],
+        outputRange: [0, 0, 1, 1],
+      })
+    : 1;
 
   const handleOpenRing = useCallback(ring => {
     if (!ring?.slides?.length) return;
@@ -813,21 +834,15 @@ const Home = ({
     />
   ) : null;
 
-  // 3D card flip on native; web keeps a crossfade (horizontal carousels break in 3D).
-  const use3dFlip = Platform.OS !== 'web';
-  const frontTransform = use3dFlip
-    ? [{perspective: 1200}, {rotateY: frontRotate}]
-    : undefined;
-  const backTransform = use3dFlip
-    ? [{perspective: 1200}, {rotateY: backRotate}]
-    : undefined;
+  const frontTransform = [{perspective: 1200}, {rotateY: frontRotate}];
+  const backTransform = [{perspective: 1200}, {rotateY: backRotate}];
 
   return (
     <>
       <HomeIntroModal
         visible={showIntroModal}
         targetLayout={logoTargetLayout}
-        insetsTop={insets.top}
+        insetsTop={topInset}
         onShown={onIntroModalShown}
         onHidden={() => setLogoRevealed(true)}
         onFirstPaint={onIntroFirstPaint}
@@ -838,7 +853,7 @@ const Home = ({
         <View
           style={[
             styles.safeArea,
-            {paddingTop: insets.top, paddingBottom: insets.bottom / 2},
+            {paddingTop: topInset, paddingBottom: insets.bottom / 2},
           ]}>
           <View style={styles.flipRoot}>
             <Animated.View
@@ -847,13 +862,24 @@ const Home = ({
               renderToHardwareTextureAndroid={false}
               style={[
                 styles.flipFace,
-                use3dFlip ? styles.flipFace3d : null,
+                styles.flipFace3d,
                 {
-                  opacity: use3dFlip ? 1 : frontOpacity,
-                  ...(frontTransform ? {transform: frontTransform} : {}),
+                  opacity: frontOpacity,
+                  transform: frontTransform,
                 },
               ]}>
-              {frontFace}
+              {Platform.OS === 'web' ? (
+                // Browser bars take height that the app has: scroll when the
+                // screen is too short instead of squeezing the project card.
+                <ScrollView
+                  style={styles.webScroll}
+                  contentContainerStyle={styles.webScrollContent}
+                  showsVerticalScrollIndicator={false}>
+                  {frontFace}
+                </ScrollView>
+              ) : (
+                frontFace
+              )}
             </Animated.View>
             {aiMounted ? (
               <Animated.View
@@ -862,10 +888,10 @@ const Home = ({
                 renderToHardwareTextureAndroid={false}
                 style={[
                   styles.flipFace,
-                  use3dFlip ? styles.flipFace3dBack : null,
+                  styles.flipFace3dBack,
                   {
-                    opacity: use3dFlip ? 1 : backOpacity,
-                    ...(backTransform ? {transform: backTransform} : {}),
+                    opacity: backOpacity,
+                    transform: backTransform,
                   },
                 ]}>
                 {backFace}
@@ -941,10 +967,10 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     // Keep in step with HOME_HEADER_LOGO (intro animation lands here).
     // iOS only; Android keeps its Home layout unchanged.
-    width: Platform.OS === 'ios' ? 143 : 130,
-    height: Platform.OS === 'ios' ? 134 : 122,
-    marginTop: Platform.OS === 'ios' ? -42 : -36,
-    marginBottom: Platform.OS === 'ios' ? -6 : 0,
+    width: IOS_LOOK ? 143 : 130,
+    height: IOS_LOOK ? 134 : 122,
+    marginTop: IOS_LOOK ? -42 : -36,
+    marginBottom: IOS_LOOK ? -6 : 0,
     resizeMode: 'contain',
   },
   /** Hidden until splash intro logo lands here — same asset, seamless handoff. */
@@ -960,7 +986,9 @@ const styles = StyleSheet.create({
     transform: [{translateY: Platform.OS === 'android' ? 0 : -18}],
   },
   projectCardSlot: {
-    flex: 1,
+    ...(Platform.OS === 'web'
+      ? {flexGrow: 1, flexShrink: 0, flexBasis: 230}
+      : {flex: 1}),
     marginHorizontal: 20,
   },
   projectCardWrap: {
@@ -1117,6 +1145,12 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     overflow: 'hidden',
+  },
+  webScroll: {
+    flex: 1,
+  },
+  webScrollContent: {
+    flexGrow: 1,
   },
   flipFace3d: {
     backfaceVisibility: 'hidden',

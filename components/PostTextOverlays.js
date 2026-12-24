@@ -10,7 +10,7 @@ import {
 /** Literal textAlign is swapped by Android under forceRTL — map physical side
  * to the literal value that lands there (same logic as the post editor). */
 const physicalTextAlign = align => {
-  if (Platform.OS === 'web' || !I18nManager.isRTL) return align;
+  if (!I18nManager.isRTL) return align;
   if (align === 'left') return 'right';
   if (align === 'right') return 'left';
   return 'center';

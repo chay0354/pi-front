@@ -15,20 +15,20 @@ const STEP = 5;
 const THUMB_SIZE = 22;
 const IS_WEB = Platform.OS === 'web';
 /** Minimum sits on the right, like PriceFilterScreen. Touch X is always physical LTR. */
-const IS_RTL_VISUAL = IS_WEB || I18nManager.isRTL;
+const IS_RTL_VISUAL = I18nManager.isRTL;
 
 const clampArea = n => Math.max(0, Math.min(AREA_FILTER_CAP, n));
 const toPercent = v => (clampArea(v) / AREA_FILTER_CAP) * 100;
 
-/** Native swaps left/right under forced RTL; web does not, so it needs `right`. */
-const thumbStyle = percent =>
-  IS_WEB
-    ? {right: `${percent}%`, marginRight: -THUMB_SIZE / 2}
-    : {left: `${percent}%`, marginLeft: -THUMB_SIZE / 2};
-const fillStyle = (from, to) =>
-  IS_WEB
-    ? {right: `${from}%`, width: `${Math.max(0, to - from)}%`}
-    : {left: `${from}%`, width: `${Math.max(0, to - from)}%`};
+/** Authored `left` is the physical right under forced RTL. */
+const thumbStyle = percent => ({
+  left: `${percent}%`,
+  marginLeft: -THUMB_SIZE / 2,
+});
+const fillStyle = (from, to) => ({
+  left: `${from}%`,
+  width: `${Math.max(0, to - from)}%`,
+});
 
 function AreaInput({label, value, emptyValue, onChange, onDone}) {
   const [draft, setDraft] = useState(null);

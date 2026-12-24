@@ -1893,7 +1893,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 2,
     // forceRTL flips left/right. Physical right on native and on web.
-    ...(Platform.OS === 'web' ? {right: 2} : {left: 2}),
+    left: 2,
     width: 24,
     height: 24,
     borderRadius: 12,

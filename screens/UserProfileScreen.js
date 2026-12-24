@@ -24,6 +24,7 @@ import {
   KeyboardAvoidingView,
   Keyboard,
 } from 'react-native';
+import {IOS_LOOK} from '../utils/platformLook';
 import {MaterialCommunityIcons, SimpleLineIcons} from '@expo/vector-icons';
 import {Video, ResizeMode} from 'expo-av';
 import * as Clipboard from 'expo-clipboard';
@@ -81,6 +82,7 @@ import {
 import {resolveFeedVideoPosterUri, resolveFeedVideoUri} from '../utils/feedVideoPreload';
 import {muxThumbnailUri, resolveAdVideoPlayback} from '../utils/videoPlayback';
 import NativeStreamVideo from '../components/NativeStreamVideo';
+import {forgetWebVideoSound, playWebVideo} from '../utils/webVideoPlay';
 import {supabaseThumbUri} from '../utils/imageThumb';
 import {
   getListingFeedAvatarUrl,
@@ -139,7 +141,6 @@ import {
  * swapLeftAndRightInRTL, `right` is drawn on the left; without the swap it is not.
  */
 const BACK_BTN_PHYSICAL_LEFT = (() => {
-  if (Platform.OS === 'web') return {left: 10};
   const c = I18nManager.getConstants?.() || {};
   const swaps = I18nManager.isRTL && c.doLeftAndRightSwapInRTL !== false;
   return swaps ? {right: 10, left: undefined} : {left: 10, right: undefined};
@@ -217,7 +218,7 @@ const isVideoLikeMediaUrl = url => {
  * right for the next), which FlatList handles itself. Android unchanged.
  */
 // Android has the same VirtualizedList RTL mirroring, so it runs RTL natively too.
-const heroCarouselListStyle = Platform.OS === 'web' ? forceLtrStyle : null;
+const heroCarouselListStyle = null;
 
 function iosPagingOffset(index, count, pageSize) {
   const n = Math.max(1, Number(count) || 1);
@@ -245,7 +246,7 @@ const IOS_RTL_PAGER_CONTENT =
   Platform.OS === 'ios' ? {flexDirection: 'row-reverse'} : null;
 /** Dots follow the gallery: on iOS the gallery is a native RTL list (slide 0
  *  at the right), so its dots run right-to-left too. Android keeps LTR. */
-const heroCarouselDotsStyle = Platform.OS === 'web' ? forceLtrStyle : null;
+const heroCarouselDotsStyle = null;
 
 /** Profile ad hero: resolve playable video from listing + feed payload shapes. */
 const resolveLastAdHeroVideoUri = ad => {
@@ -372,50 +373,23 @@ const ProfileAdHeroVideoWeb = function ProfileAdHeroVideoWeb({
   showPlayBadge = true,
 }) {
   const videoRef = useRef(null);
-  const generationRef = useRef(0);
+  const [hasFrame, setHasFrame] = useState(false);
+
+  useEffect(() => setHasFrame(false), [uri]);
 
   useLayoutEffect(() => {
-    const player = videoRef.current;
-    if (!player) return;
-
-    if (!isActive) {
-      generationRef.current += 1;
-      const gen = generationRef.current;
-      (async () => {
-        try {
-          await player.pauseAsync();
-          if (gen === generationRef.current) {
-            await player.setIsMutedAsync(true);
-            await player.setVolumeAsync(0);
-          }
-        } catch (_) {}
-      })();
-      return;
+    const el = videoRef.current;
+    if (!el) return undefined;
+    if (isActive) {
+      playWebVideo(el);
+    } else {
+      forgetWebVideoSound(el);
+      el.pause();
+      el.muted = true;
     }
-
-    const gen = generationRef.current;
-    let cancelled = false;
-    (async () => {
-      try {
-        await player.setIsMutedAsync(false);
-        await player.setVolumeAsync(1);
-        if (cancelled || gen !== generationRef.current) return;
-        await player.playAsync();
-        if (gen !== generationRef.current) {
-          await player.pauseAsync();
-        }
-      } catch (_) {
-        if (!cancelled && gen === generationRef.current) {
-          try {
-            await player.setVolumeAsync(1);
-            await player.playAsync();
-          } catch (_) {}
-        }
-      }
-    })();
-
     return () => {
-      cancelled = true;
+      forgetWebVideoSound(el);
+      el.pause();
     };
   }, [isActive, uri]);
 
@@ -431,18 +405,23 @@ const ProfileAdHeroVideoWeb = function ProfileAdHeroVideoWeb({
 
   return (
     <View style={slideStyle}>
-      <Video
+      <video
         ref={videoRef}
-        source={{uri}}
-        style={fillHeight ? {width: '100%', height: '100%'} : StyleSheet.absoluteFill}
-        resizeMode={resizeMode}
-        shouldPlay={false}
-        isLooping
-        isMuted={!isActive}
-        volume={isActive ? 1 : 0}
-        useNativeControls={false}
+        src={uri}
+        playsInline
+        loop
+        preload="auto"
+        onLoadedData={() => setHasFrame(true)}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          pointerEvents: 'none',
+          objectFit: resizeMode === ResizeMode.COVER ? 'cover' : 'contain',
+        }}
       />
-      {posterUri && !isActive ? (
+      {posterUri && (!isActive || !hasFrame) ? (
         <Image
           source={{uri: posterUri}}
           style={StyleSheet.absoluteFill}
@@ -462,17 +441,8 @@ const ProfileAdHeroVideoWeb = function ProfileAdHeroVideoWeb({
   );
 };
 
-const isWeb = Platform.OS === 'web';
-const baseUrl =
-  isWeb && typeof window !== 'undefined' ? window.location.origin : '';
-const contactPhoneIconSource =
-  isWeb && typeof window !== 'undefined'
-    ? {uri: `${baseUrl}/conections-icons/image.png`}
-    : require('../assets/callIcon.png');
-const contactEmailIconSource =
-  isWeb && typeof window !== 'undefined'
-    ? {uri: `${baseUrl}/conections-icons/image%20copy.png`}
-    : require('../assets/email-icon.png');
+const contactPhoneIconSource = require('../assets/callIcon.png');
+const contactEmailIconSource = require('../assets/email-icon.png');
 const contactLocationIconSource = require('../assets/chat/צילום_מסך_2026-08-15_194219-removebg-preview.png');
 
 const isPresentContactValue = value => {
@@ -499,9 +469,7 @@ function getStarSource(rating) {
   return getPiReviewStarSource(rating);
 }
 
-const buttonSources = isWeb
-  ? [1, 2, 3, 4, 5, 6, 7, 8].map(i => ({uri: `${baseUrl}/ai-icon-${i}.png`}))
-  : [
+const buttonSources = [
       require('../assets/ai-icon-2.png'),
       require('../assets/ai-icon-1.png'),
       require('../assets/ai-icon-4.png'),
@@ -591,8 +559,7 @@ const featureIconAssetsByNum = {
 };
 function getFeatureIconSource(key) {
   const num = featureIconFileNumByKey[key] ?? 1;
-  const asset = featureIconAssetsByNum[num] ?? featureIconAssetsByNum[1];
-  return isWeb ? {uri: `${baseUrl}/apr-details/${num}.png`} : asset;
+  return featureIconAssetsByNum[num] ?? featureIconAssetsByNum[1];
 }
 function getProjectOfferIconName(key) {
   const k =
@@ -4732,7 +4699,7 @@ const styles = StyleSheet.create({
   avatarBadge: {
     position: 'absolute',
     bottom: -5,
-    ...(Platform.OS === 'web' ? {right: -5} : {left: -5}),
+    left: -5,
     width: 32,
     height: 32,
     borderRadius: 16,
@@ -4988,7 +4955,7 @@ const styles = StyleSheet.create({
     fontSize: 32,
     lineHeight: 37,
     fontFamily: 'Rubik-SemiBold',
-    textAlign: Platform.OS === 'web' ? 'right' : 'left',
+    textAlign: 'left',
     alignSelf: 'stretch',
   },
   professionalTypeTags: {
@@ -5018,7 +4985,7 @@ const styles = StyleSheet.create({
     fontSize: 28,
     lineHeight: 31,
     fontFamily: 'Rubik-SemiBold',
-    textAlign: Platform.OS === 'web' ? 'right' : 'left',
+    textAlign: 'left',
     alignSelf: 'stretch',
   },
   brokerCardBottomLocationRow: {
@@ -5065,7 +5032,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontFamily: 'Rubik-Regular',
     marginBottom: 24,
-    textAlign: Platform.OS === 'web' ? 'right' : 'left',
+    textAlign: 'left',
     alignSelf: 'stretch',
     width: '100%',
   },
@@ -5428,7 +5395,7 @@ const styles = StyleSheet.create({
     top: 12,
     zIndex: 8,
     // forceRTL swaps `left` on native; web keeps CSS left/right as physical.
-    ...(Platform.OS === 'web' ? {right: 24} : {left: 24}),
+    left: 24,
   },
   heroTopBarOverlay: {
     position: 'absolute',
@@ -5513,8 +5480,8 @@ const styles = StyleSheet.create({
     // Android RTL + row-reverse puts post 1 on the physical left.
     // iOS honors direction and would start row-reverse on the right,
     // so the iPhone row stays plain LTR.
-    flexDirection: Platform.OS === 'ios' ? 'row' : 'row-reverse',
-    ...(Platform.OS === 'ios' ? {direction: 'ltr'} : null),
+    flexDirection: IOS_LOOK ? 'row' : 'row-reverse',
+    ...(IOS_LOOK ? {direction: 'ltr'} : null),
     width: '100%',
     height: POST_GRID_ROW_HEIGHT,
     justifyContent: 'space-between',
@@ -5596,12 +5563,12 @@ const styles = StyleSheet.create({
     // Android RTL + row-reverse: star on the left, PRE SELL on the right.
     // iOS row-reverse under an LTR lock swaps those two, so the iPhone row
     // is a plain left-to-right row. Android keeps row-reverse.
-    flexDirection: Platform.OS === 'ios' ? 'row' : 'row-reverse',
+    flexDirection: IOS_LOOK ? 'row' : 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
     width: '100%',
     marginBottom: 8,
-    ...(Platform.OS === 'ios' ? {direction: 'ltr'} : null),
+    ...(IOS_LOOK ? {direction: 'ltr'} : null),
   },
   lastAdPiBadge: {
     flexDirection: 'row-reverse',
@@ -5614,7 +5581,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     marginLeft: -7,
     top: -35,
-    ...(Platform.OS === 'ios' ? {left: 0, marginLeft: 0} : null),
+    ...(IOS_LOOK ? {left: 0, marginLeft: 0} : null),
   },
   lastAdPiText: {
     color: '#FFD275',
@@ -5867,7 +5834,7 @@ const styles = StyleSheet.create({
   lastAdPostedByLabel: {
     color: '#D2D0DC',
     fontSize: 11,
-    textAlign: Platform.OS === 'web' ? 'right' : 'left',
+    textAlign: 'left',
     alignSelf: 'stretch',
     marginBottom: 7,
     fontFamily: 'Rubik-Regular',
@@ -5876,7 +5843,7 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 14,
     fontFamily: 'Rubik-Regular',
-    textAlign: Platform.OS === 'web' ? 'right' : 'left',
+    textAlign: 'left',
     flex: 1,
   },
   lastAdPostedByAvatar: {width: 24, height: 24, borderRadius: 12},

@@ -12,6 +12,8 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import WebGoogleButtonOverlay from '../components/WebGoogleButtonOverlay';
+import {IOS_LOOK} from '../utils/platformLook';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Colors, Spacing, BorderRadius, FontSizes} from '../constants/styles';
 import {loginWithPassword} from '../utils/api';
@@ -292,6 +294,11 @@ const LoginScreen = ({onClose, onLoginSuccess, onForgotPassword}) => {
                   ]}
                   resizeMode="cover"
                 />
+                <WebGoogleButtonOverlay
+                  enabled={!busy}
+                  text="signin_with"
+                  onCredential={handleGoogleSignIn}
+                />
                 {googleLoading ? (
                   <View style={styles.socialLoadingOverlay}>
                     <ActivityIndicator color="#1E1D27" />
@@ -299,7 +306,7 @@ const LoginScreen = ({onClose, onLoginSuccess, onForgotPassword}) => {
                 ) : null}
               </TouchableOpacity>
 
-              {Platform.OS === 'ios' ? (
+              {IOS_LOOK ? (
                 <TouchableOpacity
                   style={styles.socialButtonImageWrap}
                   onPress={handleAppleSignIn}
@@ -334,7 +341,7 @@ const LoginScreen = ({onClose, onLoginSuccess, onForgotPassword}) => {
           onSuccess={finishSocialLogin}
         />
       ) : null}
-      {Platform.OS === 'ios' && AppleAuthComponent ? (
+      {IOS_LOOK && AppleAuthComponent ? (
         <AppleAuthComponent
           triggerNonce={appleTrigger}
           onTriggerConsumed={() => {}}

@@ -12,6 +12,7 @@ import {
   SafeAreaView,
   Platform,
 } from 'react-native';
+import {IOS_LOOK} from '../utils/platformLook';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {LinearGradient} from 'expo-linear-gradient';
 import {Video, ResizeMode} from 'expo-av';
@@ -34,11 +35,11 @@ import {
 
 /** Pi badge layout is always LTR (number then star) — isolate from RTL card rows. */
 const piBadgeLtrDirection =
-  Platform.OS === 'web' ? {direction: 'ltr'} : null;
+  null;
 
 /** Web StyleSheet omits `direction`; apply on list rows so flex order matches native RTL. */
 const listRtlDirection =
-  Platform.OS === 'web' ? {direction: 'rtl'} : null;
+  null;
 
 const imgBackArrow =
   'https://www.figma.com/api/mcp/asset/7f09ed22-4005-48ed-88bc-b516005535ca';
@@ -1013,7 +1014,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     ...Platform.select({
       web: {
-        minHeight: '100vh',
+        minHeight: '100%',
       },
       default: {},
     }),
@@ -1210,7 +1211,7 @@ const styles = StyleSheet.create({
     minWidth: 48,
     minHeight: 48,
     ...forceLtrStyle,
-    ...(Platform.OS === 'ios' ? {alignSelf: 'flex-start'} : null),
+    ...(IOS_LOOK ? {alignSelf: 'flex-start'} : null),
   },
   listPiBadgeText: {
     color: '#FFD275',
@@ -1230,12 +1231,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     marginLeft: -7,
     top: -20,
-    ...(Platform.OS === 'ios' ? {left: 0, marginLeft: 0} : null),
+    ...(IOS_LOOK ? {left: 0, marginLeft: 0} : null),
     ...(Platform.OS === 'web' ? {objectFit: 'cover'} : {}),
   },
   listTitleText: {
     color: '#F7F3E6',
-    textAlign: Platform.OS === 'web' ? 'right' : 'left',
+    textAlign: 'left',
     fontSize: 18,
     lineHeight: 24,
     fontFamily: 'Rubik-Medium',
@@ -1263,7 +1264,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     letterSpacing: 0.5447,
     fontFamily: 'Rubik-Regular',
-    textAlign: Platform.OS === 'web' ? 'right' : 'left',
+    textAlign: 'left',
     flexShrink: 1,
   },
   listPinIconWrap: {
@@ -1410,7 +1411,7 @@ const styles = StyleSheet.create({
     minWidth: 48,
     minHeight: 48,
     ...forceLtrStyle,
-    ...(Platform.OS === 'ios' ? {alignSelf: 'flex-start'} : null),
+    ...(IOS_LOOK ? {alignSelf: 'flex-start'} : null),
   },
   cardPiBadgeText: {
     color: '#FFD275',
@@ -1430,7 +1431,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     marginLeft: -7,
     top: -20,
-    ...(Platform.OS === 'ios' ? {left: 0, marginLeft: 0} : null),
+    ...(IOS_LOOK ? {left: 0, marginLeft: 0} : null),
     ...(Platform.OS === 'web' ? {objectFit: 'cover'} : {}),
   },
   cardTitle: {
@@ -1565,8 +1566,8 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
     ...Platform.select({
       web: {
-        height: '100vh',
-        maxHeight: '100vh',
+        height: '100%',
+        maxHeight: '100%',
       },
       default: {},
     }),

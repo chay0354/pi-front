@@ -32,12 +32,7 @@ const GAP_RATIO = 2 / 82;
 const SIZE = 92;
 
 // swapLeftAndRightInRTL mirrors left/right on native — left lands on visual right.
-const fabCornerStyle =
-  Platform.OS === 'web'
-    ? {right: 0}
-    : I18nManager.isRTL
-      ? {left: 0}
-      : {right: 0};
+const fabCornerStyle = I18nManager.isRTL ? {left: 0} : {right: 0};
 
 /**
  * Circular logo placeholder for BnB "business" flow only — gold gradient ring, לוגו label, + control.

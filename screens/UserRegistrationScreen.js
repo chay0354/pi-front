@@ -13,6 +13,8 @@ import {
   Dimensions,
   Modal,
 } from 'react-native';
+import WebGoogleButtonOverlay from '../components/WebGoogleButtonOverlay';
+import {IOS_LOOK} from '../utils/platformLook';
 import {LinearGradient} from 'expo-linear-gradient';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -755,6 +757,11 @@ const UserRegistrationScreen = ({
                   ]}
                   resizeMode="cover"
                 />
+                <WebGoogleButtonOverlay
+                  enabled={!busy && Boolean(socialName.trim() && socialPhone.trim())}
+                  text="signup_with"
+                  onCredential={handleGoogleSignIn}
+                />
                 {googleLoading ? (
                   <View style={styles.socialLoadingOverlay}>
                     <ActivityIndicator color="#1E1D27" />
@@ -762,7 +769,7 @@ const UserRegistrationScreen = ({
                 ) : null}
               </TouchableOpacity>
 
-              {Platform.OS === 'ios' ? (
+              {IOS_LOOK ? (
                 <TouchableOpacity
                   style={styles.socialButtonImageWrap}
                   onPress={handleAppleSignIn}
@@ -816,7 +823,7 @@ const UserRegistrationScreen = ({
           }
         />
       ) : null}
-      {Platform.OS === 'ios' && AppleAuthComponent ? (
+      {IOS_LOOK && AppleAuthComponent ? (
         <AppleAuthComponent
           triggerNonce={appleTrigger}
           onTriggerConsumed={() => {}}
@@ -1052,7 +1059,7 @@ const styles = StyleSheet.create({
   avatarAddBadge: {
     position: 'absolute',
     bottom: -5,
-    ...(Platform.OS === 'web' ? {right: -5} : {left: -5}),
+    left: -5,
     width: 32,
     height: 32,
     borderRadius: 16,
