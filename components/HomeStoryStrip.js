@@ -45,7 +45,8 @@ function storySizes(screenWidth, homeScale, ringScale) {
         IOS_RINGS_PER_SCREEN,
     ),
   );
-  const outer = appOuter * ringScale;
+  // Whole points: a fraction shaves the edge of the ring in the browser.
+  const outer = ringScale < 1 ? Math.floor(appOuter * ringScale) : appOuter;
   // Smaller rings: still four across, with the freed width between them.
   const spacing = IOS_EDGE + ((appOuter - outer) * 4) / 5;
   // Same proportions as the 78pt design: 6pt from ring edge to photo.
