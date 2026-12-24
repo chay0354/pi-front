@@ -84,6 +84,21 @@ export const ltrMarginLeft = value =>
   androidRtl ? {marginRight: value} : {marginLeft: value};
 export const ltrRight = value => (androidRtl ? {left: value} : {right: value});
 
+/**
+ * Pagers show their first page on the right on iPhone and Android, while scroll
+ * offsets count from the physical left. True where offsets need mirroring.
+ */
+export const pagesRunRtl = Platform.OS === 'ios' || androidRtl;
+
+/** Page index for a horizontal pager whose first page is on the right (Android). */
+export function androidPageIndex(scrollX, count, pageSize) {
+  const n = Math.max(1, Number(count) || 1);
+  const size = Math.max(1, Number(pageSize) || 1);
+  const page = Math.round((Number(scrollX) || 0) / size);
+  const i = Math.max(0, Math.min(n - 1, page));
+  return androidRtl ? n - 1 - i : i;
+}
+
 /** Force RTL on a container (native). Web relies on I18nManager / document dir. */
 export const forceRtlStyle =
   Platform.OS === 'web' ? {} : {direction: 'rtl'};

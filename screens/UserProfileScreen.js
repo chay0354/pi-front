@@ -130,6 +130,7 @@ import {
   flexStart,
   forceLtrStyle,
   forceRtlStyle,
+  pagesRunRtl,
 } from '../utils/rtlLayout';
 
 
@@ -235,9 +236,9 @@ function iosPagingOffset(index, count, pageSize) {
   const n = Math.max(1, Number(count) || 1);
   const size = Math.max(1, Number(pageSize) || 1);
   const i = Math.max(0, Math.min(n - 1, Number(index) || 0));
-  if (Platform.OS !== 'ios' || n <= 1) return i * size;
-  // iOS pagers lay pages out right-to-left (IOS_RTL_PAGER_CONTENT), so the
-  // first page sits at the far end of the content.
+  if (!pagesRunRtl || n <= 1) return i * size;
+  // Pages run right-to-left (IOS_RTL_PAGER_CONTENT; forced RTL on Android), so
+  // the first page sits at the far end of the content.
   return (n - 1 - i) * size;
 }
 
@@ -246,7 +247,7 @@ function iosPagingIndex(scrollX, count, pageSize) {
   const size = Math.max(1, Number(pageSize) || 1);
   const raw = Math.round((Number(scrollX) || 0) / size);
   const clamped = Math.max(0, Math.min(n - 1, raw));
-  if (Platform.OS !== 'ios' || n <= 1) return clamped;
+  if (!pagesRunRtl || n <= 1) return clamped;
   return n - 1 - clamped;
 }
 
@@ -5598,7 +5599,8 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingTop: 10,
     paddingBottom: 4,
-    ...forceLtrStyle,
+    // First dot on the right, like the first page.
+    ...(Platform.OS === 'web' ? forceLtrStyle : null),
   },
   postGridDot: {
     width: 6,

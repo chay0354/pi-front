@@ -2774,7 +2774,7 @@ const AdsForm = ({
           onPress={onClose}
           style={[Platform.OS === 'web' && {cursor: 'pointer'}]}
           activeOpacity={0.7}>
-          <Text style={styles.backArrow}>‹</Text>
+          <Text style={styles.backArrow}>{'\u200E‹'}</Text>
         </TouchableOpacity>
       </View>
 

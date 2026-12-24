@@ -23,6 +23,7 @@ export const RadioOptions = ({
           return (
             <RadioWithText
               key={index}
+              ltr
               isNotLastIndex={false}
               title={item.title}
               name={value}

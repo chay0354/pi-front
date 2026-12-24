@@ -117,7 +117,7 @@ const FeedbackSuggestionScreen = ({onClose}) => {
               onPress={onClose}
               style={styles.backBtn}
               hitSlop={12}>
-              <Text style={styles.backChevron}>{'‹'}</Text>
+              <Text style={styles.backChevron}>{'\u200E‹'}</Text>
             </TouchableOpacity>
             <Text style={styles.headerTitle}>הצעות לשיפור</Text>
             <View style={styles.headerSpacer} />
@@ -153,7 +153,7 @@ const FeedbackSuggestionScreen = ({onClose}) => {
             onPress={onClose}
             style={styles.backBtn}
             hitSlop={12}>
-            <Text style={styles.backChevron}>{'‹'}</Text>
+            <Text style={styles.backChevron}>{'\u200E‹'}</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle}>הצעות לשיפור</Text>
           <View style={styles.headerSpacer} />

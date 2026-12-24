@@ -35,6 +35,7 @@ export const ProposedLand = ({
             index={1}
             isSelected={unit === 'sqm'}
             inline
+            ltr
             radioOptionStyle={{paddingTop: 0}}
           />
           <RadioWithText
@@ -46,6 +47,7 @@ export const ProposedLand = ({
             index={0}
             isSelected={unit === 'dunam'}
             inline
+            ltr
             radioOptionStyle={{paddingTop: 0}}
             containerStyle={ltrMarginLeft(20)}
           />
