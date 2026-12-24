@@ -3389,7 +3389,7 @@ const TikTokFeedScreen = ({
                 studio: 'דירת סטודיו',
                 garden: 'דירת גן',
                 duplex: 'דופלקס',
-                penthouse: 'נטהאוז',
+                penthouse: 'פנטהאוז',
                 private: 'בית פרטי',
               };
 
@@ -5372,7 +5372,7 @@ const TikTokFeedScreen = ({
       id: 2,
       image: 2,
       category: 2,
-      title: 'נטהאוז יוקרתי',
+      title: 'פנטהאוז יוקרתי',
       description: 'נוף פנורמי לעיר',
       location: 'תל אביב, דיזנגוף',
       price: '₪12,000',
@@ -5471,7 +5471,7 @@ const TikTokFeedScreen = ({
       id: 11,
       image: 11,
       category: 11,
-      title: 'נטהאוז עם גג',
+      title: 'פנטהאוז עם גג',
       description: 'נוף 360 מעלות',
       location: 'תל אביב, רחוב בן יהודה',
       price: '₪18,000',

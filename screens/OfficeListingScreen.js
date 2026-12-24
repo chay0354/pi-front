@@ -1079,7 +1079,7 @@ const OfficeListingScreen = ({onClose, onPublish, initialCategory = null}) => {
                   {value: 'studio', label: 'דירת סטודיו'},
                   {value: 'garden', label: 'דירת גן'},
                   {value: 'duplex', label: 'דופלקס'},
-                  {value: 'penthouse', label: 'נטהאוז'},
+                  {value: 'penthouse', label: 'פנטהאוז'},
                   {value: 'private', label: 'בית פרטי'},
                 ].map((option, index) => (
                   <React.Fragment key={option.value}>
