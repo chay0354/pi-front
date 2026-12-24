@@ -117,6 +117,9 @@ export function preprocess(style, options) {
   ) {
     delete out.alignSelf;
   }
+  // On the phone `flex: 0` means the view's own size. In CSS it starts from zero,
+  // which collapsed the feed's side bar and clipped all of it.
+  if (out.flex === 0) out.flex = '0 0 auto';
   // Last, so `marginLeft` beats `margin` whatever the authored order.
   return Object.assign(out, sides);
 }
