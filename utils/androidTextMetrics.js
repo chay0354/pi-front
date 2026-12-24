@@ -48,19 +48,35 @@ export function androidInputDefaults(textDefaults, flat, multiline) {
   return {...base, height: line + top + bottom + borders};
 }
 
+const FIRST_LETTER = /[A-Za-z\u00C0-\u024F\u0400-\u04FF\u0590-\u05FF\u0600-\u06FF]/;
+const RTL_LETTER = /[\u0590-\u05FF\u0600-\u06FF]/;
+const RIGHT_TO_LEFT_MARK = '\u200F';
+const LEFT_TO_RIGHT_MARK = '\u200E';
+
 /**
- * Text with digits and signs only ("1 / 3", "+972 50", "100 - 200") has no
- * direction of its own. iPhone reads it left to right, Android's right-to-left
- * layout turned it into "3 / 1". Returns the text to show, or null to leave it.
+ * iPhone honors `writingDirection`; Android ignores it and goes by the first
+ * letter, so an English address in a Hebrew row was laid out the other way.
+ * Text with digits and signs only ("1 / 3", "+972 50", "100 - 200") reads left
+ * to right on iPhone and turned into "3 / 1" on Android.
+ * Returns the text with a direction mark that gives it iPhone's direction, or
+ * null to leave it as is.
  */
-export function androidLtrNumbers(textDefaults, children) {
-  if (!textDefaults) return null;
+export function androidDirectedText(textDefaults, writingDirection, children) {
+  if (!textDefaults || children == null) return null;
   const parts = Array.isArray(children) ? children : [children];
   if (!parts.every(p => typeof p === 'string' || typeof p === 'number')) {
     return null;
   }
   const text = parts.join('');
+  const letter = text.match(FIRST_LETTER)?.[0];
+  if (letter) {
+    const isRtl = RTL_LETTER.test(letter);
+    if (writingDirection === 'rtl' && !isRtl) return RIGHT_TO_LEFT_MARK + text;
+    if (writingDirection === 'ltr' && isRtl) return LEFT_TO_RIGHT_MARK + text;
+    return null;
+  }
+  if (writingDirection === 'rtl') return null;
   if (!/^[\d\s.,:/()+\-–₪%*]+$/.test(text)) return null;
   if (!/^\s*[+\-–(*]\s*\d|\d.*[\s/()\-–*].*\d/.test(text)) return null;
-  return `\u200E${text}`;
+  return LEFT_TO_RIGHT_MARK + text;
 }

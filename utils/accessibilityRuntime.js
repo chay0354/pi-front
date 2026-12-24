@@ -13,7 +13,7 @@ import {
 } from './accessibilityPrefs';
 import {
   androidInputDefaults,
-  androidLtrNumbers,
+  androidDirectedText,
   useAndroidTextDefaults,
 } from './androidTextMetrics';
 import {patchNativeFunctionComponents} from './patchFunctionComponents';
@@ -80,14 +80,18 @@ function isLightishColor(color) {
 function decorateTextProps(props) {
   let defaults = useAndroidTextDefaults();
   if (!props) return props;
-  const ltrNumbers = androidLtrNumbers(defaults, props.children);
-  if (ltrNumbers) {
-    // 'left' lands on the right, where a text without textAlign starts.
-    defaults = {...defaults, textAlign: 'left'};
-    props = {...props, children: ltrNumbers};
-  }
   const prefs = livePrefs;
   const flat = flattenStyle(props.style);
+  const directed = androidDirectedText(
+    defaults,
+    flat.writingDirection,
+    props.children,
+  );
+  if (directed) {
+    // 'left' lands on the right, where a text without textAlign starts.
+    defaults = {...defaults, textAlign: 'left'};
+    props = {...props, children: directed};
+  }
   const extras = [];
 
   const scaled = scaleTextStyle(flat, prefs.fontScale);
