@@ -11,7 +11,7 @@
   "redirects": [
     {
       "source": "/download/android",
-      "destination": "https://drive.google.com/uc?export=download&id=1gYLX0u-bayjWrEDStacwDV6FyHH7rqDq",
+      "destination": "https://pi-apk-download.vercel.app/pi2701.apk",
       "permanent": false
     }
   ],
