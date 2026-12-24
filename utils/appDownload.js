@@ -5,7 +5,7 @@ export const ANDROID_APP_URL = '/download/android';
 
 /**
  * The iPhone app has no public page yet (TestFlight only). While this is empty,
- * iPhones get instructions to add the site to the Home Screen instead.
+ * the button on iPhone opens a screen saying the full app is on its way.
  */
 export const IPHONE_APP_URL = '';
 

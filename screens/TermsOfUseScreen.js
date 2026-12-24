@@ -116,7 +116,7 @@ const TermsOfUseScreen = ({onClose, mode = 'view', onAccept, onDecline}) => {
               onPress={onDecline}
               accessibilityRole="button"
               accessibilityLabel="חזרה">
-              <Text style={styles.backChevron}>›</Text>
+              <Text style={styles.backChevron}>‹</Text>
             </TouchableOpacity>
           ) : (
             <View style={styles.backBtn} />

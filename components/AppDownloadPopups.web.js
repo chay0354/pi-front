@@ -61,7 +61,7 @@ const POPUPS = [
     title: 'אהבתם דירה? שמרו אותה',
     body: 'כל הנכסים ששמרתם מחכים לכם באפליקציה, במקום אחד.',
     image: require('../assets/onbording/slide-9.jpg'),
-    imageStyle: {height: 700, top: -120},
+    imageStyle: {height: 800, top: -150},
     fade: true,
     heart: true,
   },
@@ -73,12 +73,6 @@ const POPUPS = [
     imageStyle: {height: 560, top: 16},
     fade: true,
   },
-];
-
-const IPHONE_STEPS = [
-  {icon: 'export-variant', text: 'פותחים את האתר בספארי ולוחצים על כפתור השיתוף'},
-  {icon: 'plus-box-outline', text: 'בוחרים "הוספה למסך הבית"'},
-  {icon: 'check', text: 'לוחצים "הוספה", ופאי נפתח במסך מלא'},
 ];
 
 const isBusy = () => {
@@ -163,7 +157,7 @@ export default function AppDownloadPopups({active}) {
   const [ready, setReady] = useState(false);
   const nextRef = useRef(0);
   const [visible, setVisible] = useState(false);
-  const [showSteps, setShowSteps] = useState(false);
+  const [showComingSoon, setShowComingSoon] = useState(false);
   /** They went to get the app: no more popups on this visit. */
   const [done, setDone] = useState(isInstalledToHomeScreen);
   const dueAtRef = useRef(Date.now() + FIRST_AFTER_MS);
@@ -203,14 +197,14 @@ export default function AppDownloadPopups({active}) {
   const close = useCallback(() => {
     dueAtRef.current = Date.now() + NEXT_AFTER_MS;
     setVisible(false);
-    if (showSteps) setDone(true);
-  }, [showSteps]);
+    if (showComingSoon) setDone(true);
+  }, [showComingSoon]);
 
   const getTheApp = () => {
     track('app_popup_download', {popup: POPUPS[index].id});
     const url = isIphone() ? IPHONE_APP_URL : ANDROID_APP_URL;
     if (!url) {
-      setShowSteps(true);
+      setShowComingSoon(true);
       return;
     }
     setVisible(false);
@@ -236,29 +230,12 @@ export default function AppDownloadPopups({active}) {
           tabIndex={-1}
         />
         <View style={[styles.card, {paddingBottom: insets.bottom + 14}]}>
-          {showSteps ? (
+          {showComingSoon ? (
             <>
-              <Text style={[styles.title, styles.stepsTitle]}>
-                האפליקציה לאייפון בדרך
-              </Text>
-              <Text style={styles.body}>
-                בינתיים אפשר להוסיף את פאי למסך הבית ולגלוש במסך מלא:
-              </Text>
-              <View style={styles.steps}>
-                {IPHONE_STEPS.map(({icon, text}) => (
-                  <View key={text} style={styles.step}>
-                    <View style={styles.stepIcon}>
-                      <MaterialCommunityIcons
-                        name={icon}
-                        size={22}
-                        color="#FEE787"
-                      />
-                    </View>
-                    <Text style={styles.stepText}>{text}</Text>
-                  </View>
-                ))}
-              </View>
-              <GoldButton label="הבנתי" onPress={close} />
+              {showHero ? <Hero popup={POPUPS[0]} /> : <View style={styles.noHero} />}
+              <Text style={styles.title}>האפליקציה המלאה בדרך</Text>
+              <Text style={styles.body}>בינתיים אפשר להמשיך וליהנות מפאי כאן באתר.</Text>
+              <GoldButton label="להמשיך באתר" onPress={close} />
             </>
           ) : (
             <>
@@ -388,26 +365,9 @@ const styles = StyleSheet.create({
     left: 8,
     width: 44,
     height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(30,29,39,0.6)',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  stepsTitle: {marginTop: 48},
-  steps: {alignSelf: 'stretch', gap: 12, marginBottom: 24},
-  step: {flexDirection: 'row', alignItems: 'center', gap: 12},
-  stepIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: '#2B2A39',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepText: {
-    flex: 1,
-    color: '#fff',
-    fontSize: 16,
-    lineHeight: 22,
-    fontFamily: 'Rubik-Regular',
-    textAlign: 'left',
   },
 });
