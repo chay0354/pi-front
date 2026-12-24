@@ -34,6 +34,7 @@ import {
 } from './utils/secureUserStorage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import OnboardingFlow from './components/OnboardingOverlay';
+import AppDownloadPopups from './components/AppDownloadPopups';
 import BootSplashFrame from './components/BootSplashFrame';
 import {
   hasCompletedOnboarding,
@@ -300,6 +301,24 @@ function normalizeCityFeedFilter(f) {
   };
 }
 
+/** Opening an account, where a phone website visitor must accept the terms first. */
+const isAccountScreen = screen =>
+  /^(login|userRegistration|subscription|joinAgency|agencyJoinCode)|Plan$/.test(
+    screen,
+  );
+
+/** Browsing screens, where the phone website may invite to download the app. */
+const APP_POPUP_SCREENS = [
+  screenName.home,
+  screenName.tikTokFeed,
+  screenName.userProfile,
+  screenName.userListings,
+  screenName.favorites,
+  screenName.selectedProjects,
+  screenName.professionalsDirectory,
+  screenName.companyProjects,
+];
+
 /** `onSave(null)` or merge from RoomsFilterScreen. */
 function normalizeRoomsFeedFilter(f) {
   return f == null ? null : f;
@@ -347,6 +366,11 @@ function App() {
   const [showOnboarding, setShowOnboarding] = useState(false);
   /** After onboarding: must accept terms before using the app. */
   const [showTermsGate, setShowTermsGate] = useState(false);
+  /**
+   * Phone website: visitors browse at once, with no onboarding. The terms wait
+   * until they open an account, and nothing is measured until then.
+   */
+  const [webTermsPending, setWebTermsPending] = useState(false);
   const [currentScreen, setCurrentScreen] = useState(screenName.home);
   const [accessibilityStatementReturn, setAccessibilityStatementReturn] =
     useState(screenName.settings);
@@ -985,6 +1009,7 @@ function App() {
       await markTermsAccepted();
     } catch (_) {}
     setShowTermsGate(false);
+    setWebTermsPending(false);
   }, []);
 
   // Load user data, onboarding flag, and last-opened-chat from AsyncStorage on mount
@@ -1009,15 +1034,18 @@ function App() {
           setCurrentScreen(screenName.home);
         }
 
-        setShowOnboarding(!onboardingDone);
+        const isWeb = Platform.OS === 'web';
+        setWebTermsPending(isWeb && !termsAccepted);
+        setShowOnboarding(!isWeb && !onboardingDone);
         // Onboarding already done previously but terms not yet accepted → show the gate.
-        setShowTermsGate(onboardingDone && !termsAccepted);
+        setShowTermsGate(!isWeb && onboardingDone && !termsAccepted);
         setShowSplashIntro(true);
         // setShowSplashIntro(onboardingDone && termsAccepted);
         setHomeIntroReady(false);
       } catch (error) {
         setCurrentScreen(screenName.home);
-        setShowOnboarding(true);
+        setWebTermsPending(Platform.OS === 'web');
+        setShowOnboarding(Platform.OS !== 'web');
         setShowSplashIntro(false);
       } finally {
         setAppBootstrapDone(true);
@@ -1028,7 +1056,8 @@ function App() {
   }, []);
 
   // Measured only once the terms are accepted (they promise no tracking before that).
-  const analyticsAllowed = appBootstrapDone && !showOnboarding && !showTermsGate;
+  const analyticsAllowed =
+    appBootstrapDone && !showOnboarding && !showTermsGate && !webTermsPending;
   useEffect(() => {
     if (!analyticsAllowed) return;
     startAnalytics();
@@ -1048,6 +1077,10 @@ function App() {
         return;
       }
       openSharedPostFromLink(url);
+      // Otherwise a Home Screen icon made later would always open this post.
+      if (Platform.OS === 'web' && window.location.search) {
+        window.history.replaceState(null, '', window.location.pathname);
+      }
     };
     const sub = Linking.addEventListener('url', handleIncomingUrl);
     Linking.getInitialURL()
@@ -3972,7 +4005,19 @@ function App() {
                   onAccept={handleTermsAccepted}
                 />
               </View>
+            ) : webTermsPending &&
+              (currentUser || isAccountScreen(currentScreen)) ? (
+              <View style={styles.termsGateOverlay}>
+                <TermsOfUseScreen
+                  mode="accept"
+                  onAccept={handleTermsAccepted}
+                  onDecline={currentUser ? undefined : () => goBack()}
+                />
+              </View>
             ) : null}
+            <AppDownloadPopups
+              active={!showBootCover && APP_POPUP_SCREENS.includes(currentScreen)}
+            />
               </>
             ) : null}
             {showBootCover ? (

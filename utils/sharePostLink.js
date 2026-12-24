@@ -53,6 +53,9 @@ export function parseSharedPostIdFromUrl(raw) {
         return parts[idx + 1].toLowerCase();
       }
     }
+    // Phone website: /m/?post=<id>, where the share page (pi-back /p/:id) sends phones.
+    const sitePost = url.searchParams.get('post');
+    if (sitePost && LISTING_UUID_RE.test(sitePost)) return sitePost.toLowerCase();
     const pathMatch = path.match(/\/p\/([0-9a-f-]{36})/i);
     if (pathMatch) return pathMatch[1].toLowerCase();
   } catch (_) {

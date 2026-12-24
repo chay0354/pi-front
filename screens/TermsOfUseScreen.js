@@ -60,9 +60,10 @@ function withHeadings(text, keyPrefix) {
  * Full terms of use — black text on white, RTL Hebrew.
  * mode="accept": after onboarding the user MUST tick the checkbox and press סגור
  * to continue; there is no way to leave without accepting (no back, hardware back blocked).
+ * `onDecline` (phone website) adds a back button, for visitors who only browse.
  * mode="view" (default): opened from Settings with a back button, no acceptance gate.
  */
-const TermsOfUseScreen = ({onClose, mode = 'view', onAccept}) => {
+const TermsOfUseScreen = ({onClose, mode = 'view', onAccept, onDecline}) => {
   const insets = useSafeAreaInsets();
   const isAcceptMode = mode === 'accept';
   const [agreed, setAgreed] = useState(false);
@@ -109,7 +110,17 @@ const TermsOfUseScreen = ({onClose, mode = 'view', onAccept}) => {
         showsVerticalScrollIndicator
         keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
-          <View style={styles.backBtn} />
+          {onDecline ? (
+            <TouchableOpacity
+              style={styles.backBtn}
+              onPress={onDecline}
+              accessibilityRole="button"
+              accessibilityLabel="חזרה">
+              <Text style={styles.backChevron}>›</Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.backBtn} />
+          )}
           <Text style={styles.headerTitle} numberOfLines={2}>
             תנאי שימוש — פאי 2701
           </Text>
