@@ -131,6 +131,8 @@ import {
   uploadFile,
   measureDistancesBatchWithGemini,
 } from '../utils/api';
+import {useBlockedUsers, withoutBlocked} from '../utils/blockedUsers';
+import UserActionsSheet from '../components/UserActionsSheet';
 import {getUserProfileImageUrl, getListingFeedAvatarUrl, getBnbBusinessLogoUrl, shouldForceGoldRingForListing} from '../utils/userProfileImage';
 import {
   getUserBnbHostLock,
@@ -2252,6 +2254,12 @@ const TikTokFeedScreen = ({
   const [sharePost, setSharePost] = useState(null);
   const [shareCountOverrides, setShareCountOverrides] = useState({});
   const [dbListings, setDbListings] = useState([]);
+  const blockedUsers = useBlockedUsers();
+  /** Comment whose report / block menu is open. */
+  const [reportComment, setReportComment] = useState(null);
+  useEffect(() => {
+    if (blockedUsers.length) setDbListings(prev => withoutBlocked(prev));
+  }, [blockedUsers]);
   const [userCoords, setUserCoords] = useState(null);
   const [userCoordsReady, setUserCoordsReady] = useState(false);
   const listingCoordsRef = useRef({});
@@ -4631,6 +4639,8 @@ const TikTokFeedScreen = ({
     selectedCategory !== '4';
 
   useEffect(() => {
+    // Ask for the phone's location only when the distance filter needs it.
+    if (!distanceFilterActive) return undefined;
     let cancelled = false;
     setUserCoordsReady(false);
     (async () => {
@@ -6507,7 +6517,7 @@ const TikTokFeedScreen = ({
       )
     : null;
   const currentComments = annotatePostCommentsForPost(
-    commentsByPost[activeCommentsPostId] || [],
+    withoutBlocked(commentsByPost[activeCommentsPostId] || [], c => c?.user_id),
     activeCommentsVideo,
     currentUser,
   );
@@ -9162,6 +9172,21 @@ const TikTokFeedScreen = ({
                           {formatCommentTime(comment.created_at)}
                         </Text>
                         <View style={styles.commentActionsWrap}>
+                          {String(comment.user_id || '') !==
+                          String(currentUser?.id || '') ? (
+                            <TouchableOpacity
+                              onPress={() => setReportComment(comment)}
+                              hitSlop={8}
+                              activeOpacity={0.85}
+                              accessibilityRole="button"
+                              accessibilityLabel="דיווח או חסימה">
+                              <MaterialCommunityIcons
+                                name="dots-vertical"
+                                size={24}
+                                color="#FFFFFF"
+                              />
+                            </TouchableOpacity>
+                          ) : null}
                           <TouchableOpacity
                             style={styles.commentLikeWrap}
                             onPress={() =>
@@ -9325,6 +9350,25 @@ const TikTokFeedScreen = ({
           </View>
         </View>
       )}
+      <UserActionsSheet
+        visible={!!reportComment}
+        onClose={() => setReportComment(null)}
+        target={
+          reportComment
+            ? {
+                user: reportComment.user_id,
+                name: reportComment.commenter_name,
+                imageUrl: reportComment.commenter_image_url,
+              }
+            : null
+        }
+        content={{
+          type: 'comment',
+          id: reportComment?.id,
+          listingId: activeCommentsPostId,
+        }}
+        currentUser={currentUser}
+      />
       <SharePostSheet
         visible={!!sharePost}
         post={sharePost}

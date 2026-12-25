@@ -1,4 +1,4 @@
-import React, {useState, useRef, useEffect, useMemo} from 'react';
+import React, {useState, useRef, useMemo} from 'react';
 import {
   View,
   ScrollView,
@@ -215,34 +215,6 @@ const SubscriptionFormScreen = ({
     name: file.name || `${namePrefix}-${Date.now()}.jpg`,
     file,
   });
-
-  // Request camera and media library permissions on mount (native)
-  useEffect(() => {
-    const requestPermissions = async () => {
-      if (Platform.OS !== 'web') {
-        try {
-          const cameraStatus =
-            await ImagePicker.requestCameraPermissionsAsync();
-          const mediaLibraryStatus =
-            await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-          if (
-            cameraStatus.status !== 'granted' ||
-            mediaLibraryStatus.status !== 'granted'
-          ) {
-            Alert.alert(
-              'נדרשת הרשאה',
-              'נדרשת הרשאה לגישה לספריית המדיה כדי להעלות תמונות וסרטונים',
-            );
-          }
-        } catch (error) {
-          console.error('Permission request error:', error);
-        }
-      }
-    };
-
-    requestPermissions();
-  }, []);
 
   const openWebImagePicker = onPicked => {
     const input = document.createElement('input');

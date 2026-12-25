@@ -17,10 +17,9 @@ import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {LinearGradient} from 'expo-linear-gradient';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Colors} from '../constants/styles';
-import {flexEnd, flexStart, formRtlContainerStyle, hebrewTextAlign} from '../utils/rtlLayout';
+import {flexEnd} from '../utils/rtlLayout';
 
 import {
-  applySubscriptionPromoCode,
   prepareSubscriptionSubmitPayload,
   resendVerificationCode,
   setSubscriptionPassword,
@@ -30,7 +29,6 @@ import {
   verifyEmailSkipTest,
 } from '../utils/api';
 import {
-  DEFAULT_MONTHLY_LISTING_QUOTA,
   getHeaderTitle,
   subscriptionTypes,
   showSkipEmailVerificationTest,
@@ -71,15 +69,6 @@ const VerificationScreen = ({
   const [subscriptionId, setSubscriptionId] = useState(() =>
     pendingSubmit?.formData ? null : propSubscriptionId || null,
   );
-  const [promoCode, setPromoCode] = useState('');
-  const [monthlyQuota, setMonthlyQuota] = useState(
-    DEFAULT_MONTHLY_LISTING_QUOTA,
-  );
-  const [promoApplied, setPromoApplied] = useState(false);
-  const [isApplyingPromo, setIsApplyingPromo] = useState(false);
-
-  const activeSubscriptionId = subscriptionId || propSubscriptionId || null;
-
   const passwordsFilled =
     password.length >= MIN_PASSWORD_LENGTH &&
     confirmPassword.length >= MIN_PASSWORD_LENGTH;
@@ -87,12 +76,6 @@ const VerificationScreen = ({
   const passwordsReady = passwordsFilled && passwordsMatch;
   const isSendReady =
     passwordsReady && !!displayEmail && !verificationEmailSent;
-
-  const canApplyPromo =
-    !promoApplied &&
-    promoCode.trim().length >= 3 &&
-    !isApplyingPromo &&
-    (!!activeSubscriptionId || passwordsReady);
 
   const ensureSubscriptionId = async () => {
     let subId = subscriptionId || propSubscriptionId || null;
@@ -103,7 +86,7 @@ const VerificationScreen = ({
     }
     if (!passwordsReady) {
       throw new Error(
-        `הגדירו סיסמה תואמת (לפחות ${MIN_PASSWORD_LENGTH} תווים) לפני הפעלת הקופון`,
+        `הגדירו סיסמה תואמת (לפחות ${MIN_PASSWORD_LENGTH} תווים) לפני שליחת הקוד`,
       );
     }
     if (!pendingSubmit?.formData) {
@@ -217,42 +200,8 @@ const VerificationScreen = ({
     if (!sub.subscriber_number && subscriberNumber) {
       sub.subscriber_number = subscriberNumber;
     }
-    if (!sub.max_published_listings && monthlyQuota > DEFAULT_MONTHLY_LISTING_QUOTA) {
-      sub.max_published_listings = monthlyQuota;
-    }
     await syncSubscriptionProfileStory(sub);
     complete(sub);
-  };
-
-  const handleApplyPromoCode = async () => {
-    if (promoApplied || promoCode.trim().length < 3 || isApplyingPromo) return;
-    setIsApplyingPromo(true);
-    try {
-      const subId = await ensureSubscriptionId();
-      const result = await applySubscriptionPromoCode(
-        subId,
-        promoCode.trim(),
-      );
-      const quota =
-        Number(
-          result?.maxPublishedListings ??
-            result?.subscription?.max_published_listings,
-        ) || DEFAULT_MONTHLY_LISTING_QUOTA;
-      setMonthlyQuota(quota);
-      setPromoApplied(true);
-      const bonusMonths = Number(result?.bonusMonths) || 0;
-      const totalMonths = Number(result?.totalMonths) || 3 + bonusMonths;
-      Alert.alert(
-        'קופון הופעל',
-        bonusMonths > 0
-          ? `המנוי שלך הוארך ב-${bonusMonths} חודשים נוספים — סה"כ ${totalMonths} חודשי שימוש`
-          : 'הקופון הופעל בהצלחה',
-      );
-    } catch (error) {
-      Alert.alert('שגיאה', error.message || 'קוד הקופון אינו תקף');
-    } finally {
-      setIsApplyingPromo(false);
-    }
   };
 
   const handleVerifyCode = async () => {
@@ -260,7 +209,7 @@ const VerificationScreen = ({
     setIsVerifyingCode(true);
     try {
       if (!subscriptionId) {
-        Alert.alert('שגיאה', 'חסר מזהה מנוי. שלחו קוד אימות קודם.');
+        Alert.alert('שגיאה', 'חסר מזהה חשבון. שלחו קוד אימות קודם.');
         return;
       }
       const response = await verifyEmail(
@@ -336,7 +285,7 @@ const VerificationScreen = ({
         setSubscriptionId(subId);
       }
       if (!subId) {
-        throw new Error('חסר מזהה מנוי');
+        throw new Error('חסר מזהה חשבון');
       }
       await setSubscriptionPassword(subId, password);
       const response = await verifyEmailSkipTest(
@@ -519,75 +468,6 @@ const VerificationScreen = ({
                   : `מלאו סיסמה ואימות סיסמה (לפחות ${MIN_PASSWORD_LENGTH} תווים)`}
             </Text>
           ) : null}
-        </View>
-
-        <View style={styles.promoSection}>
-          <View style={[styles.promoCard, formRtlContainerStyle]}>
-            <View style={[styles.promoHeaderRow, formRtlContainerStyle]}>
-              <MaterialCommunityIcons
-                name="ticket-percent-outline"
-                size={22}
-                color="#F4AD39"
-              />
-              <Text style={styles.promoTitle}>קוד קופון (אופציונלי)</Text>
-            </View>
-            <Text style={styles.promoSubtitle}>
-              אם יש ברשותכם קוד קופון הזינו אותו כאן
-            </Text>
-
-            {promoApplied ? (
-              <View style={styles.promoAppliedBadge}>
-                <MaterialCommunityIcons
-                  name="check"
-                  size={14}
-                  color="#15e3ff"
-                />
-                <Text style={styles.promoAppliedBadgeText}>קופון פעיל</Text>
-              </View>
-            ) : null}
-
-            <View
-              style={[
-                styles.inputRow,
-                promoApplied && styles.inputRowFilled,
-              ]}>
-              <TextInput
-                style={[
-                  styles.inputField,
-                  promoApplied && styles.inputFieldFilled,
-                ]}
-                placeholder="הזינו קוד קופון"
-                placeholderTextColor="rgba(255,255,255,0.35)"
-                value={promoCode}
-                onChangeText={setPromoCode}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                editable={!promoApplied}
-                textAlign="right"
-              />
-            </View>
-
-            <TouchableOpacity
-              onPress={handleApplyPromoCode}
-              disabled={!canApplyPromo}
-              activeOpacity={0.85}
-              style={[
-                styles.promoApplyButton,
-                !canApplyPromo && styles.promoApplyButtonDisabled,
-              ]}>
-              {isApplyingPromo ? (
-                <ActivityIndicator color="#F4AD39" size="small" />
-              ) : (
-                <Text
-                  style={[
-                    styles.promoApplyButtonText,
-                    canApplyPromo && styles.promoApplyButtonTextActive,
-                  ]}>
-                  {promoApplied ? 'הקופון הופעל' : 'החל קופון'}
-                </Text>
-              )}
-            </TouchableOpacity>
-          </View>
         </View>
 
         {verificationEmailSent ? (
@@ -787,76 +667,6 @@ const styles = StyleSheet.create({
   sectionOne: {
     paddingHorizontal: 24,
     gap: 16,
-  },
-  promoSection: {
-    paddingHorizontal: 24,
-    marginBottom: 8,
-  },
-  promoCard: {
-    width: '100%',
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(140,133,179,0.55)',
-    backgroundColor: 'rgba(77,73,102,0.35)',
-    paddingHorizontal: 18,
-    paddingVertical: 18,
-    paddingBottom: 22,
-    gap: 12,
-  },
-  promoHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: flexStart,
-    justifyContent: flexStart,
-    gap: 8,
-    width: '100%',
-  },
-  promoTitle: {
-    color: Colors.white100,
-    fontSize: 17,
-    fontFamily: 'Rubik-Medium',
-    textAlign: hebrewTextAlign,
-    writingDirection: 'rtl',
-    flexShrink: 1,
-  },
-  promoSubtitle: {
-    color: 'rgba(255,255,255,0.55)',
-    fontSize: 14,
-    lineHeight: 22,
-    fontFamily: 'Rubik-Regular',
-    textAlign: 'left',
-  },
-  promoAppliedBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: flexStart,
-    gap: 4,
-  },
-  promoAppliedBadgeText: {
-    color: '#15e3ff',
-    fontSize: 13,
-    fontFamily: 'Rubik-Regular',
-  },
-  promoApplyButton: {
-    width: '100%',
-    height: 48,
-    borderRadius: 1000,
-    borderWidth: 1,
-    borderColor: 'rgba(244,173,57,0.35)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(77,73,102,0.5)',
-  },
-  promoApplyButtonDisabled: {
-    opacity: 0.5,
-  },
-  promoApplyButtonText: {
-    color: 'rgba(255,255,255,0.4)',
-    fontSize: 17,
-    fontFamily: 'Rubik-Medium',
-  },
-  promoApplyButtonTextActive: {
-    color: '#F4AD39',
   },
   instructionRow: {
     width: '100%',

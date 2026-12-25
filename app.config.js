@@ -109,7 +109,7 @@ module.exports = {
       // Must match the PI 2701 app in App Store Connect (Apple rejects a changed bundle id).
       bundleIdentifier: 'app.pi2701.com',
       usesAppleSignIn: true,
-      supportsTablet: true,
+      supportsTablet: false,
       ...(process.env.EXPO_PUBLIC_GOOGLE_MAPS_IOS_KEY
         ? {
           config: {

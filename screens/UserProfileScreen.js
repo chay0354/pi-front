@@ -33,6 +33,7 @@ import {Colors} from '../constants/styles';
 import {
   getSubscription,
   getListings,
+  unblockUser,
   askSmartInfo,
   clearSubscription404Cache,
   getReviews,
@@ -47,6 +48,8 @@ import {
   unlikeListing,
   recordListingContact,
 } from '../utils/api';
+import {isBlockedUser, useBlockedUsers} from '../utils/blockedUsers';
+import {confirmBlockUser} from '../components/UserActionsSheet';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -599,6 +602,7 @@ const UserProfileScreen = ({
   onOpenCompanyProjects = null,
   onOpenFollowHub = null,
   onOpenCompanyReport = null,
+  onUserBlocked = null,
   onOpenAllReviews = null,
   /** Profile post grid (6 tiles): open TikTok feed scrolled to that listing. */
   onOpenPostInFeed = null,
@@ -637,6 +641,7 @@ const UserProfileScreen = ({
         ? user?.id || profile?.id
         : null),
   );
+  useBlockedUsers();
   const bnbFeedListing =
     isListingFromFeed &&
     !isPostListingRecord(user) &&
@@ -1479,6 +1484,17 @@ const UserProfileScreen = ({
     if (typeof onOpenCompanyReport !== 'function') return;
     // Private users and partners have no dedicated reasons list — reuse BnB's.
     onOpenCompanyReport(isRateableSubscriptionType(st) ? null : 'bnb');
+  };
+  const handleBlockPress = () => {
+    if (isBlockedUser(creatorId)) {
+      unblockUser(creatorId).catch(err => Alert.alert('', err.message));
+      return;
+    }
+    confirmBlockUser({
+      target: {user: creatorId, name: displayName},
+      currentUser,
+      onBlocked: onUserBlocked,
+    });
   };
   const handleProfileShare = () => {
     const title = String(displayName || '').trim() || 'פרופיל';
@@ -3102,6 +3118,18 @@ const UserProfileScreen = ({
             color="#F7F3E6"
           />
         </TouchableOpacity>
+        {creatorId ? (
+          <TouchableOpacity
+            style={[styles.profileCtaWarningBtn, styles.profileCtaBlockBtn]}
+            onPress={handleBlockPress}
+            activeOpacity={0.85}
+            accessibilityRole="button">
+            <Text style={styles.profileCtaWarningText}>
+              {isBlockedUser(creatorId) ? 'בטל חסימה' : 'חסום משתמש'}
+            </Text>
+            <MaterialCommunityIcons name="block-helper" size={19} color="#F7F3E6" />
+          </TouchableOpacity>
+        ) : null}
       </View>
     );
   };
@@ -5178,6 +5206,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
+  profileCtaBlockBtn: {marginTop: 10},
   profileCtaWarningText: {
     color: '#FFFFFF',
     fontSize: 18,

@@ -1242,31 +1242,6 @@ const AdsForm = ({
     // updates (that used to wipe a just-composed תמונה מכירתית).
   }, [initialListing?.id]);
 
-  // Request camera and media library permissions on mount
-  useEffect(() => {
-    const requestPermissions = async () => {
-      if (Platform.OS !== 'web') {
-        try {
-          const cameraStatus =
-            await ImagePicker.requestCameraPermissionsAsync();
-          const mediaLibraryStatus =
-            await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-          if (
-            cameraStatus.status !== 'granted' ||
-            mediaLibraryStatus.status !== 'granted'
-          ) {
-            alert('נדרשת הרשאה לגישה לספריית המדיה כדי להעלות תמונות וסרטונים');
-          }
-        } catch (error) {
-          console.error('Permission request error:', error);
-        }
-      }
-    };
-
-    requestPermissions();
-  }, []);
-
   useEffect(() => {
     const pending = pendingSalesImageFromEditor;
     if (!pending?.url) return;

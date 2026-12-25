@@ -215,7 +215,7 @@ const SuccessScreen = ({
 
           <View style={styles.subscriberCardWrap}>
             <View style={styles.subscriberContainer}>
-              <Text style={styles.subscriberLabel}>מספר מנוי</Text>
+              <Text style={styles.subscriberLabel}>מספר חשבון</Text>
               <Text style={styles.subscriberNumber}>{subscriberNumber}</Text>
             </View>
           </View>

@@ -62,6 +62,10 @@ export async function signInWithAppleIdToken() {
 
   return {
     identityToken,
+    // Lets the server disconnect Apple when the account is deleted.
+    authorizationCode: credential?.authorizationCode
+      ? String(credential.authorizationCode)
+      : null,
     appleUserId: credential?.user ? String(credential.user) : null,
     email: credential?.email ? String(credential.email).trim() : null,
     name: formatAppleFullName(credential?.fullName),

@@ -85,7 +85,24 @@ const REASONS_BROKER = [
   {key: 'other', label: 'סיבה אחרת'},
 ];
 
+/** A comment, a chat message or a story. */
+const REASONS_CONTENT = [
+  {key: 'offensive_content', label: 'תוכן פוגעני'},
+  {key: 'harassment', label: 'הטרדה או איומים'},
+  {key: 'sexual_content', label: 'תוכן מיני'},
+  {key: 'spam', label: 'ספאם'},
+  {key: 'fraud', label: 'זו הונאה'},
+  {key: 'other', label: 'סיבה אחרת'},
+];
+
+const CONTENT_TITLES = {
+  comment: 'דווח על תגובה זו',
+  chat: 'דווח על שיחה זו',
+  story: 'דווח על סטורי זה',
+};
+
 function reasonsConfigForSubject(reportSubjectType) {
+  if (reportSubjectType === 'content') return REASONS_CONTENT;
   if (reportSubjectType === 'broker') return REASONS_BROKER;
   if (reportSubjectType === 'professional') return REASONS_PROFESSIONAL;
   if (reportSubjectType === 'bnb') return REASONS_BNB;
@@ -104,8 +121,12 @@ const CompanyReportScreen = ({
   reportedSubscriptionId,
   reportedListingId = null,
   companyDisplayName = '',
-  /** 'company' | 'professional' | 'broker' — reasons list and API subject_type */
+  /** 'company' | 'professional' | 'broker' | 'bnb' | 'content' — reasons list and API subject_type */
   reportSubjectType = 'company',
+  /** For 'content': who wrote it (account id or chat e-mail) and which item. */
+  reportedUser = null,
+  contentType = null,
+  contentId = null,
   currentUser = null,
 }) => {
   const insets = useSafeAreaInsets();
@@ -153,6 +174,9 @@ const CompanyReportScreen = ({
   );
 
   const screenTitle = useMemo(() => {
+    if (reportSubjectType === 'content') {
+      return CONTENT_TITLES[contentType] || 'דווח';
+    }
     if (reportSubjectType === 'broker') {
       return 'דווח על מתווך זה';
     }
@@ -164,7 +188,7 @@ const CompanyReportScreen = ({
       return n ? `דווח על ${n}` : 'דווח על מתווך זו';
     }
     return 'דווח על חברה זו';
-  }, [reportSubjectType, companyDisplayName]);
+  }, [reportSubjectType, companyDisplayName, contentType]);
 
   const toggleReason = useCallback(key => {
     setReasons(prev => ({...prev, [key]: !prev[key]}));
@@ -199,7 +223,12 @@ const CompanyReportScreen = ({
             ? 'professional'
             : reportSubjectType === 'bnb'
               ? 'bnb'
-              : 'company',
+              : reportSubjectType === 'content'
+                ? 'content'
+                : 'company',
+      reportedUser,
+      contentType,
+      contentId,
       reportedSubscriptionId,
       reportedListingId,
       companyDisplayName,

@@ -88,6 +88,7 @@ import {
   ElevateVisionScreen,
   SupportChatScreen,
   TermsOfUseScreen,
+  PrivacyPolicyScreen,
   AccessibilityStatementScreen,
   AccessibilityMenuScreen,
   ProjectMarketerPlanScreen,
@@ -122,6 +123,7 @@ import {
 import {
   getChatUnreadCount,
   getListings,
+  loadBlockedUsers,
   getListingPreview,
   getCurrentUser,
   getSubscription,
@@ -237,6 +239,7 @@ const screenName = {
   elevateVision: 'elevateVision',
   supportChat: 'supportChat',
   termsOfUse: 'termsOfUse',
+  privacyPolicy: 'privacyPolicy',
   accessibilityMenu: 'accessibilityMenu',
   accessibilityStatement: 'accessibilityStatement',
   selectedProjects: 'selectedProjects',
@@ -1011,6 +1014,10 @@ function App() {
     setShowTermsGate(false);
     setWebTermsPending(false);
   }, []);
+
+  useEffect(() => {
+    loadBlockedUsers(currentUser?.id);
+  }, [currentUser?.id]);
 
   // Load user data, onboarding flag, and last-opened-chat from AsyncStorage on mount
   useEffect(() => {
@@ -2336,6 +2343,7 @@ function App() {
                   setCurrentScreen(screenName.followHub);
                 }}
                 onOpenCompanyReport={openCompanyReportFromProfile}
+                onUserBlocked={() => setCurrentScreen(screenName.home)}
                 onOpenAllReviews={openProfileReviewsFromProfile}
                 onOpenPostInFeed={listing => {
                   if (!listing?.id) return;
@@ -2966,6 +2974,9 @@ function App() {
                 onOpenElevateVision={() => setCurrentScreen(screenName.elevateVision)}
                 onOpenSupportChat={() => setCurrentScreen(screenName.supportChat)}
                 onOpenTermsOfUse={() => setCurrentScreen(screenName.termsOfUse)}
+                onOpenPrivacyPolicy={() =>
+                  setCurrentScreen(screenName.privacyPolicy)
+                }
                 onOpenAccessibilityMenu={() =>
                   setCurrentScreen(screenName.accessibilityMenu)
                 }
@@ -3006,6 +3017,11 @@ function App() {
             {currentScreen === screenName.editProfile && (
               <EditProfileScreen
                 onClose={() => setCurrentScreen(screenName.settings)}
+              />
+            )}
+            {currentScreen === screenName.privacyPolicy && (
+              <PrivacyPolicyScreen
+                onClose={() => goBack(screenName.settings)}
               />
             )}
             {currentScreen === screenName.termsOfUse && (
@@ -3475,7 +3491,7 @@ function App() {
             )}
             {currentScreen === screenName.businessPlan && (
               <CompanyPlanScreen
-                title="מנוי לעסקים"
+                title="חשבון לעסקים"
                 onClose={() => setCurrentScreen(screenName.settings)}
                 onSelectPlan={plan => {
                   setCompanyPlan(plan);

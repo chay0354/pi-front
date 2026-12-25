@@ -61,6 +61,7 @@ import FeedPostPreviewMedia from '../components/FeedPostPreviewMedia';
 import {usePostFrameAspect} from '../utils/postFrame';
 import {ProfileAvatar} from '../components';
 import ChatPeerContactDetailsModal from '../components/ChatPeerContactDetailsModal';
+import UserActionsSheet from '../components/UserActionsSheet';
 import ChatGroupManageModal from '../components/ChatGroupManageModal';
 import ChatDocumentPickerModal from '../components/ChatDocumentPickerModal';
 import {
@@ -711,6 +712,7 @@ const ChatScreen = ({
   const [showGroupDescModal, setShowGroupDescModal] = useState(false);
   const [showAddMembersModal, setShowAddMembersModal] = useState(false);
   const [showPeerContactDetails, setShowPeerContactDetails] = useState(false);
+  const [reportMessage, setReportMessage] = useState(null);
   const [showGroupManageModal, setShowGroupManageModal] = useState(false);
   const [groupManageBusy, setGroupManageBusy] = useState(false);
   const [addMembersSearch, setAddMembersSearch] = useState('');
@@ -2608,16 +2610,19 @@ const ChatScreen = ({
     myEmail,
   ]);
 
-  /** Long-press on a message bubble opens the action sheet (own messages only). */
+  /** Long-press on a bubble: delete on own messages, report / block on others'. */
   const handleMessageLongPress = useCallback(
     m => {
-      if (!m || m.isMe !== true) return;
-      if (isWelcome) return;
+      if (!m || isWelcome || isProfessionalUpdatesThread) return;
       const id = m.id != null ? String(m.id).trim() : '';
       if (!id) return;
+      if (m.isMe !== true) {
+        setReportMessage(m);
+        return;
+      }
       setActionMenuMessage(m);
     },
-    [isWelcome],
+    [isWelcome, isProfessionalUpdatesThread],
   );
 
   const handleDeleteMessage = useCallback(async () => {
@@ -4626,6 +4631,36 @@ const ChatScreen = ({
         avatarUri={profileAvatarUrl}
         phone={peerPhone}
         subscriptionType={resolvedDisplay}
+        reportTarget={
+          !isProfessionalUpdatesThread && otherUserEmail
+            ? {user: otherUserEmail, name: displayName, imageUrl: profileAvatarUrl}
+            : null
+        }
+        conversationId={conversationId}
+        currentUser={currentUser}
+        onBlocked={() => {
+          setShowPeerContactDetails(false);
+          onClose?.();
+        }}
+      />
+      <UserActionsSheet
+        visible={!!reportMessage}
+        onClose={() => setReportMessage(null)}
+        target={
+          reportMessage
+            ? {
+                user: reportMessage.senderId || otherUserEmail,
+                name: isGroupThread
+                  ? senderNameByEmail.get(
+                      String(reportMessage.senderId || '').trim().toLowerCase(),
+                    )
+                  : displayName,
+              }
+            : null
+        }
+        content={{type: 'chat', id: reportMessage?.id}}
+        currentUser={currentUser}
+        onBlocked={() => (isGroupThread ? fetchMessages() : onClose?.())}
       />
 
       <ChatGroupManageModal
