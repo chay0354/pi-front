@@ -82,6 +82,7 @@ import {
 import {resolveFeedVideoPosterUri, resolveFeedVideoUri} from '../utils/feedVideoPreload';
 import {muxThumbnailUri, resolveAdVideoPlayback} from '../utils/videoPlayback';
 import NativeStreamVideo from '../components/NativeStreamVideo';
+import WebVideo from '../components/WebVideo';
 import {forgetWebVideoSound, playWebVideo} from '../utils/webVideoPlay';
 import {supabaseThumbUri} from '../utils/imageThumb';
 import {
@@ -417,7 +418,7 @@ const ProfileAdHeroVideoWeb = function ProfileAdHeroVideoWeb({
 
   return (
     <View style={slideStyle}>
-      <video
+      <WebVideo
         ref={videoRef}
         src={uri}
         playsInline
@@ -426,7 +427,8 @@ const ProfileAdHeroVideoWeb = function ProfileAdHeroVideoWeb({
         onLoadedData={() => setHasFrame(true)}
         style={{
           position: 'absolute',
-          inset: 0,
+          top: 0,
+          left: 0,
           width: '100%',
           height: '100%',
           pointerEvents: 'none',
