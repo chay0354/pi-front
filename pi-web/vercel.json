@@ -15,5 +15,8 @@
       "permanent": false
     }
   ],
-  "rewrites": [{ "source": "/((?!m/).*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/privacy", "destination": "/privacy.html" },
+    { "source": "/((?!m/).*)", "destination": "/index.html" }
+  ]
 }

@@ -322,6 +322,7 @@ export default function SideMenu({
         else openUrlOrPlaceholder('', 'תנאי שימוש');
       },
     },
+    {label: 'מדיניות פרטיות', icon: 'terms', onPress: () => window.open('/privacy', '_blank', 'noopener')},
     {
       label: 'הצהרת נגישות',
       icon: 'accessibility',

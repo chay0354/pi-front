@@ -8,7 +8,7 @@ export const MIN_PASSWORD_LENGTH = 8;
 export const DEFAULT_MONTHLY_LISTING_QUOTA = 65;
 
 /** Mobile shows the "דלג (בדיקה)" verification shortcut while testing. */
-export const SHOW_SKIP_EMAIL_VERIFICATION_TEST = true;
+export const SHOW_SKIP_EMAIL_VERIFICATION_TEST = false;
 
 export const GOLD_GRADIENT = 'linear-gradient(180deg, #ffe56a 4.56%, #f7c63a 50.76%, #e5a80f 88.31%)';
 
