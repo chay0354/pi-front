@@ -137,8 +137,9 @@ function formatVoiceDuration(totalSec) {
   return `${m}:${String(sec).padStart(2, '0')}`;
 }
 
-const BUBBLE_GOLD = '#d4a84b';
-const BUBBLE_ME = '#2DD4BF';
+/** Sent messages are gold so the blue read ticks stand out; received are turquoise. */
+const BUBBLE_ME = '#d4a84b';
+const BUBBLE_THEM = '#2DD4BF';
 /** WhatsApp-style photo bubble — fill the bubble, no colored frame. */
 const CHAT_PHOTO_MAX_W = 248;
 const CHAT_PHOTO_MAX_H = 360;
@@ -190,8 +191,10 @@ function chatSharedPostBox(aspect) {
   }
   return {width: Math.round(w), height: Math.round(h)};
 }
-/** WhatsApp-style read receipt (double blue ticks). */
+/** WhatsApp-style read receipt (double blue ticks), light blue on photos (dark shade behind the ticks). */
 const CHAT_READ_TICK_BLUE = '#34B7F1';
+/** On the gold bubble, where the light blue is hard to see. */
+const CHAT_READ_TICK_BLUE_ON_GOLD = '#0B57D0';
 const CHAT_READ_TICK_SENT = 'rgba(55,53,72,0.45)';
 const FIGMA_WELCOME_BUBBLE_BG = '#ffbb32';
 const FIGMA_MAIN_DEEP_BLUE = '#1e1d27';
@@ -456,7 +459,7 @@ function ChatOutgoingReadTicks({isRead, color}) {
       name="check-all"
       size={15}
       color={
-        color || (isRead ? CHAT_READ_TICK_BLUE : CHAT_READ_TICK_SENT)
+        color || (isRead ? CHAT_READ_TICK_BLUE_ON_GOLD : CHAT_READ_TICK_SENT)
       }
       accessibilityLabel={isRead ? 'נקראה' : 'נשלחה'}
     />
@@ -5790,7 +5793,7 @@ const styles = StyleSheet.create({
       ? {borderTopLeftRadius: 4}
       : {borderTopRightRadius: 4}),
   },
-  bubbleThem: {backgroundColor: BUBBLE_GOLD, alignSelf: flexStart},
+  bubbleThem: {backgroundColor: BUBBLE_THEM, alignSelf: flexStart},
   bubbleMe: {
     backgroundColor: BUBBLE_ME,
     ...(Platform.OS === 'web'
