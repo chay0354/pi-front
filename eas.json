@@ -65,7 +65,18 @@
       "android": {
         "buildType": "app-bundle"
       },
-      "autoIncrement": true
+      "autoIncrement": true,
+      "ios": {
+        "image": "latest"
+      }
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "ascAppId": "6793109013",
+        "appleTeamId": "H3PKRPASPW"
+      }
     }
   }
 }
