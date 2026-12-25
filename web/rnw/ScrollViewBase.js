@@ -6,11 +6,16 @@
  *   first item, so events report the distance and `scroll()` accepts it.
  * - react-native-web never fires onMomentumScrollEnd; galleries use it to pick
  *   the current slide. Fire it once scrolling settles with no finger down.
+ * - `scrollEnabled={false}` only keeps the view itself still; a swipe on it
+ *   moves the list around it. react-native-web also blocks the touch, so a feed
+ *   post with a single photo stopped the whole feed.
  */
 import React, {useCallback, useEffect, useRef} from 'react';
 import RNWScrollViewBase from 'react-native-web/dist/exports/ScrollView/ScrollViewBase?original';
 
 const SETTLE_MS = 140;
+
+const STILL = {overflowX: 'hidden', overflowY: 'hidden'};
 
 const isRtl = node =>
   !!node && window.getComputedStyle(node).direction === 'rtl';
@@ -52,7 +57,7 @@ function withAppOffset(event) {
 }
 
 const ScrollViewBase = React.forwardRef((props, forwardedRef) => {
-  const {onScroll, onMomentumScrollEnd, onTouchStart, onTouchEnd, onTouchCancel, ...rest} =
+  const {onScroll, onMomentumScrollEnd, onTouchStart, onTouchEnd, onTouchCancel, scrollEnabled, style, ...rest} =
     props;
   const touching = useRef(false);
   const timer = useRef(null);
@@ -84,6 +89,7 @@ const ScrollViewBase = React.forwardRef((props, forwardedRef) => {
   return (
     <RNWScrollViewBase
       {...rest}
+      style={scrollEnabled === false ? [style, STILL] : style}
       ref={setRef}
       onTouchStart={event => {
         touching.current = true;
