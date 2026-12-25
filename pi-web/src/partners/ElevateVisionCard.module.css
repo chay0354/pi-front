@@ -6,7 +6,7 @@
   padding: 0;
   overflow: hidden;
   border: 0;
-  background: linear-gradient(115deg, #141c28 0%, #18273a 55%, #1d3a57 100%);
+  background: linear-gradient(115deg, #1f212c 0%, #222734 55%, #252e3d 100%);
   box-shadow: var(--shadow-1);
   cursor: pointer;
 }
@@ -31,7 +31,7 @@
   right: -20px;
   width: 240px;
   height: 240px;
-  background: radial-gradient(closest-side, rgba(93, 169, 214, 0.32), rgba(93, 169, 214, 0));
+  background: radial-gradient(closest-side, rgba(93, 169, 214, 0.1), rgba(93, 169, 214, 0));
 }
 
 /* The clip has a near-black background: `lighten` drops it, so only the apartment shows. */
