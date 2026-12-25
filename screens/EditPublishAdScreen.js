@@ -447,7 +447,30 @@ const EditPublishAdScreen = ({
   /** Once the user taps a strip icon, never snap selection back to חדש מקבלן. */
   const userPickedCategoryRef = useRef(false);
 
+  /**
+   * Offsets here count from the left edge, as on native under forceRTL.
+   * On the phone website a right-to-left strip counts from its first item.
+   */
+  const scrollCategoryStripTo = useCallback((x, animated = false) => {
+    let target = x;
+    if (Platform.OS === 'web') {
+      const maxScroll = Math.max(
+        0,
+        categoryContentWidthRef.current - categoryViewportWidthRef.current,
+      );
+      target = Math.max(0, maxScroll - x);
+    }
+    categoryScrollRef.current?.scrollTo({x: target, animated});
+  }, []);
+
+  /** Web: a finger on the strip ends the entrance sweep, so a tap stays put. */
+  const stopCategorySweep = useCallback(() => {
+    if (didCategorySweepRef.current) categorySweepAnim.stopAnimation();
+  }, [categorySweepAnim]);
+
   const restoreCategoryStripPosition = useCallback(() => {
+    // Web: a jump here would cut off the scroll that follows a tap.
+    if (Platform.OS === 'web' && userPickedCategoryRef.current) return true;
     const strip = publishCategoriesStripRef.current;
     const uiId = selectedCategoryIdRef.current;
     const contentW = categoryContentWidthRef.current;
@@ -463,9 +486,9 @@ const EditPublishAdScreen = ({
     didCategorySweepRef.current = true;
     categoryStripScrollXRef.current = targetX;
     categorySweepAnim.setValue(targetX);
-    categoryScrollRef.current?.scrollTo({x: targetX, animated: false});
+    scrollCategoryStripTo(targetX);
     return true;
-  }, [categorySweepAnim]);
+  }, [categorySweepAnim, scrollCategoryStripTo]);
 
   const runCategorySweep = useCallback(() => {
     if (didCategorySweepRef.current) return;
@@ -480,11 +503,11 @@ const EditPublishAdScreen = ({
     didCategorySweepRef.current = true;
 
     const id = categorySweepAnim.addListener(({value}) => {
-      categoryScrollRef.current?.scrollTo({x: value, animated: false});
+      scrollCategoryStripTo(value);
     });
 
     categorySweepAnim.setValue(0);
-    categoryScrollRef.current?.scrollTo({x: 0, animated: false});
+    scrollCategoryStripTo(0);
     Animated.timing(categorySweepAnim, {
       toValue: maxScroll,
       duration: 1600,
@@ -496,18 +519,17 @@ const EditPublishAdScreen = ({
       if (!finished) return;
       categoryStripScrollXRef.current = maxScroll;
       categorySweepAnim.setValue(maxScroll);
-      categoryScrollRef.current?.scrollTo({x: maxScroll, animated: false});
+      scrollCategoryStripTo(maxScroll);
     });
-  }, [categorySweepAnim, restoreCategoryStripPosition]);
+  }, [categorySweepAnim, restoreCategoryStripPosition, scrollCategoryStripTo]);
 
   const onCategoryScrollContentSizeChange = useCallback(
     width => {
       categoryContentWidthRef.current = width || 0;
+      // Web: the selected label can widen the strip in the middle of the scroll.
+      if (Platform.OS === 'web' && userPickedCategoryRef.current) return;
       if (categoryStripScrollXRef.current != null) {
-        categoryScrollRef.current?.scrollTo({
-          x: categoryStripScrollXRef.current,
-          animated: false,
-        });
+        scrollCategoryStripTo(categoryStripScrollXRef.current);
         return;
       }
       if (hasExplicitRestoreCategoryRef.current) {
@@ -519,7 +541,7 @@ const EditPublishAdScreen = ({
       }
       runCategorySweep();
     },
-    [restoreCategoryStripPosition, runCategorySweep],
+    [restoreCategoryStripPosition, runCategorySweep, scrollCategoryStripTo],
   );
 
   const onCategoryScrollLayout = useCallback(
@@ -1297,6 +1319,9 @@ const EditPublishAdScreen = ({
                 contentContainerStyle={styles.categoryScrollContent}
                 style={styles.categoryScroll}
                 onLayout={onCategoryScrollLayout}
+                onTouchStart={
+                  Platform.OS === 'web' ? stopCategorySweep : undefined
+                }
                 onContentSizeChange={onCategoryScrollContentSizeChange}>
                 {publishCategoriesStrip.map(cat => {
                   const selected = selectedCategoryId === cat.id;
@@ -1317,10 +1342,7 @@ const EditPublishAdScreen = ({
                         );
                         if (targetX != null) {
                           categoryStripScrollXRef.current = targetX;
-                          categoryScrollRef.current?.scrollTo({
-                            x: targetX,
-                            animated: true,
-                          });
+                          scrollCategoryStripTo(targetX, true);
                         }
                       }}
                       activeOpacity={0.8}>
