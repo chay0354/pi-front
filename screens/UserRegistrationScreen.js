@@ -165,28 +165,6 @@ const UserRegistrationScreen = ({
     [onSuccess],
   );
 
-  const requestMediaPermission = async () => {
-    if (Platform.OS !== 'web') {
-      try {
-        await ImagePicker.requestCameraPermissionsAsync();
-        const {status} =
-          await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (status !== 'granted') {
-          Alert.alert(
-            'נדרשת הרשאה',
-            'נדרשת הרשאה לספריית התמונות להעלאת תמונת פרופיל.',
-          );
-        }
-      } catch (error) {
-        console.error('Permission request error:', error);
-      }
-    }
-  };
-
-  useEffect(() => {
-    requestMediaPermission();
-  }, []);
-
   const openProfileCropper = uri => {
     if (!uri) return;
     setCropUri(uri);
@@ -447,7 +425,7 @@ const UserRegistrationScreen = ({
   const handleAppleSignIn = async () => {
     setErrorMessage(null);
     setSocialError(null);
-    if (!validateSocialFields('Apple')) return;
+    // Apple supplies the name and e-mail; nothing else may be required first.
 
     setAppleLoading(true);
     try {
@@ -695,8 +673,8 @@ const UserRegistrationScreen = ({
                 <View style={styles.labelRow}>
                   <Text style={styles.label}>
                     {isBnbBusinessSignup
-                      ? 'שם העסק להרשמה עם Google / Apple'
-                      : 'שם מלא להרשמה עם Google / Apple'}
+                      ? 'שם העסק להרשמה עם Google'
+                      : 'שם מלא להרשמה עם Google'}
                   </Text>
                   <Text style={styles.requiredMark}>*</Text>
                 </View>
@@ -716,7 +694,7 @@ const UserRegistrationScreen = ({
 
               <View style={styles.inputWrap}>
                 <View style={styles.labelRow}>
-                  <Text style={styles.label}>טלפון להרשמה עם Google / Apple</Text>
+                  <Text style={styles.label}>טלפון להרשמה עם Google</Text>
                   <Text style={styles.requiredMark}>*</Text>
                 </View>
                 <View style={styles.phoneRow}>

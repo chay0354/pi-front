@@ -31,6 +31,7 @@ import {ProfileAvatar} from '../components/ProfileAvatar';
 import StoryViewerModal from '../components/StoryViewerModal';
 import PiAiSearchModal from '../components/PiAiSearchModal';
 import {getListings, getStoriesFeed} from '../utils/api';
+import {useBlockedUsers, withoutBlocked} from '../utils/blockedUsers';
 import {
   DEFAULT_STORY_RINGS,
   isDefaultStoryRing,
@@ -267,7 +268,13 @@ const Home = ({
   useEffect(() => {
     setLogoTargetLayout(getHomeHeaderLogoRect(windowWidth, insets.top));
   }, [windowWidth, insets.top]);
-  const [storyRings, setStoryRings] = useState(DEFAULT_STORY_RINGS);
+  const [allStoryRings, setStoryRings] = useState(DEFAULT_STORY_RINGS);
+  const blockedUsers = useBlockedUsers();
+  const storyRings = useMemo(
+    () => withoutBlocked(allStoryRings, ring => ring?.subscription_id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allStoryRings, blockedUsers],
+  );
   const [storiesLoading, setStoriesLoading] = useState(eagerLoad);
   const [viewerRing, setViewerRing] = useState(null);
   const [viewerVisible, setViewerVisible] = useState(false);

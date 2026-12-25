@@ -13,6 +13,9 @@ import {
 } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {ProfileAvatar} from '../components';
+import DeleteAccountModal from '../components/DeleteAccountModal';
+import BlockedUsersModal from '../components/BlockedUsersModal';
+import {useBlockedUsers} from '../utils/blockedUsers';
 import {Colors, BorderRadius, FontSizes} from '../constants/styles';
 import {ContextHook} from '../hooks/ContextHook';
 import {getHeaderTitle, isMarketingManager, subscriptionTypes} from '../utils/constant';
@@ -47,8 +50,7 @@ function appBundleLabel() {
 const LEGAL_DEFAULTS = {
   termsOfUseUrl: '',
   accessibilityStatementUrl: '',
-  supportEmail: 'support@pi.co.il',
-  transactionCancellationUrl: '',
+  supportEmail: 'info@pi2701.co.il',
 };
 
 // Figma node 74:6022 assets (messages pill / PiChat badge)
@@ -91,6 +93,7 @@ const SettingsScreen = ({
   onOpenElevateVision,
   onOpenSupportChat,
   onOpenTermsOfUse,
+  onOpenPrivacyPolicy,
   onOpenAccessibilityStatement,
   onOpenAccessibilityMenu,
   onOpenOwnProfile,
@@ -99,7 +102,6 @@ const SettingsScreen = ({
   termsOfUseUrl = LEGAL_DEFAULTS.termsOfUseUrl,
   accessibilityStatementUrl = LEGAL_DEFAULTS.accessibilityStatementUrl,
   supportEmail = LEGAL_DEFAULTS.supportEmail,
-  transactionCancellationUrl = LEGAL_DEFAULTS.transactionCancellationUrl,
   onOpenFollowHub,
   onOpenAgencyJoinCode,
   onOpenAgencyMembers,
@@ -117,6 +119,9 @@ const SettingsScreen = ({
     currentUser?.subscription_type === subscriptionTypes.projectMarketer;
   /** Team plans (5 / 10 seats) may issue join codes and manage their marketers. */
   const isMarketingManagerUser = isMarketingManager(currentUser);
+  const [showDeleteAccount, setShowDeleteAccount] = useState(false);
+  const [showBlockedUsers, setShowBlockedUsers] = useState(false);
+  const blockedUsers = useBlockedUsers();
   const [followingPreviewRows, setFollowingPreviewRows] = useState([]);
   const [elevateSlotWidth, setElevateSlotWidth] = useState(0);
   const [followingPreviewLoading, setFollowingPreviewLoading] = useState(false);
@@ -363,7 +368,7 @@ const SettingsScreen = ({
                 <Text style={styles.subscriberNumber}>
                   {String(currentUser.subscriber_number)}
                 </Text>
-                <Text style={styles.subscriberNumberLabel}>מספר מנוי</Text>
+                <Text style={styles.subscriberNumberLabel}>מספר חשבון</Text>
               </View>
             </>
           ) : null}
@@ -542,7 +547,7 @@ const SettingsScreen = ({
       {!currentUser ? (
         <View style={styles.section}>
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>מנויים</Text>
+            <Text style={styles.cardTitle}>חשבון עסקי</Text>
             <TouchableOpacity
               style={[styles.cardItem, styles.cardItemDivider]}
               onPress={() =>
@@ -550,7 +555,7 @@ const SettingsScreen = ({
               }>
               {renderChevron()}
               <View style={styles.cardItemTextWrap}>
-                <Text style={styles.cardItemText}>מנוי לחברות</Text>
+                <Text style={styles.cardItemText}>חשבון לחברות</Text>
                 {renderMenuIcon('company')}
               </View>
             </TouchableOpacity>
@@ -561,7 +566,7 @@ const SettingsScreen = ({
               }>
               {renderChevron()}
               <View style={styles.cardItemTextWrap}>
-                <Text style={styles.cardItemText}>מנוי לעסקים</Text>
+                <Text style={styles.cardItemText}>חשבון לעסקים</Text>
                 {renderMenuIcon('business')}
               </View>
             </TouchableOpacity>
@@ -570,7 +575,7 @@ const SettingsScreen = ({
               onPress={() => handleSubscriptionPress(subscriptionTypes.broker)}>
               {renderChevron()}
               <View style={styles.cardItemTextWrap}>
-                <Text style={styles.cardItemText}>מנוי למתווכים</Text>
+                <Text style={styles.cardItemText}>חשבון למתווכים</Text>
                 {renderMenuIcon('broker')}
               </View>
             </TouchableOpacity>
@@ -581,7 +586,7 @@ const SettingsScreen = ({
               }>
               {renderChevron()}
               <View style={styles.cardItemTextWrap}>
-                <Text style={styles.cardItemText}>מנוי לבעלי מקצוע</Text>
+                <Text style={styles.cardItemText}>חשבון לבעלי מקצוע</Text>
                 {renderMenuIcon('professional')}
               </View>
             </TouchableOpacity>
@@ -664,6 +669,16 @@ const SettingsScreen = ({
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.cardItem, styles.cardItemDivider]}
+            onPress={() => onOpenPrivacyPolicy && onOpenPrivacyPolicy()}
+            activeOpacity={0.8}>
+            {renderChevron()}
+            <View style={styles.cardItemTextWrap}>
+              <Text style={styles.cardItemText}>מדיניות פרטיות</Text>
+              {renderMenuIcon('terms')}
+            </View>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.cardItem, styles.cardItemDivider]}
             onPress={() => {
               const u =
                 accessibilityStatementUrl &&
@@ -693,18 +708,30 @@ const SettingsScreen = ({
               {renderMenuIcon('contact')}
             </View>
           </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.cardItem, styles.cardItemDivider]}
-            onPress={() =>
-              openUrlOrPlaceholder(transactionCancellationUrl, 'ביטול עסקה')
-            }
-            activeOpacity={0.8}>
-            {renderChevron()}
-            <View style={styles.cardItemTextWrap}>
-              <Text style={styles.cardItemText}>ביטול עסקה</Text>
-              {renderMenuIcon('cancel')}
-            </View>
-          </TouchableOpacity>
+          {currentUser && blockedUsers.length ? (
+            <TouchableOpacity
+              style={[styles.cardItem, styles.cardItemDivider]}
+              onPress={() => setShowBlockedUsers(true)}
+              activeOpacity={0.8}>
+              {renderChevron()}
+              <View style={styles.cardItemTextWrap}>
+                <Text style={styles.cardItemText}>משתמשים חסומים</Text>
+                {renderMenuIcon('secret')}
+              </View>
+            </TouchableOpacity>
+          ) : null}
+          {currentUser?.id ? (
+            <TouchableOpacity
+              style={[styles.cardItem, styles.cardItemDivider]}
+              onPress={() => setShowDeleteAccount(true)}
+              activeOpacity={0.8}>
+              {renderChevron()}
+              <View style={styles.cardItemTextWrap}>
+                <Text style={styles.cardItemText}>מחיקת חשבון</Text>
+                {renderMenuIcon('cancel')}
+              </View>
+            </TouchableOpacity>
+          ) : null}
 
           {currentUser ? (
             <TouchableOpacity style={styles.cardItem} onPress={handleLogout}>
@@ -751,6 +778,20 @@ const SettingsScreen = ({
         <Text style={styles.bundleLabel}>{appBundleLabel()}</Text>
       ) : null}
     </ScrollView>
+    <DeleteAccountModal
+      visible={showDeleteAccount}
+      onClose={() => setShowDeleteAccount(false)}
+      currentUser={currentUser}
+      onDeleted={() => {
+        setShowDeleteAccount(false);
+        handleLogout();
+        setTimeout(() => Alert.alert('החשבון נמחק', 'החשבון והתוכן שלך נמחקו.'), 400);
+      }}
+    />
+    <BlockedUsersModal
+      visible={showBlockedUsers}
+      onClose={() => setShowBlockedUsers(false)}
+    />
     </>
   );
 };

@@ -871,6 +871,9 @@ const PiAiSearchModal = ({
                 resizeMode="contain"
               />
             </View>
+            <Text style={styles.aiNoticeText} maxFontSizeMultiplier={1.2}>
+              הטקסט שכותבים כאן נשלח לעיבוד ב-Google Gemini. לא כדאי לכתוב פרטים אישיים.
+            </Text>
             {hasSearchedWithQuery ? (
               <View
                 style={[styles.layoutToggleRow, {justifyContent: flexStart}]}>
@@ -1527,6 +1530,14 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: 'Rubik-Medium',
     fontWeight: '500',
+  },
+  aiNoticeText: {
+    marginTop: 6,
+    color: 'rgba(255,255,255,0.6)',
+    fontSize: 11,
+    lineHeight: 15,
+    textAlign: 'center',
+    writingDirection: 'rtl',
   },
   hintText: {
     color: Colors.grey200,

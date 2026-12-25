@@ -248,31 +248,6 @@ const OfficeListingScreen = ({onClose, onPublish, initialCategory = null}) => {
   const additionalImageInputRefs = useRef([null, null, null, null]);
   const videoInputRef = useRef(null);
 
-  // Request camera and media library permissions on mount (native)
-  useEffect(() => {
-    const requestPermissions = async () => {
-      if (Platform.OS !== 'web') {
-        try {
-          const cameraStatus =
-            await ImagePicker.requestCameraPermissionsAsync();
-          const mediaLibraryStatus =
-            await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-          if (
-            cameraStatus.status !== 'granted' ||
-            mediaLibraryStatus.status !== 'granted'
-          ) {
-            alert('נדרשת הרשאה לגישה לספריית המדיה כדי להעלות תמונות וסרטונים');
-          }
-        } catch (error) {
-          console.error('Permission request error:', error);
-        }
-      }
-    };
-
-    requestPermissions();
-  }, []);
-
   const amenitiesWithQuantity = ['חנייה', 'מרפסת'];
 
   const toggleAmenity = amenity => {
