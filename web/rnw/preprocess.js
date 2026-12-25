@@ -122,6 +122,12 @@ export function preprocess(style, options) {
   // On the phone `flex: 0` means the view's own size. In CSS it starts from zero,
   // which collapsed the feed's side bar and clipped all of it.
   if (out.flex === 0) out.flex = '0 0 auto';
+  // On the phone a later `height: undefined` cancels an earlier height (a picture's
+  // own size, a base style). react-native-web skips it, so the publish button kept
+  // its picture's full height and left an empty strip around it.
+  for (const side of ['width', 'height']) {
+    if (side in style && style[side] === undefined) out[side] = 'auto';
+  }
   // Last, so `marginLeft` beats `margin` whatever the authored order.
   return Object.assign(out, sides);
 }

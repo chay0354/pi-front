@@ -264,6 +264,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     // flexWrap: 'wrap',
     justifyContent: 'space-between',
+    // Safari's engine can stretch the squares down to their content's height.
+    ...Platform.select({web: {alignItems: 'flex-start'}, default: {}}),
   },
   imagePlaceholder: {
     width: '48%',
