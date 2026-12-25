@@ -858,7 +858,7 @@ const EditProfileScreen = ({onClose, onSaved}) => {
           {/* Read-only subscriber number */}
           {subscriberNumber ? (
             <View style={styles.fieldBlock}>
-              <Text style={styles.fieldLabel}>מספר מנוי</Text>
+              <Text style={styles.fieldLabel}>מספר חשבון</Text>
               <View style={[styles.input, styles.inputReadonly]}>
                 <Text style={styles.readonlyText}>{subscriberNumber}</Text>
               </View>

@@ -25,25 +25,25 @@ const CONTENT_MAX = 366;
 const PLAN_OPTIONS = [
   {
     id: COMPANY_PLANS.projects5,
-    title: 'מנוי ל-5 פרוייקטים',
+    title: 'חשבון ל-5 פרוייקטים',
     subtitle: 'עד 5 מודעות פעילות במקביל',
     icon: 'home-city-outline',
   },
   {
     id: COMPANY_PLANS.projects10,
-    title: 'מנוי ל-10 פרוייקטים',
+    title: 'חשבון ל-10 פרוייקטים',
     subtitle: 'עד 10 מודעות פעילות במקביל',
     icon: 'office-building-outline',
   },
   {
     id: COMPANY_PLANS.multi,
-    title: 'מנוי-ללא הגבלה פאי מולטי',
+    title: 'חשבון-ללא הגבלה פאי מולטי',
     subtitle: 'ללא הגבלה על מספר המודעות',
     icon: 'infinity',
   },
 ];
 
-const CompanyPlanScreen = ({onClose, onSelectPlan, title = 'מנוי לחברות'}) => {
+const CompanyPlanScreen = ({onClose, onSelectPlan, title = 'חשבון לחברות'}) => {
   const insets = useSafeAreaInsets();
   const topPad = Math.max(insets.top, Platform.OS === 'web' ? 12 : 8);
 
@@ -82,7 +82,7 @@ const CompanyPlanScreen = ({onClose, onSelectPlan, title = 'מנוי לחברו�
             <View style={styles.headerSpacer} />
           </View>
 
-          <Text style={styles.lead}>בחרו את סוג המנוי שמתאים לכם</Text>
+          <Text style={styles.lead}>בחרו את סוג החשבון שמתאים לכם</Text>
 
           {PLAN_OPTIONS.map(plan => (
             <TouchableOpacity

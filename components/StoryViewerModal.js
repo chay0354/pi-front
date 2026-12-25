@@ -1,4 +1,11 @@
-import React, {useState, useEffect, useCallback, useRef, useMemo} from 'react';
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useContext,
+  useRef,
+  useMemo,
+} from 'react';
 import {
   Modal,
   View,
@@ -25,6 +32,8 @@ import {
   PROFILE_RING_LOCATIONS,
 } from './index';
 import PostTextOverlays from './PostTextOverlays';
+import UserActionsSheet from './UserActionsSheet';
+import {ContextHook} from '../hooks/ContextHook';
 import {
   cappedMuxUri,
   muxThumbnailUri,
@@ -622,6 +631,9 @@ function StoryRingSlidePanel({
   );
 }
 
+/** Built-in PI rings have no real account behind them. */
+const STORY_OWNER_ID_RE = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
 const StoryViewerModal = ({
   visible,
   ring,
@@ -632,6 +644,7 @@ const StoryViewerModal = ({
   onAdvanceToPrevUser,
   onOpenProfile,
 }) => {
+  const currentUser = useContext(ContextHook)?.currentUser || null;
   const insets = useSafeAreaInsets();
   /** Same container height the TikTok feed measures with, so a post and its
    *  companion story lay their text out over an identical band. */
@@ -651,6 +664,8 @@ const StoryViewerModal = ({
   const [isMuted, setIsMuted] = useState(false);
   const [isUserPanning, setIsUserPanning] = useState(false);
   const [isUserSwitching, setIsUserSwitching] = useState(false);
+  /** Report / block menu; the story waits while it is open. */
+  const [actionsOpen, setActionsOpen] = useState(false);
   const timerRef = useRef(null);
   const startRef = useRef(0);
   const rafRef = useRef(null);
@@ -952,7 +967,7 @@ const StoryViewerModal = ({
   );
 
   useEffect(() => {
-    if (!visible || !ring || !total || isUserPanning || isUserSwitching) return;
+    if (!visible || !ring || !total || isUserPanning || isUserSwitching || actionsOpen) return;
     clearTimers();
     const slide = ring.slides[slideIndex];
     if (slide?.media_type === 'video') {
@@ -984,6 +999,7 @@ const StoryViewerModal = ({
     ring,
     isUserPanning,
     isUserSwitching,
+    actionsOpen,
   ]);
 
   const onPressProfile = useCallback(() => {
@@ -996,6 +1012,10 @@ const StoryViewerModal = ({
 
   const overlayPadTop = Math.max(insets.top, Platform.OS === 'ios' ? 8 : 4);
   const blockTapZones = isUserPanning || isUserSwitching;
+  const ringOwnerId = String(ring.subscription_id || '').trim();
+  const canReport =
+    STORY_OWNER_ID_RE.test(ringOwnerId) &&
+    ringOwnerId !== String(currentUser?.id || '').trim();
 
   return (
     <Modal
@@ -1026,7 +1046,9 @@ const StoryViewerModal = ({
                     ring={panel.ring}
                     slideIndex={isCurrent ? slideIndex : 0}
               isMuted={isMuted}
-                    isPaused={!isCurrent || isUserPanning || isUserSwitching}
+                    isPaused={
+                      !isCurrent || isUserPanning || isUserSwitching || actionsOpen
+                    }
                     isActive={isCurrent}
                     overlayBand={overlayBand}
                     onVideoProgress={isCurrent ? setProgress : undefined}
@@ -1104,6 +1126,24 @@ const StoryViewerModal = ({
               </Text>
             </TouchableOpacity>
             <View style={[styles.actionsRow, {flexDirection: storyLtrRow}]}>
+              {canReport ? (
+                <TouchableOpacity
+                  onPress={() => {
+                    clearTimers();
+                    setActionsOpen(true);
+                  }}
+                  style={styles.actionBtn}
+                  hitSlop={8}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel="דיווח או חסימה">
+                  <MaterialCommunityIcons
+                    name="dots-vertical"
+                    size={24}
+                    color="#FFFFFF"
+                  />
+                </TouchableOpacity>
+              ) : null}
               <TouchableOpacity
                 onPress={() => setIsMuted(m => !m)}
                 style={styles.actionBtn}
@@ -1129,6 +1169,18 @@ const StoryViewerModal = ({
             </View>
           </View>
         </View>
+        <UserActionsSheet
+          visible={actionsOpen}
+          onClose={() => setActionsOpen(false)}
+          target={{
+            user: ringOwnerId,
+            name: ring.display_name,
+            imageUrl: ring.profile_image_url,
+          }}
+          content={{type: 'story', id: slides[slideIndex]?.id || ringOwnerId}}
+          currentUser={currentUser}
+          onBlocked={onClose}
+        />
       </View>
     </Modal>
   );

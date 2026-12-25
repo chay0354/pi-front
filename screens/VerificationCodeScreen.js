@@ -169,7 +169,7 @@ const VerificationCodeScreen = ({
               <Text style={styles.title}>קוד האימות נשלח בהצלחה</Text>
               <Text style={styles.subtitle}>
                 {' '}
-                הזינו את קוד האימות ליצירת המנוי
+                הזינו את קוד האימות ליצירת החשבון
               </Text>
             </View>
 

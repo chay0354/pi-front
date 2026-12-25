@@ -54,9 +54,9 @@ const getPublishedCountLabel = subscriptionType =>
 
 const PLAN_USAGE_COPY = {
   company: {
-    projects5: 'מנוי ל-5 פרויקטים',
-    projects10: 'מנוי ל-10 פרויקטים',
-    multi: 'מנוי ללא הגבלה · פאי מולטי',
+    projects5: 'חשבון ל-5 פרויקטים',
+    projects10: 'חשבון ל-10 פרויקטים',
+    multi: 'חשבון ללא הגבלה · פאי מולטי',
   },
   marketer: {
     single: 'משווק אחד · עד 5 פרויקטים',
@@ -272,7 +272,7 @@ const ListingAnalysisScreen = ({
                   {planUsage.kind === 'marketer' &&
                   (planUsage.isOfficeMember || planUsage.plan !== 'single')
                     ? 'פרויקטים במשרד'
-                    : 'פרויקטים במנוי'}
+                    : 'פרויקטים בחשבון'}
                 </Text>
                 <Text style={styles.summaryCountWrap}>
                   <Text style={styles.summaryCountCurrent}>
@@ -311,7 +311,7 @@ const ListingAnalysisScreen = ({
                 {planUsage.limit == null
                   ? 'אין הגבלה על מספר הפרויקטים'
                   : planUsage.used >= planUsage.limit
-                    ? 'הגעת למכסה — מחקו פרויקט קיים או שדרגו את המנוי'
+                    ? 'הגעת למכסה — מחקו פרויקט קיים כדי לפרסם חדש'
                     : `ניתן לפרסם עוד ${planUsage.limit - planUsage.used} פרויקטים`}
               </Text>
               <Text style={styles.planNote}>
