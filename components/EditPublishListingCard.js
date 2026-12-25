@@ -21,6 +21,7 @@ import {
 } from '../utils/constant';
 import {VideoPreviewThumb} from './FormsElement/VideoPreviewThumb';
 import FeedPostPreviewMedia from './FeedPostPreviewMedia';
+import {listingVideoPosterUri} from '../utils/videoPlayback';
 import {listingImageUrls} from '../utils/listingGridCardFigma';
 import {flexStart} from '../utils/rtlLayout';
 
@@ -265,6 +266,7 @@ const EditPublishListingCard = ({
       return (
         <VideoPreviewThumb
           uri={videoUrl}
+          posterUri={listingVideoPosterUri(listing, {time: 0, width: 480})}
           style={[wrapStyle || styles.adImageWrap, {borderRadius: 0}]}
           videoStyle={imageStyle || styles.adImage}
         />

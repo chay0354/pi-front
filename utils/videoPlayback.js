@@ -121,6 +121,14 @@ function hlsFromListing(listing) {
   return null;
 }
 
+/**
+ * Poster for a listing row's video. Rows carry the raw file in `video_url`, which
+ * has no Mux id of its own, so the id comes from the row's HLS address.
+ */
+export function listingVideoPosterUri(listing, opts = {}) {
+  return muxThumbnailUri(hlsFromListing(listing), opts);
+}
+
 /** Raw MP4 (or direct file) for edit forms — not HLS playback URL. */
 export function resolveListingEditVideoSourceUrl(listing) {
   if (!listing) return null;

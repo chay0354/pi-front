@@ -17,7 +17,7 @@ import {
   resolvePostFrameInCell,
   useFeedPostPageSize,
 } from '../utils/postFrame';
-import {muxThumbnailUri} from '../utils/videoPlayback';
+import {listingVideoPosterUri, muxThumbnailUri} from '../utils/videoPlayback';
 import {supabaseThumbUri} from '../utils/imageThumb';
 import {
   formatOpenHouseOverlayText,
@@ -51,6 +51,7 @@ export default function FeedPostPreviewMedia({
   const feedPageSize = useFeedPostPageSize();
   const [layout, setLayout] = useState({width: 0, height: 0});
   const [thumbFailed, setThumbFailed] = useState(false);
+  const [posterFailed, setPosterFailed] = useState(false);
   const overlayPayload = useMemo(
     () => parsePostTextOverlayPayload(listing),
     [listing],
@@ -82,7 +83,9 @@ export default function FeedPostPreviewMedia({
     if (listingPoster && /^https?:\/\//i.test(listingPoster)) {
       return listingPoster;
     }
-    const mux = muxThumbnailUri(videoUrl, {time: 0, width: 480});
+    const mux =
+      muxThumbnailUri(videoUrl, {time: 0, width: 480}) ||
+      (videoUrl ? listingVideoPosterUri(listing, {time: 0, width: 480}) : '');
     if (mux) return mux;
     const still =
       imageUrl != null && /^https?:\/\//i.test(String(imageUrl))
@@ -129,6 +132,7 @@ export default function FeedPostPreviewMedia({
   }, [stillUri, stillMaxWidth, thumbFailed]);
   useEffect(() => {
     setThumbFailed(false);
+    setPosterFailed(false);
   }, [stillUri]);
 
   return (
@@ -165,7 +169,7 @@ export default function FeedPostPreviewMedia({
             end={{x: 1, y: 0.5}}
             style={styles.mediaFill}
           />
-        ) : stillUri ? (
+        ) : stillUri && !(posterFailed && videoUrl) ? (
           <>
             <PostFrameFitWidthImage
               uri={displayStillUri}
@@ -175,7 +179,7 @@ export default function FeedPostPreviewMedia({
               onError={
                 displayStillUri !== stillUri
                   ? () => setThumbFailed(true)
-                  : undefined
+                  : () => setPosterFailed(true)
               }
             />
             {showVideoPlayIcon && videoUrl ? (
@@ -191,7 +195,7 @@ export default function FeedPostPreviewMedia({
         ) : videoUrl ? (
           <VideoPreviewThumb
             uri={videoUrl}
-            posterUri={videoPosterUri || undefined}
+            posterUri={posterFailed ? undefined : videoPosterUri || undefined}
             style={[styles.mediaFill, {borderRadius: 0}]}
             videoStyle={styles.mediaFill}
             showPlayIcon={showVideoPlayIcon}

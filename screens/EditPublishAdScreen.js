@@ -49,7 +49,10 @@ import {VideoPreviewThumb} from '../components/FormsElement/VideoPreviewThumb';
 import FeedPostPreviewMedia from '../components/FeedPostPreviewMedia';
 import {getListings, getBoostQuota, boostListing, deleteListing, resolveSubscriptionId} from '../utils/api';
 import {listingImageUrls} from '../utils/listingGridCardFigma';
-import {resolveListingEditVideoSourceUrl} from '../utils/videoPlayback';
+import {
+  listingVideoPosterUri,
+  resolveListingEditVideoSourceUrl,
+} from '../utils/videoPlayback';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {flexStart} from '../utils/rtlLayout';
 import {
@@ -823,6 +826,7 @@ const EditPublishAdScreen = ({
       return (
         <VideoPreviewThumb
           uri={videoUrl}
+          posterUri={listingVideoPosterUri(listing, {time: 0, width: 480})}
           style={[frameStyle, {borderRadius: 0}]}
           videoStyle={mediaStyle}
         />

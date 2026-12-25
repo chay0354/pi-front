@@ -13,6 +13,12 @@ function isRemoteStill(uri) {
   return true;
 }
 
+/** Safari on iPhone paints nothing for a paused clip unless the address names a time. */
+function firstFrameSrc(uri) {
+  const s = String(uri);
+  return s.includes('#') ? s : `${s}#t=0.001`;
+}
+
 /**
  * Chat / card preview of a video: prefer a JPEG poster (Mux thumbnail or an
  * explicit still) so the first paint is a photo, not a black Video surface
@@ -28,6 +34,7 @@ export function VideoPreviewThumb({
 }) {
   const videoRef = useRef(null);
   const [frameReady, setFrameReady] = useState(false);
+  const [failedPoster, setFailedPoster] = useState('');
   const poster = useMemo(() => {
     if (isRemoteStill(posterUri)) return String(posterUri).trim();
     return muxThumbnailUri(uri, {time: 0, width: 480}) || '';
@@ -46,7 +53,7 @@ export function VideoPreviewThumb({
     </View>
   ) : null;
 
-  if (poster) {
+  if (poster && !(uri && poster === failedPoster)) {
     return (
       <View style={[styles.frame, style]}>
         <Image
@@ -54,6 +61,7 @@ export function VideoPreviewThumb({
           {...IMAGE_PROPS}
           style={[styles.media, videoStyle]}
           resizeMode={cover}
+          onError={() => setFailedPoster(poster)}
         />
         {playOverlay}
       </View>
@@ -64,7 +72,7 @@ export function VideoPreviewThumb({
     return (
       <View style={[styles.frame, style]}>
         <video
-          src={uri}
+          src={firstFrameSrc(uri)}
           style={{
             ...styles.webVideo,
             objectFit: cover,

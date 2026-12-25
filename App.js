@@ -4016,7 +4016,11 @@ function App() {
               </View>
             ) : null}
             <AppDownloadPopups
-              active={!showBootCover && APP_POPUP_SCREENS.includes(currentScreen)}
+              active={
+                !showBootCover &&
+                !showTermsGate &&
+                APP_POPUP_SCREENS.includes(currentScreen)
+              }
             />
               </>
             ) : null}
