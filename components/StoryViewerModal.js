@@ -32,6 +32,7 @@ import {
   resolveStorySlidePlayback,
   resolveStorySlideUri,
 } from '../utils/videoPlayback';
+import WebVideo from './WebVideo';
 import {forgetWebVideoSound, playWebVideo} from '../utils/webVideoPlay';
 import {
   parsePostTextOverlayPayload,
@@ -312,7 +313,7 @@ function StorySlideMedia({
     if (Platform.OS === 'web') {
       return (
         <View style={styles.mediaVideoClip}>
-          <video
+          <WebVideo
             ref={webVideoRef}
             src={String(uri)}
             style={{

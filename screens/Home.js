@@ -919,7 +919,10 @@ const Home = ({
               ]}>
               {Platform.OS === 'web' ? (
                 <ScrollView
-                  style={styles.webScroll}
+                  style={[
+                    styles.webScroll,
+                    !webSideways && {touchAction: 'none'},
+                  ]}
                   contentContainerStyle={
                     webSideways ? styles.webSideways : styles.webFit
                   }

@@ -44,6 +44,7 @@ import {
 } from '../utils/favoriteAds';
 import {LinearGradient} from 'expo-linear-gradient';
 import {Video, ResizeMode, Audio} from 'expo-av';
+import {wasSoundTap} from '../utils/webVideoPlay';
 import * as ImagePicker from 'expo-image-picker';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {
@@ -7178,7 +7179,8 @@ const TikTokFeedScreen = ({
         <View
           style={[
             styles.feedPageSidebar,
-            styles.feedPageSidebarDrag,
+            !(isProfilePostsFeed && Platform.OS === 'web') &&
+              styles.feedPageSidebarDrag,
             {bottom: feedChromeBottom},
           ]}
           pointerEvents={isActivePage ? 'auto' : 'none'}
@@ -7235,7 +7237,8 @@ const TikTokFeedScreen = ({
         <View
           style={[
             styles.feedPageSidebar,
-            styles.feedPageSidebarDrag,
+            !(isProfilePostsFeed && Platform.OS === 'web') &&
+              styles.feedPageSidebarDrag,
             {bottom: feedChromeBottom},
           ]}
           pointerEvents="auto"
@@ -7903,6 +7906,8 @@ const TikTokFeedScreen = ({
             <Pressable
               style={styles.feedVideoPauseTap}
               onPress={() => {
+                // Web: this tap already gave the clip its sound.
+                if (Platform.OS === 'web' && wasSoundTap()) return;
                 feedVideoRefs.current.get(index)?.togglePause?.();
               }}
               accessibilityRole="button"
@@ -8122,7 +8127,15 @@ const TikTokFeedScreen = ({
 
   const renderFeedItem = useCallback(
     ({item: video, index}) =>
-      wrapFeedPage(video, index, renderFeedMedia(video, index)),
+      Platform.OS === 'web' && !shouldRenderFeedChrome(index) ? (
+        // Every page keeps its place in the list: when pages are added or
+        // removed during a swipe, Safari drops the swipe or jumps back.
+        <View
+          style={[styles.videoItem, styles.feedPage, feedPageDimensions]}
+        />
+      ) : (
+        wrapFeedPage(video, index, renderFeedMedia(video, index))
+      ),
     [
       feedPageHeight,
       currentIndex,
@@ -8912,9 +8925,17 @@ const TikTokFeedScreen = ({
                 bounces={Platform.OS === 'ios'}
                 overScrollMode="never"
                 keyboardShouldPersistTaps="handled"
-                initialNumToRender={FEED_PRELOAD_BELOW_COUNT + 1}
-                maxToRenderPerBatch={2}
-                windowSize={FEED_FLATLIST_WINDOW_SIZE}
+                initialNumToRender={
+                  Platform.OS === 'web'
+                    ? videos.length
+                    : FEED_PRELOAD_BELOW_COUNT + 1
+                }
+                maxToRenderPerBatch={Platform.OS === 'web' ? videos.length : 2}
+                windowSize={
+                  Platform.OS === 'web'
+                    ? 2 * videos.length + 1
+                    : FEED_FLATLIST_WINDOW_SIZE
+                }
                 removeClippedSubviews={false}
                 updateCellsBatchingPeriod={50}
               />

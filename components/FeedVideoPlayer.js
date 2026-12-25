@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import {View, Platform, StyleSheet, ActivityIndicator} from 'react-native';
 import {Video, ResizeMode} from 'expo-av';
+import WebVideo from './WebVideo';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {
   fitWidthMediaLayout,
@@ -585,7 +586,7 @@ const FeedVideoPlayerWeb = React.forwardRef(function FeedVideoPlayerWeb(
     return (
       <View style={[styles.root, style]} onLayout={onContainerLayout}>
         {loadingLayer}
-        <video
+        <WebVideo
           ref={webVideoRef}
           src={uri}
           style={
