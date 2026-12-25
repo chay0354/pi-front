@@ -229,7 +229,7 @@ export default function AppDownloadPopups({active}) {
               {showHero ? <Hero popup={popup} /> : <View style={styles.noHero} />}
               <Text style={styles.title}>{popup.title}</Text>
               <Text style={styles.body}>{popup.body}</Text>
-              <GoldButton label="הורידו את האפליקציה" onPress={getTheApp} />
+              <GoldButton label="עברו לאפליקציה" onPress={getTheApp} />
               <TouchableOpacity
                 style={styles.stay}
                 onPress={close}
