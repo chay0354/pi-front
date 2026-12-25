@@ -327,14 +327,14 @@
 .bubbleThem {
   align-self: flex-start;
   border-radius: 10px;
-  background: #ffbb32;
+  background: #2dd4bf;
 }
 
 .bubbleMe {
   align-self: flex-start;
   border-top-left-radius: 21px;
   border-top-right-radius: 5px;
-  background: #2dd4bf;
+  background: #ffbb32;
 }
 
 .bubbleVoiceOnly {

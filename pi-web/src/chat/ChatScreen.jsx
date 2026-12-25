@@ -99,7 +99,10 @@ const CHAT_PHOTO_MAX_H = 360;
 const CHAT_PHOTO_MIN_W = 168;
 const CHAT_PHOTO_FALLBACK = {width: 248, height: 186};
 const CHAT_SHARED_POST_MAX_H = 420;
+/** On photos (dark shade behind the ticks). */
 const CHAT_READ_TICK_BLUE = '#34B7F1';
+/** On the gold bubble, where the light blue is hard to see. */
+const CHAT_READ_TICK_BLUE_ON_GOLD = '#0B57D0';
 const CHAT_READ_TICK_SENT = 'rgba(55,53,72,0.45)';
 const SHARE_POST_DEFAULT_CAPTION = 'פוסט משותף';
 const SHARE_LISTING_DEFAULT_CAPTION = 'מודעה משותפת';
@@ -338,7 +341,7 @@ function ChatOutgoingReadTicks({isRead, color}) {
     <MdiIcon
       path={mdiCheckAll}
       size={20}
-      color={color || (isRead ? CHAT_READ_TICK_BLUE : CHAT_READ_TICK_SENT)}
+      color={color || (isRead ? CHAT_READ_TICK_BLUE_ON_GOLD : CHAT_READ_TICK_SENT)}
       title={isRead ? 'נקראה' : 'נשלחה'}
     />
   );

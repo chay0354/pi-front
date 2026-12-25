@@ -131,7 +131,7 @@ export default function ChatVoiceMessageBubble({
     };
   }, [mediaUrl, durationMs, messageId, onDurationKnown]);
 
-  const theme = isMe
+  const theme = !isMe
     ? {
         play: '#fff',
         bar: 'rgba(255,255,255,0.38)',
@@ -175,7 +175,7 @@ export default function ChatVoiceMessageBubble({
                 <MdiIcon
                   path={mdiCheckAll}
                   size={18}
-                  color={isRead ? '#34B7F1' : theme.meta}
+                  color={isRead ? '#0B57D0' : theme.meta}
                   title={isRead ? 'נקראה' : 'נשלחה'}
                 />
               ) : null}
