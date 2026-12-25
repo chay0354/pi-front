@@ -26,7 +26,6 @@ export default function ElevateVisionCard({side = 'left', onOpen}) {
       aria-label="פרסומת: הפקת סיור וירטואלי עם Elevate Vision"
       onClick={onOpen}>
       <span className={styles.content}>
-        <span className={styles.halo} />
         <video ref={videoRef} className={styles.model} src={apartmentVideo} poster={apartmentPoster} loop muted playsInline preload="auto" tabIndex={-1} aria-hidden />
         <img className={styles.logo} src={logo} alt="" />
         <span className={styles.badge}>פרסומת</span>
