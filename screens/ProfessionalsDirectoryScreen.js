@@ -1021,6 +1021,8 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: {
         minHeight: '100%',
+        // Without a width the screen grows with the longest one-line text.
+        width: '100%',
       },
       default: {},
     }),
@@ -1098,12 +1100,14 @@ const styles = StyleSheet.create({
   },
   searchInputGroup: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 10,
   },
   searchInput: {
     flex: 1,
+    minWidth: 0,
     color: '#FFFFFF',
     fontSize: 18,
     letterSpacing: 0.2,
