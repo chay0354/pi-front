@@ -171,7 +171,7 @@ export default function ChatVoiceMessageBubble({
     };
   }, [mediaUrl, durationMs, messageId, onDurationKnown]);
 
-  const theme = isMe
+  const theme = !isMe
     ? {
         play: '#fff',
         bar: 'rgba(255,255,255,0.38)',
@@ -274,7 +274,7 @@ export default function ChatVoiceMessageBubble({
                 <MaterialCommunityIcons
                   name="check-all"
                   size={14}
-                  color={isRead ? '#34B7F1' : theme.meta}
+                  color={isRead ? '#0B57D0' : theme.meta}
                   accessibilityLabel={isRead ? 'נקראה' : 'נשלחה'}
                 />
               ) : null}
