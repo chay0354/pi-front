@@ -32,7 +32,7 @@ import {
   PROFILE_RING_LOCATIONS,
 } from './index';
 import PostTextOverlays from './PostTextOverlays';
-import UserActionsSheet from './UserActionsSheet';
+import ContentReportModal from './ContentReportModal';
 import {ContextHook} from '../hooks/ContextHook';
 import {
   cappedMuxUri,
@@ -664,8 +664,8 @@ const StoryViewerModal = ({
   const [isMuted, setIsMuted] = useState(false);
   const [isUserPanning, setIsUserPanning] = useState(false);
   const [isUserSwitching, setIsUserSwitching] = useState(false);
-  /** Report / block menu; the story waits while it is open. */
-  const [actionsOpen, setActionsOpen] = useState(false);
+  /** Report form; the story waits while it is open. */
+  const [reportOpen, setReportOpen] = useState(false);
   const timerRef = useRef(null);
   const startRef = useRef(0);
   const rafRef = useRef(null);
@@ -967,7 +967,7 @@ const StoryViewerModal = ({
   );
 
   useEffect(() => {
-    if (!visible || !ring || !total || isUserPanning || isUserSwitching || actionsOpen) return;
+    if (!visible || !ring || !total || isUserPanning || isUserSwitching || reportOpen) return;
     clearTimers();
     const slide = ring.slides[slideIndex];
     if (slide?.media_type === 'video') {
@@ -999,7 +999,7 @@ const StoryViewerModal = ({
     ring,
     isUserPanning,
     isUserSwitching,
-    actionsOpen,
+    reportOpen,
   ]);
 
   const onPressProfile = useCallback(() => {
@@ -1047,7 +1047,7 @@ const StoryViewerModal = ({
                     slideIndex={isCurrent ? slideIndex : 0}
               isMuted={isMuted}
                     isPaused={
-                      !isCurrent || isUserPanning || isUserSwitching || actionsOpen
+                      !isCurrent || isUserPanning || isUserSwitching || reportOpen
                     }
                     isActive={isCurrent}
                     overlayBand={overlayBand}
@@ -1130,13 +1130,13 @@ const StoryViewerModal = ({
                 <TouchableOpacity
                   onPress={() => {
                     clearTimers();
-                    setActionsOpen(true);
+                    setReportOpen(true);
                   }}
                   style={styles.actionBtn}
                   hitSlop={8}
                   activeOpacity={0.7}
                   accessibilityRole="button"
-                  accessibilityLabel="דיווח או חסימה">
+                  accessibilityLabel="דווח">
                   <MaterialCommunityIcons
                     name="dots-vertical"
                     size={24}
@@ -1169,9 +1169,9 @@ const StoryViewerModal = ({
             </View>
           </View>
         </View>
-        <UserActionsSheet
-          visible={actionsOpen}
-          onClose={() => setActionsOpen(false)}
+        <ContentReportModal
+          visible={reportOpen}
+          onClose={() => setReportOpen(false)}
           target={{
             user: ringOwnerId,
             name: ring.display_name,
