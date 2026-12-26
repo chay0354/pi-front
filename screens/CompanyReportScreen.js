@@ -144,6 +144,7 @@ const CompanyReportScreen = ({
   const insets = useSafeAreaInsets();
   const bottomInset = Math.max(insets.bottom, 12);
   const keyboard = useAndroidKeyboardPadding();
+  const scrollRef = useRef(null);
 
   const reasonsList = useMemo(
     () => reasonsConfigForSubject(reportSubjectType),
@@ -291,6 +292,21 @@ const CompanyReportScreen = ({
     Alert.alert('', res.error || 'שגיאה בשליחת הדיווח');
   };
 
+  // Room was made for the keyboard: bring the field being typed in above it.
+  useEffect(() => {
+    if (!keyboard.paddingBottom) return undefined;
+    const timer = setTimeout(() => {
+      const scroll = scrollRef.current;
+      TextInput.State.currentlyFocusedInput()?.measureLayout(
+        scroll?.getInnerViewRef(),
+        (_x, y) =>
+          scroll?.scrollTo({y: Math.max(0, y - 60), animated: true}),
+        () => {},
+      );
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [keyboard.paddingBottom]);
+
   return (
     <View
       style={[
@@ -309,6 +325,7 @@ const CompanyReportScreen = ({
       </TouchableOpacity>
 
       <ScrollView
+        ref={scrollRef}
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
