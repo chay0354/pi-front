@@ -2489,7 +2489,8 @@ const PostEditorScreen = ({
   };
 
   const requestMediaLibraryPermissions = async () => {
-    if (Platform.OS === 'web') return true;
+    // Android's photo picker needs no permission.
+    if (Platform.OS !== 'ios') return true;
     const existing = await ImagePicker.getMediaLibraryPermissionsAsync();
     let status = existing?.status;
     if (status !== 'granted') {
@@ -2658,7 +2659,7 @@ const PostEditorScreen = ({
 
   const pickBackgroundImageFromGallery = async () => {
     try {
-      if (Platform.OS !== 'web') {
+      if (Platform.OS === 'ios') {
         const existing = await ImagePicker.getMediaLibraryPermissionsAsync();
         let status = existing?.status;
         if (status !== 'granted') {
