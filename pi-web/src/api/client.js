@@ -835,7 +835,11 @@ export async function verifyEmail(email, verificationCode, subscriptionId = null
     body: JSON.stringify(body),
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok || !data.success) throw new Error(data.error || 'Verification failed');
+  if (!response.ok || !data.success) {
+    const err = new Error(data.error || 'Verification failed');
+    err.code = data.code;
+    throw err;
+  }
   return data;
 }
 

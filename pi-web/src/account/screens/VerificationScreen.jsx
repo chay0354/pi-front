@@ -33,6 +33,7 @@ export default function VerificationScreen({
   onClose,
   onVerified,
   onSkipVerifiedTest,
+  onOpenLogin,
 }) {
   const displayEmail = String(propEmail || '').trim();
   const [password, setPassword] = useState('');
@@ -44,6 +45,8 @@ export default function VerificationScreen({
   const [verificationCode, setVerificationCode] = useState('');
   const [isVerifyingCode, setIsVerifyingCode] = useState(false);
   const [isResending, setIsResending] = useState(false);
+  // The server's message once the code is accepted: the account opens only from the second email.
+  const [completionMessage, setCompletionMessage] = useState('');
   const [subscriptionId, setSubscriptionId] = useState(() => (pendingSubmit?.formData ? null : propSubscriptionId || null));
   const [promoCode, setPromoCode] = useState('');
   const [monthlyQuota, setMonthlyQuota] = useState(DEFAULT_MONTHLY_LISTING_QUOTA);
@@ -147,6 +150,10 @@ export default function VerificationScreen({
         alertError(response?.error || 'קוד האימות שגוי. אנא נסה שוב.');
       }
     } catch (error) {
+      if (error.code === 'COMPLETION_REQUIRED') {
+        setCompletionMessage(error.message);
+        return;
+      }
       alertError(error.message || 'קוד האימות שגוי. אנא נסה שוב.');
     } finally {
       setIsVerifyingCode(false);
@@ -161,6 +168,20 @@ export default function VerificationScreen({
       window.alert('הצלחה\n\nקוד האימות נשלח מחדש למייל שלך');
     } catch (error) {
       alertError(error.message || 'נכשל בשליחת הקוד מחדש');
+    } finally {
+      setIsResending(false);
+    }
+  };
+
+  const handleResendCompletion = async () => {
+    if (isResending) return;
+    setIsResending(true);
+    try {
+      const response = await resendVerificationCode(displayEmail, subscriptionId);
+      setCompletionMessage(response?.message || completionMessage);
+      window.alert('הצלחה\n\nהמייל נשלח');
+    } catch (error) {
+      alertError(error.message || 'נכשל בשליחת המייל מחדש');
     } finally {
       setIsResending(false);
     }
@@ -193,6 +214,23 @@ export default function VerificationScreen({
       {isSkipTesting ? 'מדלג...' : 'דלג (בדיקה)'}
     </TextLink>
   ) : null;
+
+  if (completionMessage) {
+    return (
+      <AccountScreen title={getHeaderTitle(subscriptionType)} onBack={onOpenLogin} backdrop width={520} header={<Wizard step={2} />}>
+        <section className={styles.completion}>
+          <img src={emailIcon} alt="" />
+          <h3>{completionMessage}</h3>
+          <p>יש לפתוח את המייל וללחוץ על הקישור, ואז להתחבר עם המייל והסיסמה שבחרת.</p>
+          <strong dir="ltr">{displayEmail}</strong>
+          <PrimaryButton onClick={onOpenLogin}>למסך ההתחברות</PrimaryButton>
+          <TextLink disabled={isResending} onClick={handleResendCompletion}>
+            {isResending ? 'שולח...' : 'לא קיבלתי את המייל'}
+          </TextLink>
+        </section>
+      </AccountScreen>
+    );
+  }
 
   return (
     <AccountScreen title={getHeaderTitle(subscriptionType)} onBack={onClose} backdrop width={520} header={<Wizard step={2} />}>

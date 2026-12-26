@@ -162,6 +162,7 @@ export default function AccountFlow({start, onExit}) {
             onClose={() => pop()}
             onVerified={toRating}
             onSkipVerifiedTest={toRating}
+            onOpenLogin={() => push('login')}
           />
         );
       }
