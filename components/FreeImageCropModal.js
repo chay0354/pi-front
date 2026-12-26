@@ -215,7 +215,8 @@ const FreeImageCropModal = ({
   const cropRef = useRef(null);
   const cropState = useRef(null);
   const initialCropRef = useRef(null);
-  const seededRef = useRef(false);
+  /** Set once the user moves something; until then the frame follows the stage's size. */
+  const touchedRef = useRef(false);
   const boundsRef = useRef(null);
   const baseBoxRef = useRef(null);
   const viewRef = useRef(null);
@@ -232,7 +233,7 @@ const FreeImageCropModal = ({
   }, [crop]);
 
   useEffect(() => {
-    seededRef.current = false;
+    touchedRef.current = false;
     initialCropRef.current = normalizeCropFractions(initialCrop);
     setCrop(null);
     viewRef.current = null;
@@ -278,8 +279,8 @@ const FreeImageCropModal = ({
   baseBoxRef.current = baseBox;
 
   useEffect(() => {
-    if (!visible || !sourceReady || !baseBox || seededRef.current) return;
-    seededRef.current = true;
+    // Android can report a small stage first, before the window is laid out.
+    if (!visible || !sourceReady || !baseBox || touchedRef.current) return;
     const nextView = {zoom: 1, left: baseBox.left, top: baseBox.top};
     viewRef.current = nextView;
     setView(nextView);
@@ -326,6 +327,7 @@ const FreeImageCropModal = ({
         onMoveShouldSetPanResponder: () => true,
         onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: () => {
+          touchedRef.current = true;
           cropState.grant = cropState.current;
         },
         onPanResponderMove: (_, gesture) => {
@@ -360,6 +362,7 @@ const FreeImageCropModal = ({
         onMoveShouldSetPanResponder: () => true,
         onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: evt => {
+          touchedRef.current = true;
           const current = cropState.current;
           cropState.grant = current;
           pinchRef.current = {active: false, startDist: 0, startView: null, startMid: null};
