@@ -167,14 +167,24 @@ module.exports = {
       },
       permissions: [
         'CAMERA',
-        'READ_EXTERNAL_STORAGE',
+        // Only Android 9 and older, where the camera needs it.
         'WRITE_EXTERNAL_STORAGE',
-        'READ_MEDIA_IMAGES',
-        'READ_MEDIA_VIDEO',
         'RECORD_AUDIO',
         'ACCESS_FINE_LOCATION',
         'ACCESS_COARSE_LOCATION',
         'POST_NOTIFICATIONS',
+      ],
+      // Photos come from Android's own picker, which needs no permission; Google
+      // Play rejects READ_MEDIA_* in apps that only let the user pick.
+      blockedPermissions: [
+        'android.permission.READ_EXTERNAL_STORAGE',
+        'android.permission.READ_MEDIA_IMAGES',
+        'android.permission.READ_MEDIA_VIDEO',
+        'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
+        // The dev menu's overlay; not in the released app.
+        ...(String(process.env.EAS_BUILD_PROFILE || '').startsWith('production')
+          ? ['android.permission.SYSTEM_ALERT_WINDOW']
+          : []),
       ],
       ...(androidGoogleServicesFile
         ? { googleServicesFile: androidGoogleServicesFile }

@@ -1989,7 +1989,7 @@ const ChatScreen = ({
         try {
           await ImagePicker.requestMediaLibraryPermissionsAsync();
         } catch (_) {}
-      } else {
+      } else if (Platform.OS === 'web') {
         const lib = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (lib.status !== 'granted') {
           Alert.alert('', 'נדרשת גישה לתמונות');
