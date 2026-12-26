@@ -1,6 +1,7 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   ActivityIndicator,
+  I18nManager,
   Image,
   Modal,
   PanResponder,
@@ -16,6 +17,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Colors} from '../constants/styles';
 import {NoBackSwipeZone} from './NoBackSwipeZone';
 
+const ANDROID_RTL = Platform.OS === 'android' && I18nManager.isRTL;
 const MIN_CROP = 72;
 const HANDLE = 44;
 const MAX_ZOOM = 5;
@@ -362,7 +364,9 @@ const FreeImageCropModal = ({
           cropState.grant = current;
           pinchRef.current = {active: false, startDist: 0, startView: null, startMid: null};
           const touch = evt.nativeEvent;
-          const x = touch.locationX ?? 0;
+          // crop.x counts from the right on Android under forceRTL, touches from the left.
+          const touchX = touch.locationX ?? 0;
+          const x = ANDROID_RTL ? stage.width - touchX : touchX;
           const y = touch.locationY ?? 0;
           cropState.drag =
             current &&
@@ -427,7 +431,7 @@ const FreeImageCropModal = ({
           pinchRef.current.active = false;
         },
       }),
-    [updateCrop, updateView],
+    [updateCrop, updateView, stage.width],
   );
 
   const sourceRect = useMemo(() => {
