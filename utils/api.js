@@ -937,12 +937,10 @@ export const verifyEmail = async (
     const data = await response.json();
     // console.log('Verify API response data:', data);
 
-    if (!response.ok) {
-      throw new Error(data.error || 'Verification failed');
-    }
-
-    if (!data.success) {
-      throw new Error(data.error || 'Verification failed');
+    if (!response.ok || !data.success) {
+      const err = new Error(data.error || 'Verification failed');
+      err.code = data.code;
+      throw err;
     }
 
     return data;

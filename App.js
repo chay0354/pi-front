@@ -3548,6 +3548,7 @@ function App() {
             )}
             {currentScreen === screenName.verification && (
               <VerificationScreen
+                onOpenLogin={() => setCurrentScreen(screenName.login)}
                 onClose={() => setCurrentScreen(screenName.subscriptionForm)}
                 onVerified={subscription => {
                   setSubscriptionData(prev => ({...prev, subscription}));
@@ -3566,6 +3567,7 @@ function App() {
             )}
             {currentScreen === screenName.verificationCompany && (
               <VerificationScreen
+                onOpenLogin={() => setCurrentScreen(screenName.login)}
                 onClose={() =>
                   setCurrentScreen(screenName.subscriptionFormCompany)
                 }
@@ -3586,6 +3588,7 @@ function App() {
             )}
             {currentScreen === screenName.verificationBusiness && (
               <VerificationScreen
+                onOpenLogin={() => setCurrentScreen(screenName.login)}
                 onClose={() =>
                   setCurrentScreen(screenName.subscriptionFormBusiness)
                 }
@@ -3606,6 +3609,7 @@ function App() {
             )}
             {currentScreen === screenName.verificationProfessional && (
               <VerificationScreen
+                onOpenLogin={() => setCurrentScreen(screenName.login)}
                 onClose={() =>
                   setCurrentScreen(screenName.subscriptionFormProfessional)
                 }
@@ -3841,6 +3845,7 @@ function App() {
             )}
             {currentScreen === screenName.verificationProjectMarketer && (
               <VerificationScreen
+                onOpenLogin={() => setCurrentScreen(screenName.login)}
                 onClose={() =>
                   setCurrentScreen(screenName.subscriptionFormProjectMarketer)
                 }
