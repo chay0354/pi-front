@@ -100,6 +100,7 @@ import {
   AgencyMemberListingsScreen,
 } from './screens';
 import CompanyReportSuccessModal from './components/CompanyReportSuccessModal';
+import {reportDoneAlert} from './screens/CompanyReportScreen';
 import PublishSuccessToast from './components/PublishSuccessToast';
 import {ContextHook} from './hooks/ContextHook';
 import {
@@ -1418,6 +1419,9 @@ function App() {
         reportedSubscriptionId: String(sid),
         reportedListingId: u?.id != null ? String(u.id) : null,
         companyDisplayName: displayName,
+        blockTarget: creator?.id
+          ? {user: creator.id, name: creator.name, imageUrl: creator.imageUrl}
+          : null,
         reportSubjectType: useBnbReasons
           ? 'bnb'
           : isCompany
@@ -2317,7 +2321,6 @@ function App() {
                   setCurrentScreen(screenName.followHub);
                 }}
                 onOpenCompanyReport={openCompanyReportFromProfile}
-                onUserBlocked={() => setCurrentScreen(screenName.home)}
                 onOpenAllReviews={openProfileReviewsFromProfile}
                 onOpenPostInFeed={listing => {
                   if (!listing?.id) return;
@@ -2394,11 +2397,17 @@ function App() {
                           ? 'professional'
                           : 'company'
                   }
+                  blockTarget={companyReportPayload.blockTarget}
                   currentUser={currentUser}
                   onClose={closeCompanyReport}
-                  onSubmittedSuccessfully={() => {
+                  onSubmittedSuccessfully={result => {
                     closeCompanyReport();
-                    setShowCompanyReportSuccess(true);
+                    if (!result.blocked) {
+                      setShowCompanyReportSuccess(true);
+                      return;
+                    }
+                    setCurrentScreen(screenName.home);
+                    Alert.alert(...reportDoneAlert(result));
                   }}
                 />
               </View>

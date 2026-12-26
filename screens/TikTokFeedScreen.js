@@ -130,7 +130,7 @@ import {
   measureDistancesBatchWithGemini,
 } from '../utils/api';
 import {useBlockedUsers, withoutBlocked} from '../utils/blockedUsers';
-import UserActionsSheet from '../components/UserActionsSheet';
+import ContentReportModal from '../components/ContentReportModal';
 import {getUserProfileImageUrl, getListingFeedAvatarUrl, getBnbBusinessLogoUrl, shouldForceGoldRingForListing} from '../utils/userProfileImage';
 import {
   getUserBnbHostLock,
@@ -2265,7 +2265,7 @@ const TikTokFeedScreen = ({
   const [shareCountOverrides, setShareCountOverrides] = useState({});
   const [dbListings, setDbListings] = useState([]);
   const blockedUsers = useBlockedUsers();
-  /** Comment whose report / block menu is open. */
+  /** Comment whose report form is open. */
   const [reportComment, setReportComment] = useState(null);
   useEffect(() => {
     if (blockedUsers.length) setDbListings(prev => withoutBlocked(prev));
@@ -9243,7 +9243,7 @@ const TikTokFeedScreen = ({
                               hitSlop={8}
                               activeOpacity={0.85}
                               accessibilityRole="button"
-                              accessibilityLabel="דיווח או חסימה">
+                              accessibilityLabel="דווח">
                               <MaterialCommunityIcons
                                 name="dots-vertical"
                                 size={24}
@@ -9414,7 +9414,7 @@ const TikTokFeedScreen = ({
           </View>
         </View>
       )}
-      <UserActionsSheet
+      <ContentReportModal
         visible={!!reportComment}
         onClose={() => setReportComment(null)}
         target={
