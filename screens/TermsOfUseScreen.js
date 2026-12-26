@@ -145,7 +145,8 @@ const TermsOfUseScreen = ({onClose, mode = 'view', onAccept}) => {
               activeOpacity={0.8}
               onPress={() => setAgreed(prev => !prev)}>
               <Text style={styles.checkboxLabel}>
-                אני מסכים לתנאי השימוש ולמדיניות הפרטיות
+                אני מסכים לתנאי השימוש ולמדיניות הפרטיות, ומאשר שטקסט שאכתוב
+                בחיפוש פאי AI יישלח לעיבוד אצל Google (שירות Gemini)
               </Text>
               <View
                 style={[
@@ -256,11 +257,13 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   checkboxLabel: {
+    flexShrink: 1,
     color: '#ffffff',
     fontSize: 14,
-    lineHeight: 16,
+    lineHeight: 19,
     letterSpacing: 0.54,
-    textAlign: 'right',
+    // 'left' is the right side under forced RTL (same as `body`).
+    textAlign: 'left',
     writingDirection: 'rtl',
   },
   checkbox: {

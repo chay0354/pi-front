@@ -1,7 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {Platform} from 'react-native';
 
 const ONBOARDING_COMPLETED_KEY = 'pi_onboarding_completed_v1';
-const TERMS_ACCEPTED_KEY = 'pi_terms_accepted_v1';
+// v2: the approval also covers sending Pi AI search text to Google Gemini, so
+// whoever approved v1 is asked once more. The phone site stays on v1.
+const TERMS_ACCEPTED_KEY =
+  Platform.OS === 'web' ? 'pi_terms_accepted_v1' : 'pi_terms_accepted_v2';
 
 export async function hasCompletedOnboarding() {
   try {
