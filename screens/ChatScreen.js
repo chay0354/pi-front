@@ -61,7 +61,7 @@ import FeedPostPreviewMedia from '../components/FeedPostPreviewMedia';
 import {usePostFrameAspect} from '../utils/postFrame';
 import {ProfileAvatar} from '../components';
 import ChatPeerContactDetailsModal from '../components/ChatPeerContactDetailsModal';
-import UserActionsSheet from '../components/UserActionsSheet';
+import ContentReportModal from '../components/ContentReportModal';
 import ChatGroupManageModal from '../components/ChatGroupManageModal';
 import ChatDocumentPickerModal from '../components/ChatDocumentPickerModal';
 import {
@@ -2610,7 +2610,7 @@ const ChatScreen = ({
     myEmail,
   ]);
 
-  /** Long-press on a bubble: delete on own messages, report / block on others'. */
+  /** Long-press on a bubble: delete on own messages, report on others'. */
   const handleMessageLongPress = useCallback(
     m => {
       if (!m || isWelcome || isProfessionalUpdatesThread) return;
@@ -4643,7 +4643,7 @@ const ChatScreen = ({
           onClose?.();
         }}
       />
-      <UserActionsSheet
+      <ContentReportModal
         visible={!!reportMessage}
         onClose={() => setReportMessage(null)}
         target={

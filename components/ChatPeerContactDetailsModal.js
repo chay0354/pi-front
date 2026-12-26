@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {ProfileAvatar} from './ProfileAvatar';
-import UserActionsSheet from './UserActionsSheet';
+import ContentReportModal from './ContentReportModal';
 import {DEFAULT_PI_PROFILE_AVATAR} from '../utils/userProfileImage';
 
 /** Matches Figma main-deep-blue / blue-100 */
@@ -43,13 +43,13 @@ const ChatPeerContactDetailsModal = ({
   avatarUri,
   phone,
   subscriptionType,
-  /** {user, name, imageUrl} — shows "דיווח או חסימה" when set. */
+  /** {user, name, imageUrl} — shows "דווח" when set. */
   reportTarget = null,
   conversationId = null,
   currentUser = null,
   onBlocked,
 }) => {
-  const [actionsOpen, setActionsOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const name =
     displayName != null && String(displayName).trim()
       ? String(displayName).trim()
@@ -120,18 +120,18 @@ const ChatPeerContactDetailsModal = ({
             {reportTarget ? (
               <TouchableOpacity
                 style={styles.reportRow}
-                onPress={() => setActionsOpen(true)}
+                onPress={() => setReportOpen(true)}
                 activeOpacity={0.75}
                 accessibilityRole="button">
                 <MaterialCommunityIcons name="alert-outline" size={22} color={NAME_COLOR} />
-                <Text style={styles.reportText}>דיווח או חסימה</Text>
+                <Text style={styles.reportText}>דווח</Text>
               </TouchableOpacity>
             ) : null}
           </View>
         </View>
-        <UserActionsSheet
-          visible={actionsOpen}
-          onClose={() => setActionsOpen(false)}
+        <ContentReportModal
+          visible={reportOpen}
+          onClose={() => setReportOpen(false)}
           target={reportTarget}
           content={{type: 'chat', id: conversationId}}
           currentUser={currentUser}
