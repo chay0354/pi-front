@@ -699,7 +699,9 @@ const DraggableTextBlock = React.memo(
         hasMoved.current = true;
       }
       if (!hasMoved.current) return;
-      const dx = leftMirroredRef?.current ? -g.dx : g.dx;
+      // Android moves the block with a transform, which is never mirrored.
+      const dx =
+        Platform.OS === 'ios' && leftMirroredRef?.current ? -g.dx : g.dx;
       const next = clampFreePositionRef.current(
         touchStartRef.current.x + dx,
         touchStartRef.current.y + g.dy,
