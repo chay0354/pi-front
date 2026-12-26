@@ -14,6 +14,7 @@ import {captureRef} from 'react-native-view-shot';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Colors} from '../constants/styles';
+import {NoBackSwipeZone} from './NoBackSwipeZone';
 
 const MIN_CROP = 72;
 const HANDLE = 44;
@@ -585,6 +586,7 @@ const FreeImageCropModal = ({
                   key={corner}
                   style={[styles.handleHit, {left: handleLeft, top: handleTop}]}
                   {...cornerResponders[corner].panHandlers}>
+                  <NoBackSwipeZone />
                   <CornerBracket corner={corner} />
                 </View>
               );

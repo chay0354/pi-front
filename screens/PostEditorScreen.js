@@ -33,6 +33,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import FreeImageCropModal from '../components/FreeImageCropModal';
+import {NoBackSwipeZone} from '../components/NoBackSwipeZone';
 import * as ImagePicker from 'expo-image-picker';
 import { Video, ResizeMode, Audio } from 'expo-av';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -445,9 +446,20 @@ const physicalTextAlign = align => {
   return 'center';
 };
 
-/** Physical flex placement for the align mode (containers are forced LTR). */
-const alignToFlexSelf = align =>
-  align === 'left' ? 'flex-start' : align === 'right' ? 'flex-end' : 'center';
+const ANDROID_RTL = Platform.OS === 'android' && I18nManager.isRTL;
+
+/** Android swaps textAlign for Text only: a TextInput keeps the literal side. */
+const physicalInputTextAlign = align =>
+  Platform.OS === 'android' ? align : physicalTextAlign(align);
+
+/**
+ * Physical flex placement for the align mode. The containers are forced LTR;
+ * Android ignores that, so its start is the right.
+ */
+const alignToFlexSelf = align => {
+  if (align !== 'left' && align !== 'right') return 'center';
+  return (align === 'left') !== ANDROID_RTL ? 'flex-start' : 'flex-end';
+};
 
 const getTextBlockBoxWidth = stageWidth =>
   Math.max(
@@ -824,6 +836,7 @@ const DraggableTextBlock = React.memo(
               }),
           },
         ]}>
+        {isBeingEdited ? null : <NoBackSwipeZone />}
         {isBeingEdited ? null : (
           <View
             ref={contentRef}
@@ -3061,7 +3074,7 @@ const PostEditorScreen = ({
                               {
                                 color: visual.textColor,
                                 backgroundColor: visual.backgroundColor,
-                                textAlign: physicalTextAlign(textAlignMode),
+                                textAlign: physicalInputTextAlign(textAlignMode),
                                 writingDirection: 'rtl',
                                 fontSize: editingFontSize,
                                 lineHeight: Math.round(
@@ -3167,7 +3180,7 @@ const PostEditorScreen = ({
                           {
                             color: visual.textColor,
                             backgroundColor: visual.backgroundColor,
-                            textAlign: physicalTextAlign(textAlignMode),
+                            textAlign: physicalInputTextAlign(textAlignMode),
                             writingDirection: 'rtl',
                             ...(Platform.OS === 'ios'
                               ? { direction: 'rtl' }
@@ -3446,6 +3459,9 @@ const PostEditorScreen = ({
                         textAlignMode === 'left' && styles.alignIconLeft,
                         textAlignMode === 'center' && styles.alignIconCenter,
                         textAlignMode === 'right' && styles.alignIconRight,
+                        ANDROID_RTL && {
+                          alignItems: alignToFlexSelf(textAlignMode),
+                        },
                       ]}>
                       <View style={[styles.alignLine, styles.alignLineLong]} />
                       <View
