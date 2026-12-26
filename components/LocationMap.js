@@ -140,6 +140,21 @@ export default function LocationMap({address, containerStyle}) {
     }
   };
 
+  // Links inside Google's embed ("open in Google Maps") lead to an app address
+  // the WebView can't load. Only the embed itself loads here; the rest opens
+  // outside, like the corner button.
+  const onMapRequest = ({url, isTopFrame}) => {
+    if (
+      isTopFrame === false ||
+      /^(about|data):/i.test(url) ||
+      /output=embed|\/maps\/embed/i.test(url)
+    ) {
+      return true;
+    }
+    openFullMap();
+    return false;
+  };
+
   const mapNode =
     Platform.OS === 'web' ? (
       React.createElement('iframe', {
@@ -197,6 +212,7 @@ export default function LocationMap({address, containerStyle}) {
           javaScriptEnabled
           domStorageEnabled
           setSupportMultipleWindows={false}
+          onShouldStartLoadWithRequest={onMapRequest}
         />
         <TouchableOpacity
           onPress={openFullMap}
