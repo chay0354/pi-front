@@ -3,6 +3,7 @@ import {
   Animated,
   Easing,
   Image,
+  Platform,
   StyleSheet,
   View,
   useWindowDimensions,
@@ -22,9 +23,12 @@ const TARGET_WAIT_MS = 250; // brief wait for Home's real logo measurement
 
 /** Must stay in sync with `styles.logo` / menu in Home.js. */
 export const HOME_HEADER_LOGO = {
-  width: 130,
-  height: 122,
-  marginTop: -36,
+  // ~10% bigger than the 130x122 Figma size (owner asked for "a tiny bit
+  // bigger"); grows mostly upward so the carousel below stays put.
+  // iOS only; Android keeps its Home layout unchanged (owner's request).
+  width: Platform.OS === 'ios' ? 143 : 130,
+  height: Platform.OS === 'ios' ? 134 : 122,
+  marginTop: Platform.OS === 'ios' ? -42 : -36,
   menuMarginTop: 20,
   menuHeight: 20,
 };

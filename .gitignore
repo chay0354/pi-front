@@ -28,3 +28,6 @@ react-native-*.tgz
 # IDE configs
 .idea/
 *.iml
+
+# The app's own native modules keep their android/ folder.
+!modules/**/android/

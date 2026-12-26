@@ -13,6 +13,7 @@ import {
   Platform,
   I18nManager,
 } from 'react-native';
+import {NoBackSwipeZone} from '../components/NoBackSwipeZone';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import FilterSaveButton from '../components/FilterSaveButton';
 import FilterScreenBackBar from '../components/FilterScreenBackBar';
@@ -463,6 +464,7 @@ const PriceFilterScreen = ({
           }}
           {...panResponder.panHandlers}
           collapsable={false}>
+          <NoBackSwipeZone />
           <View style={styles.sliderTrack}>
             <View
               style={[

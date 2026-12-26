@@ -35,7 +35,7 @@ import {
   buildProfilePhotoSavePayload,
 } from '../utils/userProfileImage';
 import {updateSubscriptionProfile, uploadProfilePicture, uploadFile} from '../utils/api';
-import {hebrewTextAlign} from '../utils/rtlLayout';
+import {hebrewTextAlign, physicalRightInputStyle} from '../utils/rtlLayout';
 import {ensureMediaLibraryPermission, AD_VIDEO_PICKER_OPTIONS} from '../utils/mediaLibraryPermission';
 import {ensureVideoWithinLimit} from '../utils/videoDurationLimit';
 import {
@@ -858,7 +858,7 @@ const EditProfileScreen = ({onClose, onSaved}) => {
           {/* Read-only subscriber number */}
           {subscriberNumber ? (
             <View style={styles.fieldBlock}>
-              <Text style={styles.fieldLabel}>מספר מנוי</Text>
+              <Text style={styles.fieldLabel}>מספר חשבון</Text>
               <View style={[styles.input, styles.inputReadonly]}>
                 <Text style={styles.readonlyText}>{subscriberNumber}</Text>
               </View>
@@ -1152,12 +1152,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: DIVIDER,
     paddingHorizontal: 16,
-    paddingVertical: Platform.OS === 'ios' ? 14 : 11,
+    paddingVertical: 14,
     color: '#FFFFFF',
     fontSize: 15,
     fontFamily: 'Rubik-Regular',
-    textAlign: hebrewTextAlign,
-    writingDirection: 'rtl',
+    ...physicalRightInputStyle,
   },
   inputMultiline: {
     minHeight: 96,
@@ -1176,7 +1175,8 @@ const styles = StyleSheet.create({
     color: TEXT_SECONDARY,
     fontSize: 15,
     fontFamily: 'Rubik-Regular',
-    textAlign: hebrewTextAlign,
+    // The field's box is left-to-right on iPhone, so its text starts on the left.
+    textAlign: Platform.OS === 'android' ? 'right' : hebrewTextAlign,
     writingDirection: 'rtl',
   },
   requiredMark: {

@@ -15,7 +15,9 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import FilterSaveButton from '../components/FilterSaveButton';
 import FilterScreenBackBar from '../components/FilterScreenBackBar';
 import AmenityQuantityPill from '../components/AmenityQuantityPill';
-import {flexStart, forceLtrStyle, getSheetBottomInset} from '../utils/rtlLayout';
+import AreaRangeFilter from '../components/AreaRangeFilter';
+import {AREA_FILTER_CAP, areaBoundsToFilter} from '../utils/areaFilter';
+import {flexStart, forceLtrRowStyle, getSheetBottomInset} from '../utils/rtlLayout';
 
 const BG = '#2B2A39';
 const DIVIDER = '#373548';
@@ -37,6 +39,7 @@ const formatRoomStep = value => {
 
 const nearestRoomStep = raw => {
   const text = String(raw ?? '').trim().replace(',', '.');
+  if (!text) return null;
   if (text === '6+' || text === '6 +') return '6+';
   const n = Number(text);
   if (!Number.isFinite(n)) return null;
@@ -53,19 +56,31 @@ const roomStepIndex = value => {
   return idx < 0 ? 0 : idx;
 };
 
-const shiftRoomStep = (value, dir) =>
-  ROOM_STEPS[Math.max(0, Math.min(ROOM_STEPS.length - 1, roomStepIndex(value) + dir))];
+/** `null` is "הכל" (no filter) and sits one step below the first value. */
+const shiftRoomStep = (value, dir) => {
+  const index = (value == null ? -1 : roomStepIndex(value)) + dir;
+  return index < 0 ? null : ROOM_STEPS[Math.min(ROOM_STEPS.length - 1, index)];
+};
+
+const shiftFloor = (value, dir) => {
+  const next = (value == null ? -1 : Number(value)) + dir;
+  return next < 0 ? null : next;
+};
 
 function StepperRow({
   label,
   value,
-  suffix = '',
   onMinus,
   onPlus,
   onCommitValue,
   halfRooms = false,
 }) {
-  const shown = halfRooms ? formatRoomStep(ROOM_STEPS[roomStepIndex(value)]) : String(value ?? '');
+  const shown =
+    value == null
+      ? ''
+      : halfRooms
+        ? formatRoomStep(ROOM_STEPS[roomStepIndex(value)])
+        : String(value);
   const shownRef = React.useRef(shown);
   shownRef.current = shown;
   const inputRef = React.useRef(null);
@@ -75,6 +90,10 @@ function StepperRow({
   const display = draft == null ? shown : draft;
 
   const commitText = text => {
+    if (!String(text ?? '').trim()) {
+      onCommitValue(null);
+      return;
+    }
     if (halfRooms) {
       const next = nearestRoomStep(text);
       if (next == null) setDraft(null);
@@ -115,6 +134,9 @@ function StepperRow({
           <TextInput
             ref={inputRef}
             value={display}
+            placeholder="הכל"
+            placeholderTextColor="#fff"
+            accessibilityLabel={label}
             onChangeText={text => {
               if (skipCommit.current) {
                 inputRef.current?.setNativeProps?.({text: shownRef.current});
@@ -141,7 +163,6 @@ function StepperRow({
             style={styles.counterValueInput}
             textAlign="center"
           />
-          {!!suffix && <Text style={styles.counterValueSuffix}>{suffix}</Text>}
         </View>
         <View style={styles.counterDivider} />
         <TouchableOpacity style={styles.counterButtonRight} onPress={() => step(onMinus)}>
@@ -164,12 +185,15 @@ const RoomsFilterScreen = ({
   const compact = screenHeight < 760;
   const isBnb = selectedCategory === 5 || selectedCategory === '5';
 
-  const [area, setArea] = useState(initialFilter?.area ?? 60);
-  const [rooms, setRooms] = useState(() => {
-    const initial = initialFilter?.rooms ?? 2;
-    return ROOM_STEPS.includes(initial) ? initial : nearestRoomStep(initial) ?? 2;
+  const [area, setArea] = useState({
+    min: initialFilter?.area ?? 0,
+    max: initialFilter?.areaMax ?? AREA_FILTER_CAP,
   });
-  const [floor, setFloor] = useState(initialFilter?.floor ?? 2);
+  const [rooms, setRooms] = useState(() => {
+    const initial = initialFilter?.rooms ?? null;
+    return ROOM_STEPS.includes(initial) ? initial : nearestRoomStep(initial);
+  });
+  const [floor, setFloor] = useState(initialFilter?.floor ?? null);
   const [parkingEnabled, setParkingEnabled] = useState(
     initialFilter != null && initialFilter.parking != null,
   );
@@ -187,8 +211,11 @@ const RoomsFilterScreen = ({
 
   const handleSave = () => {
     if (onSave) {
+      // Nothing chosen saves as no filter, the same as "נקה".
+      const save = filter =>
+        onSave(Object.values(filter).some(v => v != null) ? filter : null);
       if (isBnb) {
-        onSave({
+        save({
           rooms,
           area: null, // BnB UI has no area input in the design
           floor,
@@ -199,8 +226,8 @@ const RoomsFilterScreen = ({
           freeParking: freeParking || null,
         });
       } else {
-        onSave({
-          area,
+        save({
+          ...areaBoundsToFilter(area.min, area.max),
           rooms,
           floor,
           parking: parkingEnabled ? parkingValue : null,
@@ -280,16 +307,6 @@ const RoomsFilterScreen = ({
           <Text style={styles.title}>חדרים</Text>
         </View>
 
-        {!isBnb && (
-          <StepperRow
-            label="שטח הנכס"
-            value={area}
-            suffix='מ"ר'
-            onMinus={() => setArea(v => Math.max(1, Number(v) - 1))}
-            onPlus={() => setArea(v => Number(v) + 1)}
-            onCommitValue={next => setArea(Math.max(1, next))}
-          />
-        )}
         <StepperRow
           label="מספר חדרים"
           value={rooms}
@@ -301,10 +318,21 @@ const RoomsFilterScreen = ({
         <StepperRow
           label="קומה"
           value={floor}
-          onMinus={() => setFloor(v => Math.max(0, Number(v) - 1))}
-          onPlus={() => setFloor(v => Number(v) + 1)}
-          onCommitValue={next => setFloor(Math.max(0, next))}
+          onMinus={() => setFloor(v => shiftFloor(v, -1))}
+          onPlus={() => setFloor(v => shiftFloor(v, 1))}
+          onCommitValue={setFloor}
         />
+        {!isBnb && (
+          <>
+            <AreaRangeFilter
+              label="שטח הנכס"
+              min={area.min}
+              max={area.max}
+              onChange={(min, max) => setArea({min, max})}
+            />
+            <View style={styles.sectionDivider} />
+          </>
+        )}
 
         <CheckRow
           label={isBnb ? 'כמות חנייה' : 'חנייה'}
@@ -400,14 +428,13 @@ const styles = StyleSheet.create({
     textAlign: 'left',
   },
   counterInput: {
-    flexDirection: 'row',
+    ...forceLtrRowStyle,
     alignItems: 'center',
     height: 52,
     borderRadius: 1000,
     borderWidth: 1,
     borderColor: INPUT_BORDER,
     overflow: 'hidden',
-    ...forceLtrStyle,
   },
   counterButtonLeft: {
     flex: 1,
@@ -445,15 +472,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
     textAlign: 'center',
   },
-  counterValueSuffix: {
-    color: '#fff',
-    fontSize: 18,
-    fontFamily: 'Rubik-Medium',
-  },
   divider: {
     height: 1,
     backgroundColor: DIVIDER,
     marginTop: 20,
+  },
+  sectionDivider: {
+    height: 1,
+    backgroundColor: DIVIDER,
+    marginTop: 12,
+    marginBottom: 8,
   },
   amenityOption: {
     flexDirection: 'row',

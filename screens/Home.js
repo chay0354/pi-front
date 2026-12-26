@@ -31,13 +31,18 @@ import {ProfileAvatar} from '../components/ProfileAvatar';
 import StoryViewerModal from '../components/StoryViewerModal';
 import PiAiSearchModal from '../components/PiAiSearchModal';
 import {getListings, getStoriesFeed} from '../utils/api';
+import {useBlockedUsers, withoutBlocked} from '../utils/blockedUsers';
 import {
   DEFAULT_STORY_RINGS,
   isDefaultStoryRing,
   withDefaultStoryRings,
 } from '../utils/defaultStories';
 import {firstVideoUrl} from '../utils/listingGridCardFigma';
-import {cappedMuxUri, muxThumbnailUri} from '../utils/videoPlayback';
+import {
+  cappedMuxUri,
+  muxThumbnailUri,
+  resolveAdVideoPlayback,
+} from '../utils/videoPlayback';
 import {prefetchFeedVideoUri} from '../utils/feedVideoPreload';
 import {
   getBnbBusinessLogoUrl,
@@ -49,6 +54,8 @@ import {
   userCategories,
   DEFAULT_HOME_CAROUSEL_CATEGORY_ID,
 } from '../utils/constant';
+import {useAndroidBack} from '../utils/androidBack';
+import {AndroidFontPaddingContext} from '../utils/androidTextMetrics';
 import {flexStart, forceLtrStyle} from '../utils/rtlLayout';
 
 const FALLBACK_PROJECT_IMAGE = require('../assets/category1.png');
@@ -132,10 +139,14 @@ const resolveFeatureProjectVideoMedia = listing => {
   if (!listing) return null;
   const videoUri = firstVideoUrl(listing);
   if (!videoUri) return null;
-  // Same Mux path as TikTok feed: capped HLS + first-frame poster.
-  const uri = cappedMuxUri(videoUri, '540p');
+  // Same Mux path as TikTok feed: capped HLS + first-frame poster. In the app
+  // (expo-video) play HLS with the uploaded file as fallback.
+  const native =
+    Platform.OS !== 'web' ? resolveAdVideoPlayback(listing, '540p') : null;
+  const uri = native?.uri || cappedMuxUri(videoUri, '540p');
+  const fallbackUri = native?.fallbackUri || null;
   const posterUri = muxThumbnailUri(uri, {time: 0, width: 720}) || null;
-  return {type: 'video', uri, posterUri};
+  return {type: 'video', uri, fallbackUri, posterUri};
 };
 
 const getFeatureProjectName = listing => {
@@ -154,6 +165,7 @@ const FeatureHeroMedia = memo(function FeatureHeroMedia({
   media,
   loading,
   paused,
+  hidden = false,
   fallbackSource,
   isMuted = true,
   onProgressChange,
@@ -165,10 +177,26 @@ const FeatureHeroMedia = memo(function FeatureHeroMedia({
     );
   }
 
+  // iPhone/Android: no player while Home is hidden under another screen, so
+  // it holds no video decoder that the visible screen's video needs.
+  if (media?.type === 'video' && media.uri && hidden && Platform.OS !== 'web') {
+    return media.posterUri ? (
+      <Image
+        source={{uri: media.posterUri}}
+        style={styles.projectImage}
+        resizeMode="cover"
+        fadeDuration={0}
+      />
+    ) : (
+      <View style={[styles.projectImage, styles.projectImagePlaceholder]} />
+    );
+  }
+
   if (media?.type === 'video' && media.uri) {
     return (
       <FeedVideoPlayer
         uri={media.uri}
+        fallbackUri={media.fallbackUri || null}
         posterUri={media.posterUri || ''}
         isActive={!paused}
         prewarm={paused}
@@ -240,7 +268,13 @@ const Home = ({
   useEffect(() => {
     setLogoTargetLayout(getHomeHeaderLogoRect(windowWidth, insets.top));
   }, [windowWidth, insets.top]);
-  const [storyRings, setStoryRings] = useState(DEFAULT_STORY_RINGS);
+  const [allStoryRings, setStoryRings] = useState(DEFAULT_STORY_RINGS);
+  const blockedUsers = useBlockedUsers();
+  const storyRings = useMemo(
+    () => withoutBlocked(allStoryRings, ring => ring?.subscription_id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allStoryRings, blockedUsers],
+  );
   const [storiesLoading, setStoriesLoading] = useState(eagerLoad);
   const [viewerRing, setViewerRing] = useState(null);
   const [viewerVisible, setViewerVisible] = useState(false);
@@ -453,6 +487,8 @@ const Home = ({
     flipAnimRef.current.start();
   }, [flipProgress]);
 
+  useAndroidBack(flipped && isScreenActive && !viewerVisible, toggleFlip);
+
   const onLogoPress = useCallback(() => {
     logoTapCountRef.current += 1;
     if (logoTapResetTimerRef.current) {
@@ -633,6 +669,7 @@ const Home = ({
             categoriesList={userCategories}
             initialCategoryId={carouselCategoryId}
             onCategorySelect={handleCategorySelect}
+            isActive={isScreenActive}
           />
         </View>
         {/* Tight header: pull up toward the carousel so the project video
@@ -659,6 +696,7 @@ const Home = ({
                 media={featureMedia}
                 loading={featureMediaLoading}
                 paused={flipped || !isScreenActive}
+                hidden={!isScreenActive}
                 fallbackSource={FALLBACK_PROJECT_IMAGE}
                 isMuted={featureMuted}
                 onProgressChange={handleFeatureProgressChange}
@@ -776,14 +814,16 @@ const Home = ({
   );
 
   const backFace = aiMounted ? (
-    <PiAiSearchModal
-      embedded
-      visible={flipped}
-      onClose={toggleFlip}
-      onOpenUserProfile={handleAiOpenProfile}
-      initialSnapshot={aiSnapshot}
-      onSnapshotChange={onAiSnapshotChange}
-    />
+    <AndroidFontPaddingContext.Provider value={false}>
+      <PiAiSearchModal
+        embedded
+        visible={flipped}
+        onClose={toggleFlip}
+        onOpenUserProfile={handleAiOpenProfile}
+        initialSnapshot={aiSnapshot}
+        onSnapshotChange={onAiSnapshotChange}
+      />
+    </AndroidFontPaddingContext.Provider>
   ) : null;
 
   // 3D card flip on native; web keeps a crossfade (horizontal carousels break in 3D).
@@ -796,7 +836,7 @@ const Home = ({
     : undefined;
 
   return (
-    <>
+    <AndroidFontPaddingContext.Provider value={true}>
       <HomeIntroModal
         visible={showIntroModal}
         targetLayout={logoTargetLayout}
@@ -846,20 +886,22 @@ const Home = ({
             ) : null}
           </View>
 
-          <StoryViewerModal
-            visible={viewerVisible}
-            ring={viewerRing}
-            prevRing={viewerPrevRing}
-            nextRing={viewerNextRing}
-            onClose={handleCloseViewer}
-            onAdvanceToNextUser={handleAdvanceToNextUser}
-            onAdvanceToPrevUser={handleAdvanceToPrevUser}
-            onOpenProfile={handleOpenStoryProfile}
-          />
+          <AndroidFontPaddingContext.Provider value={false}>
+            <StoryViewerModal
+              visible={viewerVisible}
+              ring={viewerRing}
+              prevRing={viewerPrevRing}
+              nextRing={viewerNextRing}
+              onClose={handleCloseViewer}
+              onAdvanceToNextUser={handleAdvanceToNextUser}
+              onAdvanceToPrevUser={handleAdvanceToPrevUser}
+              onOpenProfile={handleOpenStoryProfile}
+            />
+          </AndroidFontPaddingContext.Provider>
         </View>
       </View>
       </HomeBackground>
-    </>
+    </AndroidFontPaddingContext.Provider>
   );
 };
 
@@ -912,9 +954,12 @@ const styles = StyleSheet.create({
   },
   logo: {
     alignSelf: 'center',
-    width: 130,
-    height: 122,
-    marginTop: -36,
+    // Keep in step with HOME_HEADER_LOGO (intro animation lands here).
+    // iOS only; Android keeps its Home layout unchanged.
+    width: Platform.OS === 'ios' ? 143 : 130,
+    height: Platform.OS === 'ios' ? 134 : 122,
+    marginTop: Platform.OS === 'ios' ? -42 : -36,
+    marginBottom: Platform.OS === 'ios' ? -6 : 0,
     resizeMode: 'contain',
   },
   /** Hidden until splash intro logo lands here — same asset, seamless handoff. */
@@ -981,7 +1026,9 @@ const styles = StyleSheet.create({
   featureAvatarSlot: {
     position: 'absolute',
     top: 10,
-    left: 10,
+    // Android (Yoga 3) put `left` on the physical right, under the POPULAR
+    // ribbon. iOS unchanged.
+    ...(Platform.OS === 'android' ? {right: 10} : {left: 10}),
   },
   projectCardCta: {
     color: '#FFFFFF',

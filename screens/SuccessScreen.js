@@ -206,7 +206,6 @@ const SuccessScreen = ({
             {isBroker ? (
               <Text style={styles.successSubtitle}>
                 ניתן לפרסם עד {monthlyQuota} מודעות בכל הקטגוריות
-                {subscription?.promo_code ? ' (קופון הופעל)' : ''}
               </Text>
             ) : hasProjectPlan && planQuotaText ? (
               <Text style={styles.successSubtitle}>{planQuotaText}</Text>
@@ -215,7 +214,7 @@ const SuccessScreen = ({
 
           <View style={styles.subscriberCardWrap}>
             <View style={styles.subscriberContainer}>
-              <Text style={styles.subscriberLabel}>מספר מנוי</Text>
+              <Text style={styles.subscriberLabel}>מספר חשבון</Text>
               <Text style={styles.subscriberNumber}>{subscriberNumber}</Text>
             </View>
           </View>

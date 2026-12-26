@@ -11,6 +11,12 @@ import {
   DEFAULT_ACCESSIBILITY_PREFS,
   normalizeAccessibilityPrefs,
 } from './accessibilityPrefs';
+import {
+  androidInputDefaults,
+  androidDirectedText,
+  useAndroidTextDefaults,
+} from './androidTextMetrics';
+import {patchNativeFunctionComponents} from './patchFunctionComponents';
 
 let livePrefs = {...DEFAULT_ACCESSIBILITY_PREFS};
 let patched = false;
@@ -70,10 +76,22 @@ function isLightishColor(color) {
   );
 }
 
+// Runs while the wrapped component renders, so it may read context.
 function decorateTextProps(props) {
+  let defaults = useAndroidTextDefaults();
   if (!props) return props;
   const prefs = livePrefs;
   const flat = flattenStyle(props.style);
+  const directed = androidDirectedText(
+    defaults,
+    flat.writingDirection,
+    props.children,
+  );
+  if (directed) {
+    // 'left' lands on the right, where a text without textAlign starts.
+    defaults = {...defaults, textAlign: 'left'};
+    props = {...props, children: directed};
+  }
   const extras = [];
 
   const scaled = scaleTextStyle(flat, prefs.fontScale);
@@ -102,17 +120,19 @@ function decorateTextProps(props) {
     return {
       ...props,
       allowFontScaling: false,
+      ...(defaults ? {style: [defaults, props.style]} : null),
     };
   }
 
   return {
     ...props,
     allowFontScaling: false,
-    style: [props.style, extras],
+    style: [defaults, props.style, extras],
   };
 }
 
 function decorateInputProps(props) {
+  const textDefaults = useAndroidTextDefaults();
   if (!props) return props;
   const prefs = livePrefs;
   const flat = flattenStyle(props.style);
@@ -120,6 +140,11 @@ function decorateInputProps(props) {
 
   const scaled = scaleTextStyle(flat, prefs.fontScale);
   if (scaled) extras.push(scaled);
+  const defaults = androidInputDefaults(
+    textDefaults,
+    scaled ? {...flat, ...scaled} : flat,
+    props.multiline,
+  );
 
   if (prefs.highContrast) {
     extras.push({
@@ -137,13 +162,14 @@ function decorateInputProps(props) {
     return {
       ...props,
       allowFontScaling: false,
+      ...(defaults ? {style: [defaults, props.style]} : null),
     };
   }
 
   return {
     ...props,
     allowFontScaling: false,
-    style: [props.style, extras],
+    style: [defaults, props.style, extras],
   };
 }
 
@@ -203,6 +229,11 @@ function wrapClassRender(Component, decorate) {
 
 function ensurePatched() {
   if (patched) return;
+  patchNativeFunctionComponents({
+    text: decorateTextProps,
+    input: decorateInputProps,
+    link: decorateLinkContainerProps,
+  });
   wrapForwardRefRender(Text, decorateTextProps);
   wrapForwardRefRender(TextInput, decorateInputProps);
   wrapForwardRefRender(Pressable, decorateLinkContainerProps);

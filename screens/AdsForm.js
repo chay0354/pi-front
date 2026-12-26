@@ -20,6 +20,7 @@ import {
   I18nManager,
   Alert,
 } from 'react-native';
+import {NoBackSwipeZone} from '../components/NoBackSwipeZone';
 import {FormScrollProvider, useFormScroll} from '../utils/formKeyboardScroll';
 import {useAndroidKeyboardComposer} from '../utils/androidKeyboardComposer';
 import {ContextHook} from '../hooks/ContextHook';
@@ -451,6 +452,7 @@ const AgeRangeSlider = ({minValue, maxValue, onMinChange, onMaxChange}) => {
                 }
               : undefined
           }>
+          <NoBackSwipeZone />
           <View style={styles.ageRangeSliderTrack}>
             <View
               style={[
@@ -1241,31 +1243,6 @@ const AdsForm = ({
     // Only re-prefill when the listing identity changes — not when subscription_type
     // updates (that used to wipe a just-composed תמונה מכירתית).
   }, [initialListing?.id]);
-
-  // Request camera and media library permissions on mount
-  useEffect(() => {
-    const requestPermissions = async () => {
-      if (Platform.OS !== 'web') {
-        try {
-          const cameraStatus =
-            await ImagePicker.requestCameraPermissionsAsync();
-          const mediaLibraryStatus =
-            await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-          if (
-            cameraStatus.status !== 'granted' ||
-            mediaLibraryStatus.status !== 'granted'
-          ) {
-            alert('נדרשת הרשאה לגישה לספריית המדיה כדי להעלות תמונות וסרטונים');
-          }
-        } catch (error) {
-          console.error('Permission request error:', error);
-        }
-      }
-    };
-
-    requestPermissions();
-  }, []);
 
   useEffect(() => {
     const pending = pendingSalesImageFromEditor;
@@ -2774,7 +2751,7 @@ const AdsForm = ({
           onPress={onClose}
           style={[Platform.OS === 'web' && {cursor: 'pointer'}]}
           activeOpacity={0.7}>
-          <Text style={styles.backArrow}>‹</Text>
+          <Text style={styles.backArrow}>{'\u200E‹'}</Text>
         </TouchableOpacity>
       </View>
 
@@ -3410,9 +3387,10 @@ const styles = StyleSheet.create({
   },
   /** Centered on the full header width, not on the space left beside the back arrow. */
   headerTitleWrap: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
-    left: 0,
     right: 0,
+    left: 0,
     bottom: 20,
     justifyContent: 'center',
   },

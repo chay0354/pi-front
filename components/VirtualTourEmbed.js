@@ -42,7 +42,7 @@ function TourWebView({embedUrl, style, scrollEnabled}) {
   const source = useMemo(() => webSource(embedUrl), [embedUrl]);
   if (Platform.OS === 'web') {
     return React.createElement('iframe', {
-      title: 'הדמיית הפרויקט',
+      title: 'סיור וירטואלי',
       src: embedUrl,
       style: {width: '100%', height: '100%', border: 0, display: 'block'},
       allow: 'autoplay; fullscreen; xr-spatial-tracking; gyroscope; accelerometer',
@@ -89,7 +89,7 @@ export default function VirtualTourEmbed({url, containerStyle}) {
 
   return (
     <View style={containerStyle}>
-      <Text style={styles.title}>הדמיית הפרויקט</Text>
+      <Text style={styles.title}>סיור וירטואלי</Text>
       <View style={styles.frame}>
         <TourWebView
           embedUrl={embedUrl}
@@ -113,9 +113,6 @@ export default function VirtualTourEmbed({url, containerStyle}) {
           </TouchableOpacity>
         )}
       </View>
-      <TouchableOpacity onPress={openExternal} activeOpacity={0.8}>
-        <Text style={styles.externalLink}>פתיחה בדפדפן</Text>
-      </TouchableOpacity>
       <Modal
         visible={fullScreen}
         animationType="slide"
@@ -124,7 +121,7 @@ export default function VirtualTourEmbed({url, containerStyle}) {
         onRequestClose={() => setFullScreen(false)}>
         <View style={[styles.modal, {paddingTop: insets.top}]}>
           <View style={styles.modalBar}>
-            <Text style={styles.modalTitle}>הדמיית הפרויקט</Text>
+            <Text style={styles.modalTitle}>סיור וירטואלי</Text>
             <TouchableOpacity
               onPress={() => setFullScreen(false)}
               style={styles.closeButton}

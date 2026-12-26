@@ -27,6 +27,8 @@ import {
   Keyboard,
 } from 'react-native';
 import {useSafeAreaFrame, useSafeAreaInsets} from 'react-native-safe-area-context';
+import {track} from '../utils/analytics';
+import {areasMatchFilter} from '../utils/areaFilter';
 import {useAndroidKeyboardComposer} from '../utils/androidKeyboardComposer';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -65,6 +67,7 @@ import {
   prefetchFeedWindowMedia,
   resolveFeedVideoPosterUri,
   resolveFeedVideoUri,
+  resolveFeedVideoSources,
   feedScrollFocusIndex,
 } from '../utils/feedVideoPreload';
 import {fitWidthMediaLayout} from '../utils/fitWidthMedia';
@@ -126,6 +129,8 @@ import {
   uploadFile,
   measureDistancesBatchWithGemini,
 } from '../utils/api';
+import {useBlockedUsers, withoutBlocked} from '../utils/blockedUsers';
+import ContentReportModal from '../components/ContentReportModal';
 import {getUserProfileImageUrl, getListingFeedAvatarUrl, getBnbBusinessLogoUrl, shouldForceGoldRingForListing} from '../utils/userProfileImage';
 import {
   getUserBnbHostLock,
@@ -138,19 +143,24 @@ import {
   getListingGeocodeQuery,
   haversineDistanceKm,
 } from '../utils/geocoding';
+import {useAndroidBack} from '../utils/androidBack';
 import {resolveUserReferenceCoords} from '../utils/userLocation';
 import {
   flexStart,
   forceLtrStyle,
   hebrewTextAlign,
+  pagesRunRtl,
+  androidPageIndex,
 } from '../utils/rtlLayout';
 
-/** iOS keeps RTL paging under direction:ltr. Index 0 sits at the far offset. */
+/** The first page is on the right, so index 0 sits at the far offset. */
 function iosPagingOffset(index, count, pageSize) {
   const n = Math.max(1, Number(count) || 1);
   const size = Math.max(1, Number(pageSize) || 1);
   const i = Math.max(0, Math.min(n - 1, Number(index) || 0));
-  if (Platform.OS !== 'ios' || n <= 1) return i * size;
+  if (!pagesRunRtl || n <= 1) return i * size;
+  // Pages run right-to-left (IOS_RTL_PAGER_CONTENT; forced RTL on Android), so
+  // the first page sits at the far end of the content.
   return (n - 1 - i) * size;
 }
 
@@ -159,9 +169,15 @@ function iosPagingIndex(scrollX, count, pageSize) {
   const size = Math.max(1, Number(pageSize) || 1);
   const raw = Math.round((Number(scrollX) || 0) / size);
   const clamped = Math.max(0, Math.min(n - 1, raw));
-  if (Platform.OS !== 'ios' || n <= 1) return clamped;
+  if (!pagesRunRtl || n <= 1) return clamped;
   return n - 1 - clamped;
 }
+
+/** iOS: pages right-to-left (first page at the right, swipe like Hebrew), laid
+ *  out explicitly so it doesn't depend on how the RN version handles RTL
+ *  scrolling. Pair with iosPagingOffset / iosPagingIndex. */
+const IOS_RTL_PAGER_CONTENT =
+  Platform.OS === 'ios' ? {flexDirection: 'row-reverse'} : null;
 
 import {
   formatCompanyApartmentsLabel,
@@ -319,8 +335,9 @@ const ListCardImages = ({images, width, height = 252}) => {
         showsHorizontalScrollIndicator={false}
         style={{width, height}}
         onMomentumScrollEnd={e => {
-          const i = Math.round(e.nativeEvent.contentOffset.x / width);
-          setIndex(i);
+          setIndex(
+            androidPageIndex(e.nativeEvent.contentOffset.x, items.length, width),
+          );
         }}>
         {items.map((item, i) => (
           <View key={i} style={{width, height}}>
@@ -338,7 +355,8 @@ const ListCardImages = ({images, width, height = 252}) => {
           bottom: 10,
           left: 0,
           right: 0,
-          flexDirection: 'row-reverse',
+          // Android: first dot on the right, like the first photo.
+          flexDirection: Platform.OS === 'android' ? 'row' : 'row-reverse',
           justifyContent: 'center',
           alignItems: 'center',
           gap: 6,
@@ -352,7 +370,15 @@ const ListCardImages = ({images, width, height = 252}) => {
             onPress={e => {
               e?.stopPropagation?.();
               setIndex(i);
-              scrollRef.current?.scrollTo({x: i * width, y: 0, animated: true});
+              const page =
+                Platform.OS === 'android' && pagesRunRtl
+                  ? items.length - 1 - i
+                  : i;
+              scrollRef.current?.scrollTo({
+                x: page * width,
+                y: 0,
+                animated: true,
+              });
             }}>
             <View
               style={{
@@ -899,94 +925,57 @@ const _sqm = v => {
 };
 
 /**
- * Max מ"ר from `project_offers` for חדש מקבלן company project ads (דירות 3/4/5, גן, פנטהאוז, בתים, משרד…).
- * When `typeIds` is set (סוג), only the areas relevant to those options count; else max of all `*_area` in offers, then `listing.area`.
+ * Every מ"ר offered in `project_offers` for חדש מקבלן company project ads (דירות 3/4/5, גן, פנטהאוז, בתים, משרד…).
+ * When `typeIds` is set (סוג), only the areas relevant to those options count; else all `*_area` in offers, then `listing.area`.
  */
-function newDeveloperMeterComparableSqm(listing, typeIds) {
-  const po = listing?.project_offers;
-  const fallback = _sqm(listing?.area);
-  const ids = (Array.isArray(typeIds) ? typeIds : [])
-    .map(t => {
-      const s = String(t || '').trim();
-      if (s === 'apartments') return 'apartment';
-      return s;
-    })
-    .filter(Boolean);
-
-  const maxOfKeys = keys => {
-    if (!po || typeof po !== 'object') return 0;
-    return Math.max(0, ...keys.map(k => _sqm(po[k])));
-  };
-
-  const allOfferAreasMax = () => {
-    if (!po || typeof po !== 'object') return 0;
-    let m = 0;
-    for (const k of Object.keys(po)) {
-      if (!k.endsWith('_area')) continue;
-      if (k.includes('balcony')) continue;
-      const x = _sqm(po[k]);
-      if (x > m) m = x;
-    }
-    return m;
-  };
-
-  const officeOrCommerceAreasMax = () => {
-    if (!po || typeof po !== 'object') return 0;
-    let m = 0;
-    for (const k of Object.keys(po)) {
-      if (!k.endsWith('_area') || k.includes('balcony')) continue;
-      if (
-        /(office|whole_floor|store|warehouse|commercial|industrial|shopping)/i.test(
-          k,
-        )
-      ) {
-        const x = _sqm(po[k]);
-        if (x > m) m = x;
-      }
-    }
-    return m;
-  };
-
+function newDeveloperOfferedAreas(listing, typeIds) {
+  const po =
+    listing?.project_offers && typeof listing.project_offers === 'object'
+      ? listing.project_offers
+      : {};
+  const areasOf = keys => keys.map(k => _sqm(po[k])).filter(x => x > 0);
+  const allKeys = Object.keys(po).filter(
+    k => k.endsWith('_area') && !k.includes('balcony'),
+  );
   const byTypeId = id => {
     switch (id) {
       case 'apartment':
-        return maxOfKeys(['rooms_3_area', 'rooms_4_area', 'rooms_5_area']);
+      case 'apartments':
+        return areasOf(['rooms_3_area', 'rooms_4_area', 'rooms_5_area']);
       case 'garden':
-        return _sqm(po?.garden_area);
+        return areasOf(['garden_area']);
       case 'penthouses':
-        return _sqm(po?.penthouse_area);
+        return areasOf(['penthouse_area']);
       case 'private_houses':
-        return _sqm(po?.private_area);
+        return areasOf(['private_area']);
       case 'villas':
-        return Math.max(
-          _sqm(po?.private_area),
-          _sqm(po?.penthouse_area),
-          _sqm(po?.garden_area),
-        );
+        return areasOf(['private_area', 'penthouse_area', 'garden_area']);
       case 'offices':
       case 'commercial':
-        return officeOrCommerceAreasMax();
+        return areasOf(
+          allKeys.filter(k =>
+            /(office|whole_floor|store|warehouse|commercial|industrial|shopping)/i.test(
+              k,
+            ),
+          ),
+        );
       case 'religious_sector':
-        return allOfferAreasMax();
+        return areasOf(allKeys);
       default:
-        return 0;
+        return [];
     }
   };
 
-  if (ids.length === 0) {
-    const m = allOfferAreasMax();
-    return m > 0 ? m : fallback;
-  }
-
-  let best = 0;
-  for (const id of ids) {
-    const v = byTypeId(id);
-    if (v > best) best = v;
-  }
-  if (best > 0) return best;
-  const m2 = allOfferAreasMax();
-  return m2 > 0 ? m2 : fallback;
+  const ofTypes = (Array.isArray(typeIds) ? typeIds : []).flatMap(t =>
+    byTypeId(String(t || '').trim()),
+  );
+  if (ofTypes.length > 0) return ofTypes;
+  const all = areasOf(allKeys);
+  return all.length > 0 ? all : [_sqm(listing?.area)];
 }
+
+const newDeveloperMeterComparableSqm = (listing, typeIds) =>
+  Math.max(...newDeveloperOfferedAreas(listing, typeIds));
 
 /** Positive integer room count, else 0 */
 const _roomNum = v => {
@@ -1715,7 +1704,10 @@ function buildListingsFetchCacheKey(category, sidebarFilter, topBarFilter, userI
 }
 
 const FEED_IMAGE_PROPS =
-  Platform.OS === 'android' ? {fadeDuration: 0} : undefined;
+  Platform.OS === 'android'
+    ? // Full-size phone photos (24MP+) stay blank unless decoded at view size.
+      {fadeDuration: 0, resizeMethod: 'resize'}
+    : undefined;
 
 /** Auto-advance interval for multi-photo ad slideshows in the TikTok feed. */
 const SLIDESHOW_AUTO_ADVANCE_MS = 900;
@@ -2178,6 +2170,7 @@ const ImageSwiper = ({
         onMomentumScrollEnd={handleSlideshowScrollEnd}
         scrollEventThrottle={16}
         style={[styles.imageSwiper, forceLtrStyle]}
+        contentContainerStyle={[forceLtrStyle, IOS_RTL_PAGER_CONTENT]}
         scrollEnabled={!isSingleImage}
         pointerEvents="auto"
       >
@@ -2271,6 +2264,12 @@ const TikTokFeedScreen = ({
   const [sharePost, setSharePost] = useState(null);
   const [shareCountOverrides, setShareCountOverrides] = useState({});
   const [dbListings, setDbListings] = useState([]);
+  const blockedUsers = useBlockedUsers();
+  /** Comment whose report form is open. */
+  const [reportComment, setReportComment] = useState(null);
+  useEffect(() => {
+    if (blockedUsers.length) setDbListings(prev => withoutBlocked(prev));
+  }, [blockedUsers]);
   const [userCoords, setUserCoords] = useState(null);
   const [userCoordsReady, setUserCoordsReady] = useState(false);
   const listingCoordsRef = useRef({});
@@ -2278,6 +2277,19 @@ const TikTokFeedScreen = ({
   const [listingDistanceVersion, setListingDistanceVersion] = useState(0);
   const [distanceCalcReady, setDistanceCalcReady] = useState(false);
   const [loadingListings, setLoadingListings] = useState(false);
+  /**
+   * The post this feed was opened on (hashtag search, shared link). It stays
+   * the first item, so opening it is the same as opening any feed: jumping to a
+   * far item right after mount left an endless spinner on phones.
+   */
+  const [pinnedListingId, setPinnedListingId] = useState(null);
+  const focusedId =
+    focusListingId != null ? String(focusListingId).trim() : '';
+  if (focusedId && focusedId !== pinnedListingId) {
+    setPinnedListingId(focusedId);
+  }
+  const pinnedListingIdRef = useRef(null);
+  pinnedListingIdRef.current = focusedId || pinnedListingId;
   const [listingsError, setListingsError] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0); // Force refresh when this changes
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -2426,9 +2438,12 @@ const TikTokFeedScreen = ({
   /** Sidebar intro clip — same band as chrome (page minus bottom bar reserve). */
   const sidebarClipHeight = Math.max(1, feedPageHeight - feedChromeBottom);
   // The feed page is the reference frame every post preview letterboxes into.
+  // A feed opened from a profile has a taller page (no filter bar): registering
+  // it re-cropped the profile's tiles on the way back.
   useEffect(() => {
+    if (isProfilePostsFeed) return;
     setFeedPostPageSize(screenWidth, feedPageHeight);
-  }, [feedPageHeight, screenWidth]);
+  }, [feedPageHeight, isProfilePostsFeed, screenWidth]);
   useEffect(() => {
     currentIndexRef.current = currentIndex;
   }, [currentIndex]);
@@ -2684,7 +2699,10 @@ const TikTokFeedScreen = ({
         likedListingIdsRef.current = likedState.likedListingIds;
         likedPostIdsRef.current = likedState.likedPostIds;
         setUnseenLikedCount(uid ? likedState.unseenLikedCount : 0);
-        let topBar = rawTopBar;
+        // Opened on one post: the saved list / video / liked view would hide it.
+        let topBar = pinnedListingIdRef.current
+          ? DEFAULT_TOP_BAR_FILTER
+          : rawTopBar;
         if (!uid && topBar === 'liked') {
           topBar = DEFAULT_TOP_BAR_FILTER;
           AsyncStorage.setItem(
@@ -3047,6 +3065,19 @@ const TikTokFeedScreen = ({
     clampSidebarDragToBounds,
   ]);
 
+  // Once the user picks another category or filter, the opened post gives way.
+  const feedScopeKey = JSON.stringify([
+    selectedCategory,
+    selectedSidebarFilter,
+    feedFilters,
+  ]);
+  const feedScopeKeyRef = useRef(feedScopeKey);
+  useEffect(() => {
+    if (feedScopeKeyRef.current === feedScopeKey) return;
+    feedScopeKeyRef.current = feedScopeKey;
+    if (!focusedId) setPinnedListingId(null);
+  }, [feedScopeKey, focusedId]);
+
   // Fetch listings from database (all users can see all published listings)
   // Filter by selectedCategory and selectedSidebarFilter if provided
   useEffect(() => {
@@ -3369,7 +3400,7 @@ const TikTokFeedScreen = ({
                 studio: 'דירת סטודיו',
                 garden: 'דירת גן',
                 duplex: 'דופלקס',
-                penthouse: 'נטהאוז',
+                penthouse: 'פנטהאוז',
                 private: 'בית פרטי',
               };
 
@@ -3835,14 +3866,13 @@ const TikTokFeedScreen = ({
           }
           }
 
-          const focusId =
-            focusListingId != null ? String(focusListingId).trim() : '';
-          if (focusId) {
+          const focusId = pinnedListingId;
+          if (focusId && selectedTopBarFilter === DEFAULT_TOP_BAR_FILTER) {
             const alreadyShown = displayListings.some(
               l => String(l?.id ?? '').trim() === focusId,
             );
             if (!alreadyShown) {
-              const focused = filteredListings.find(
+              const focused = transformedListings.find(
                 l => String(l?.id ?? '').trim() === focusId,
               );
               if (focused) {
@@ -3950,7 +3980,7 @@ const TikTokFeedScreen = ({
     currentUser?.id,
     isProfilePostsFeed,
     profilePostsSubId,
-    focusListingId,
+    pinnedListingId,
   ]);
 
   // Map tik image numbers to require statements
@@ -4322,8 +4352,10 @@ const TikTokFeedScreen = ({
   };
   const pickImageForComment = async () => {
     try {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) return;
+      if (Platform.OS !== 'android') {
+        const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!perm.granted) return;
+      }
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         quality: 0.85,
@@ -4437,6 +4469,18 @@ const TikTokFeedScreen = ({
         text,
         uploadedImageUrl,
       );
+      if (
+        result?.comment &&
+        postForPublisher?.subscription_type === 'professional'
+      ) {
+        // post_commented is sent for every post; this one is only for professionals' posts.
+        const ownerId =
+          postForPublisher.subscription_id || postForPublisher.owner_id;
+        track('pro_post_commented', {
+          listing_id: String(postId),
+          target_id: ownerId ? String(ownerId) : undefined,
+        });
+      }
       if (result?.comment) {
         const s = normalizePostComment(result.comment);
         setCommentsByPost(prev => ({
@@ -4638,6 +4682,8 @@ const TikTokFeedScreen = ({
     selectedCategory !== '4';
 
   useEffect(() => {
+    // Ask for the phone's location only when the distance filter needs it.
+    if (!distanceFilterActive) return undefined;
     let cancelled = false;
     setUserCoordsReady(false);
     (async () => {
@@ -4812,6 +4858,7 @@ const TikTokFeedScreen = ({
       const {
         rooms: minRooms,
         area: minArea,
+        areaMax: maxArea,
         floor: minFloor,
         parking: minParking,
         balcony: minBalcony,
@@ -4854,18 +4901,10 @@ const TikTokFeedScreen = ({
             : l.rooms != null && roomsMatch(l.rooms, minRooms);
           if (!ok) return false;
         }
-        if (minArea != null) {
-          if (newFromDevRoomsMinSqm) {
-            if (
-              newDeveloperMeterComparableSqm(l, typeIdsForNfdRooms) <
-              Number(minArea)
-            ) {
-              return false;
-            }
-          } else if (l.area == null || Number(l.area) < minArea) {
-            return false;
-          }
-        }
+        const areas = newFromDevRoomsMinSqm
+          ? newDeveloperOfferedAreas(l, typeIdsForNfdRooms)
+          : [Number(l.area)];
+        if (!areasMatchFilter(areas, minArea, maxArea)) return false;
         if (
           minFloor != null &&
           (l.floor == null || Number(l.floor) < minFloor)
@@ -5309,9 +5348,18 @@ const TikTokFeedScreen = ({
     // Profile post browsing: show that user's posts only — never apply TikTok
     // bottom/top filters (price, city, rooms, liked, etc.).
     if (isProfilePostsFeed) return baseList;
-    return applyFeedFilters(baseList);
+    const filtered = applyFeedFilters(baseList);
+    const pinned =
+      pinnedListingId && selectedTopBarFilter === DEFAULT_TOP_BAR_FILTER
+        ? baseList.find(l => String(l?.id ?? '').trim() === pinnedListingId)
+        : null;
+    return pinned
+      ? [pinned, ...filtered.filter(l => l !== pinned)]
+      : filtered;
   }, [
     baseList,
+    pinnedListingId,
+    selectedTopBarFilter,
     isProfilePostsFeed,
     feedFilters,
     selectedCategory,
@@ -5339,7 +5387,7 @@ const TikTokFeedScreen = ({
       id: 2,
       image: 2,
       category: 2,
-      title: 'נטהאוז יוקרתי',
+      title: 'פנטהאוז יוקרתי',
       description: 'נוף פנורמי לעיר',
       location: 'תל אביב, דיזנגוף',
       price: '₪12,000',
@@ -5438,7 +5486,7 @@ const TikTokFeedScreen = ({
       id: 11,
       image: 11,
       category: 11,
-      title: 'נטהאוז עם גג',
+      title: 'פנטהאוז עם גג',
       description: 'נוף 360 מעלות',
       location: 'תל אביב, רחוב בן יהודה',
       price: '₪18,000',
@@ -5570,8 +5618,9 @@ const TikTokFeedScreen = ({
   useEffect(() => {
     if (isScreenActive) {
       activateFeedVideoAt(currentIndexRef.current);
-      // Back from a profile (or any screen over the feed): the active clip
-      // sometimes stayed frozen. Check it once it has had time to resume.
+      // Back from a profile: on native the player revives itself when it
+      // becomes active again (FeedVideoPlayerNative). Web still needs a kick.
+      if (Platform.OS !== 'web') return undefined;
       const reviveTimer = setTimeout(() => {
         if (!isScreenActiveRef.current) return;
         feedVideoRefs.current.get(currentIndexRef.current)?.revive?.();
@@ -5696,8 +5745,10 @@ const TikTokFeedScreen = ({
   }, [videos.length, scrollToIndex]);
 
   const focusScrollTimerRef = useRef(null);
+  const focusSettleTimersRef = useRef([]);
   useEffect(
     () => () => {
+      focusSettleTimersRef.current.forEach(clearTimeout);
       if (focusScrollTimerRef.current) {
         clearTimeout(focusScrollTimerRef.current);
         focusScrollTimerRef.current = null;
@@ -5721,7 +5772,21 @@ const TikTokFeedScreen = ({
         clearTimeout(focusScrollTimerRef.current);
         focusScrollTimerRef.current = null;
       }
-      scrollToIndex(idx, false);
+      if (idx !== currentIndexRef.current) {
+        scrollToIndex(idx, false);
+        // Right after mount the phone's list has no height yet and drops the
+        // jump, which left the wrong item on screen: repeat it once laid out.
+        focusSettleTimersRef.current.forEach(clearTimeout);
+        focusSettleTimersRef.current = [150, 600].map(ms =>
+          setTimeout(() => {
+            if (currentIndexRef.current !== idx) return;
+            feedListRef.current?.scrollToOffset({
+              offset: idx * feedPageHeight,
+              animated: false,
+            });
+          }, ms),
+        );
+      }
       onFocusListingConsumed?.();
       return;
     }
@@ -5738,6 +5803,7 @@ const TikTokFeedScreen = ({
     focusListingId,
     loadingListings,
     videos,
+    feedPageHeight,
     scrollToIndex,
     onFocusListingConsumed,
   ]);
@@ -6520,7 +6586,7 @@ const TikTokFeedScreen = ({
       )
     : null;
   const currentComments = annotatePostCommentsForPost(
-    commentsByPost[activeCommentsPostId] || [],
+    withoutBlocked(commentsByPost[activeCommentsPostId] || [], c => c?.user_id),
     activeCommentsVideo,
     currentUser,
   );
@@ -6836,6 +6902,7 @@ const TikTokFeedScreen = ({
     loadingListings && dbListings.length === 0 && videos.length === 0;
   const showDistanceFilterLoading =
     distanceFilterActive &&
+    !(pinnedListingId && videos.length > 0) &&
     (!userCoordsReady || (!!userCoords && !distanceCalcReady));
   const distanceFilterLoadingText = !userCoordsReady
     ? 'מאתרים את המיקום שלך...'
@@ -7935,7 +8002,10 @@ const TikTokFeedScreen = ({
     const isActiveFeedPage = index === currentIndex;
     const isActiveVideoPage = index === currentIndex;
     if (video.isUploaded) {
-      const feedVideoUri = resolveFeedVideoUri(video);
+      const feedVideoSources =
+        Platform.OS === 'web' ? null : resolveFeedVideoSources(video);
+      const feedVideoUri =
+        feedVideoSources?.uri || resolveFeedVideoUri(video);
       if (video.type === 'video' && feedVideoUri) {
         // Active page always mounts its player. Neighbors (±1) mount paused
         // players immediately (no settle delay) so they decode their first
@@ -7949,8 +8019,15 @@ const TikTokFeedScreen = ({
         // Unmounting it unloaded ExoPlayer, and that unload finished after
         // the user came back — playAsync then had nothing to play, so the
         // video froze. Neighbors still unmount so only one decoder stays.
+        // iPhone/Android (expo-video): while another screen is on top, the
+        // feed holds no player at all. A hidden paused player kept a hardware
+        // video decoder, so the next screen's video played sound over a
+        // frozen picture, and the feed's own clip came back frozen. Coming
+        // back mounts a fresh player for the current clip.
         const inPlayerWindow =
-          isActiveVideoPage || (isScreenActive && isPrewarmNeighbor);
+          Platform.OS !== 'web'
+            ? isScreenActive && (isActiveVideoPage || isPrewarmNeighbor)
+            : isActiveVideoPage || (isScreenActive && isPrewarmNeighbor);
         const mustMountVideoPlayer = inPlayerWindow;
         const posterUri = resolveFeedVideoPosterUri(video);
         // Text overlays are passed INTO the player so post + text render as
@@ -7970,6 +8047,7 @@ const TikTokFeedScreen = ({
           <FeedVideoPlayer
             ref={node => bindFeedVideoRef(index, node)}
             uri={feedVideoUri}
+            fallbackUri={feedVideoSources?.fallbackUri || null}
             posterUri={posterUri}
             isActive={feedVideoActive}
             prewarm={inPlayerWindow && !feedVideoActive}
@@ -8109,8 +8187,10 @@ const TikTokFeedScreen = ({
       sidebarIntroFinished,
       sidebarIntroEpoch,
       sidebarSlideshowPaused,
+      isScreenActive,
     }),
     [
+      isScreenActive,
       likedUiRevision,
       followUiRevision,
       scrollAnchorIndex,
@@ -8140,6 +8220,9 @@ const TikTokFeedScreen = ({
       followUiRevision,
       sidebarSendingFollow,
       bindFeedVideoRef,
+      // Covered by a profile / ad screen: items must re-render so their
+      // players stop (otherwise the hidden clip kept playing with sound).
+      isScreenActive,
     ],
   );
 
@@ -8285,6 +8368,39 @@ const TikTokFeedScreen = ({
     </View>
   );
 
+  /** One step back inside the user search panel, then back to the feed. */
+  const closeUserSearchStep = () => {
+    // Viewing a tag's explore grid → step back to the results list first.
+    if (selectedHashtag) {
+      setSelectedHashtag(null);
+      return;
+    }
+    setShowUserSearchPanel(false);
+    setUserSearchQuery('');
+    setSelectedHashtag(null);
+    setFailedSearchAvatarKeys(new Set());
+    // Return to the same default feed as a fresh TikTok open: pics, first item, no stale search trigger.
+    setSelectedTopBarFilter(DEFAULT_TOP_BAR_FILTER);
+    AsyncStorage.setItem(
+      TIKTOK_TOP_BAR_FILTER_STORAGE_KEY,
+      DEFAULT_TOP_BAR_FILTER,
+    ).catch(() => {});
+    if (videos.length > 0) {
+      scrollToIndex(0);
+    } else {
+      setCurrentIndex(0);
+    }
+    if (typeof onUserSearchBackToDefaultFeed === 'function') {
+      onUserSearchBackToDefaultFeed();
+    }
+  };
+
+  useAndroidBack(isScreenActive && showUserSearchPanel, closeUserSearchStep);
+  useAndroidBack(isScreenActive && showBottomSheet, () =>
+    setShowBottomSheet(false),
+  );
+  useAndroidBack(isScreenActive && showCommentsSheet, closeCommentsSheet);
+
   return (
     <View style={styles.container}>
       {/* Top bar - back, center filters (spacer keeps filters centered) */}
@@ -8298,29 +8414,7 @@ const TikTokFeedScreen = ({
           hitSlop={12}
           onPress={() => {
             if (showUserSearchPanel) {
-              // Viewing a tag's explore grid → step back to the results list first.
-              if (selectedHashtag) {
-                setSelectedHashtag(null);
-                return;
-              }
-              setShowUserSearchPanel(false);
-              setUserSearchQuery('');
-              setSelectedHashtag(null);
-              setFailedSearchAvatarKeys(new Set());
-              // Return to the same default feed as a fresh TikTok open: pics, first item, no stale search trigger.
-              setSelectedTopBarFilter(DEFAULT_TOP_BAR_FILTER);
-              AsyncStorage.setItem(
-                TIKTOK_TOP_BAR_FILTER_STORAGE_KEY,
-                DEFAULT_TOP_BAR_FILTER,
-              ).catch(() => {});
-              if (videos.length > 0) {
-                scrollToIndex(0);
-              } else {
-                setCurrentIndex(0);
-              }
-              if (typeof onUserSearchBackToDefaultFeed === 'function') {
-                onUserSearchBackToDefaultFeed();
-              }
+              closeUserSearchStep();
               return;
             }
             onClose?.();
@@ -8531,7 +8625,10 @@ const TikTokFeedScreen = ({
                             key={item.key}
                             activeOpacity={0.8}
                             style={styles.hashtagRow}
-                            onPress={() => setSelectedHashtag(item.tag)}>
+                            onPress={() => {
+                              Keyboard.dismiss();
+                              setSelectedHashtag(item.tag);
+                            }}>
                             <View style={styles.hashtagRowIcon}>
                               <Text style={styles.hashtagRowIconText}>#</Text>
                             </View>
@@ -9139,6 +9236,21 @@ const TikTokFeedScreen = ({
                           {formatCommentTime(comment.created_at)}
                         </Text>
                         <View style={styles.commentActionsWrap}>
+                          {String(comment.user_id || '') !==
+                          String(currentUser?.id || '') ? (
+                            <TouchableOpacity
+                              onPress={() => setReportComment(comment)}
+                              hitSlop={8}
+                              activeOpacity={0.85}
+                              accessibilityRole="button"
+                              accessibilityLabel="דווח">
+                              <MaterialCommunityIcons
+                                name="dots-vertical"
+                                size={24}
+                                color="#FFFFFF"
+                              />
+                            </TouchableOpacity>
+                          ) : null}
                           <TouchableOpacity
                             style={styles.commentLikeWrap}
                             onPress={() =>
@@ -9302,6 +9414,25 @@ const TikTokFeedScreen = ({
           </View>
         </View>
       )}
+      <ContentReportModal
+        visible={!!reportComment}
+        onClose={() => setReportComment(null)}
+        target={
+          reportComment
+            ? {
+                user: reportComment.user_id,
+                name: reportComment.commenter_name,
+                imageUrl: reportComment.commenter_image_url,
+              }
+            : null
+        }
+        content={{
+          type: 'comment',
+          id: reportComment?.id,
+          listingId: activeCommentsPostId,
+        }}
+        currentUser={currentUser}
+      />
       <SharePostSheet
         visible={!!sharePost}
         post={sharePost}
@@ -9417,9 +9548,10 @@ const styles = StyleSheet.create({
   },
   /** Unseen-likes count badge on the heart icon in the top bar (matches Figma 8:95127). */
   likedBadge: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
     top: 0,
-    right: 0,
+    left: 0,
     minWidth: 16,
     height: 16,
     paddingHorizontal: 3,
@@ -9714,7 +9846,7 @@ const styles = StyleSheet.create({
   // Figma node 943:117842 — the 5★ variant uses a slightly wider gap (6px)
   // between the burst icon and the rating number than the 1–4★ variant (4px).
   userSearchMetaStarGroupFive: {
-    gap: Platform.OS === 'ios' ? 12 : 6,
+    gap: 12,
   },
   userSearchMetaText: {
     color: 'rgba(255,255,255,0.8)',
@@ -9734,7 +9866,7 @@ const styles = StyleSheet.create({
   userSearchMetaCountFive: {
     color: '#FFD275',
     fontFamily: 'Rubik-Medium',
-    ...(Platform.OS === 'ios' ? {transform: [{translateX: -6}]} : null),
+    transform: [{translateX: -6}],
   },
   userSearchDismissBtn: {
     width: 24,
@@ -11269,7 +11401,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     color: '#fff',
     paddingHorizontal: 16,
-    paddingVertical: Platform.OS === 'ios' ? 10 : 8,
+    paddingVertical: 10,
     fontSize: 20,
     lineHeight: 28,
     letterSpacing: 0.2,
@@ -11502,8 +11634,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    flexDirection: Platform.OS === 'ios' ? 'row' : 'row-reverse',
-    ...(Platform.OS === 'ios' ? {direction: 'ltr'} : null),
+    // First dot on the right, like the first photo.
+    flexDirection: Platform.OS === 'web' ? 'row-reverse' : 'row',
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 15,

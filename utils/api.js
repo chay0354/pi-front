@@ -3,12 +3,20 @@
  */
 
 import Constants from 'expo-constants';
-import * as FileSystem from 'expo-file-system';
+// SDK 54: the classic API (uploadAsync, cacheDirectory, copyAsync...) lives in /legacy.
+import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
+import {track, trackApiCall} from './analytics';
 import {
   resolveProfileDisplayName,
   resolveProfileEmail,
 } from './profileFields';
+import {
+  getBlockedUsers,
+  isBlockedUser,
+  setBlockedUsers,
+  withoutBlocked,
+} from './blockedUsers';
 
 const isWeb = typeof window !== 'undefined' && typeof document !== 'undefined';
 const isNativeMobile = Platform.OS === 'android' || Platform.OS === 'ios';
@@ -491,18 +499,22 @@ export async function apiFetch(input, options = {}) {
 
   try {
     if (useAndroidXhr) {
-      return await androidXhrFetch(url, {
+      const xhrResponse = await androidXhrFetch(url, {
         method,
         headers: rest.headers || {},
         body: rest.body,
         timeoutMs,
       });
+      if (xhrResponse.ok) trackApiCall(method, url, rest.body);
+      return xhrResponse;
     }
-    return await fetch(input, {
+    const response = await fetch(input, {
       ...rest,
       signal: controller.signal,
       ...(isWeb ? {cache: 'no-store'} : {}),
     });
+    if (response.ok) trackApiCall(method, url, rest.body);
+    return response;
   } catch (error) {
     const message = String(error?.message || error || '');
     const isAbort = error?.name === 'AbortError' || /aborted/i.test(message);
@@ -978,7 +990,7 @@ export const applySubscriptionPromoCode = async (subscriptionId, code) => {
   const subId = String(subscriptionId || '').trim();
   const codeNorm = String(code || '').trim();
   if (!subId) {
-    throw new Error('חסר מזהה מנוי');
+    throw new Error('חסר מזהה חשבון');
   }
   if (!codeNorm) {
     throw new Error('יש להזין קוד קופון');
@@ -996,6 +1008,16 @@ export const applySubscriptionPromoCode = async (subscriptionId, code) => {
     throw new Error(data.error || 'קוד הקופון אינו תקף');
   }
   return data;
+};
+
+/** Google and Apple use one route for both, so the reply says which one it was. */
+const trackSocialAuth = (method, data) => {
+  if (!data?.success) return;
+  if (data.created === true) {
+    track('signup_completed', {flow: 'private', account_type: 'user', method});
+  } else {
+    track('logged_in', {method});
+  }
 };
 
 /**
@@ -1318,7 +1340,10 @@ export const getReviews = async (targetSubscriptionId) => {
     );
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'Failed to fetch reviews');
-    return { success: true, reviews: data.reviews || [] };
+    return {
+      success: true,
+      reviews: withoutBlocked(data.reviews || [], r => r?.reviewer_subscription_id),
+    };
   } catch (error) {
     console.error('getReviews error:', error);
     return { success: false, reviews: [] };
@@ -1398,6 +1423,29 @@ export const checkEmailAvailable = async email => {
   }
 };
 
+/**
+ * Private-user email sign-up: email a 6-digit code. Returns {success, token}
+ * (token goes back to register-regular with the code) or {success:false, error}.
+ */
+export const sendRegularEmailCode = async email => {
+  const normalizedEmail = email && String(email).trim() ? String(email).trim().toLowerCase() : '';
+  try {
+    const response = await apiFetch(`${apiBase()}/api/users/register-regular/send-code`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email: normalizedEmail}),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data?.success || !data?.token) {
+      return {success: false, error: data?.error || 'לא הצלחנו לשלוח קוד אימות. נסה שוב.'};
+    }
+    return {success: true, token: data.token};
+  } catch (error) {
+    console.error('sendRegularEmailCode error:', error);
+    return {success: false, error: 'לא הצלחנו לשלוח קוד אימות. בדוק את החיבור לאינטרנט.'};
+  }
+};
+
 export const registerRegularUser = async ({
   email,
   name = null,
@@ -1406,6 +1454,8 @@ export const registerRegularUser = async ({
   profilePictureUrl = null,
   password = null,
   bnbHostLock = null,
+  emailCode = null,
+  emailCodeToken = null,
 } = {}) => {
   const normalizedEmail = email && String(email).trim() ? String(email).trim().toLowerCase() : '';
   const pwd = password != null ? String(password) : '';
@@ -1430,6 +1480,9 @@ export const registerRegularUser = async ({
         business_address: businessAddress,
         profile_picture_url: profilePictureUrl,
         password: pwd,
+        ...(emailCodeToken
+          ? {email_code: String(emailCode || ''), email_code_token: emailCodeToken}
+          : {}),
         ...(bnbHostLock === 'private' || bnbHostLock === 'business'
           ? {bnb_host_lock: bnbHostLock}
           : {}),
@@ -1485,6 +1538,7 @@ export const loginOrRegisterWithGoogle = async (
         subscription: null,
       };
     }
+    trackSocialAuth('google', data);
     return data;
   } catch (error) {
     console.error('loginOrRegisterWithGoogle error:', error);
@@ -1495,7 +1549,7 @@ export const loginOrRegisterWithGoogle = async (
 /**
  * Sign in or register a regular user via Apple identity token (verified on pi-back).
  * Password is not used — Apple accounts are passwordless.
- * Phone is required for new registrations (collected on the registration form).
+ * Name and phone are optional: Apple already provides what is needed to sign up.
  */
 export const loginOrRegisterWithApple = async (
   identityToken,
@@ -1532,6 +1586,7 @@ export const loginOrRegisterWithApple = async (
         subscription: null,
       };
     }
+    trackSocialAuth('apple', data);
     return data;
   } catch (error) {
     console.error('loginOrRegisterWithApple error:', error);
@@ -2023,10 +2078,17 @@ export const submitCompanyReport = async (payload) => {
         subject_type:
           payload?.subjectType === 'broker'
             ? 'broker'
-            : payload?.subjectType === 'professional'
-              ? 'professional'
+            : ['professional', 'bnb', 'content'].includes(payload?.subjectType)
+              ? payload.subjectType
               : 'company',
         reported_subscription_id: String(payload?.reportedSubscriptionId || '').trim(),
+        ...(payload?.subjectType === 'content'
+          ? {
+              reported_user: payload.reportedUser,
+              content_type: payload.contentType,
+              content_id: payload.contentId,
+            }
+          : {}),
         reported_listing_id:
           payload?.reportedListingId && String(payload.reportedListingId).trim()
             ? String(payload.reportedListingId).trim()
@@ -2064,6 +2126,80 @@ export const submitCompanyReport = async (payload) => {
     console.error('submitCompanyReport error:', error);
     return {success: false, error: error.message};
   }
+};
+
+async function postJson(path, body) {
+  const response = await apiFetch(`${apiBase()}${path}`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || 'משהו השתבש. נסו שוב.');
+  }
+  return data;
+}
+
+/** How this account confirms deletion: 'password', 'apple' or 'code' (e-mailed now). */
+export const startAccountDeletion = (subscriptionId, {appleAvailable, useCode} = {}) =>
+  postJson('/api/account/delete/start', {
+    subscription_id: subscriptionId,
+    apple_available: Boolean(appleAvailable),
+    use_code: Boolean(useCode),
+  });
+
+/** Permanently deletes the account. proof: {password} | {code, token} | {identity_token, authorization_code} */
+export const confirmAccountDeletion = (subscriptionId, proof) =>
+  postJson('/api/account/delete/confirm', {subscription_id: subscriptionId, ...proof});
+
+let blocksOwnerId = '';
+
+/** Loads the signed-in user's block list; pass null after logout. */
+export const loadBlockedUsers = async subscriptionId => {
+  const id = String(subscriptionId || '').trim();
+  if (id !== blocksOwnerId) {
+    blocksOwnerId = id;
+    setBlockedUsers([]);
+  }
+  if (!id) return;
+  try {
+    const response = await apiFetch(
+      `${apiBase()}/api/blocks?subscription_id=${encodeURIComponent(id)}`,
+    );
+    const data = await response.json();
+    if (response.ok && Array.isArray(data.blocks) && blocksOwnerId === id) {
+      setBlockedUsers(data.blocks);
+    }
+  } catch (_) {
+    /* the server still enforces the list for chat and comments */
+  }
+};
+
+/** user: account id, or the e-mail that chat uses. Returns the blocked account id. */
+export const blockUser = async (user, {name, imageUrl} = {}) => {
+  const data = await postJson('/api/blocks', {
+    subscription_id: blocksOwnerId,
+    blocked: user,
+  });
+  const id = data.blocked_subscription_id;
+  if (!isBlockedUser(id)) {
+    setBlockedUsers([
+      {subscription_id: id, name: name || 'משתמש', image_url: imageUrl || null},
+      ...getBlockedUsers(),
+    ]);
+  }
+  return id;
+};
+
+export const unblockUser = async subscriptionId => {
+  await postJson('/api/blocks/remove', {
+    subscription_id: blocksOwnerId,
+    blocked: subscriptionId,
+  });
+  setBlockedUsers(
+    getBlockedUsers().filter(row => row.subscription_id !== subscriptionId),
+  );
 };
 
 /**
@@ -2255,7 +2391,10 @@ export const getListings = async (options = {}) => {
       throw new Error(data.error || 'Failed to fetch listings');
     }
 
-    return data;
+    // One person's own page asks for them by id; every mixed list skips blocked users.
+    return subscriptionId || !Array.isArray(data?.listings)
+      ? data
+      : {...data, listings: withoutBlocked(data.listings)};
   } catch (error) {
     console.error('❌ [api.js] Error fetching listings:', error);
     console.error('❌ [api.js] Error details:', error.message, error.stack);
@@ -3433,6 +3572,9 @@ export const getCompaniesDirectory = async () => {
   if (!response.ok) {
     throw new Error(data.error || 'Failed to load companies');
   }
+  if (Array.isArray(data.companies)) {
+    data.companies = withoutBlocked(data.companies, row => row?.id);
+  }
   return data;
 };
 
@@ -3448,7 +3590,11 @@ export const getProfessionalsDirectory = async () => {
   if (!response.ok) {
     throw new Error(data.error || 'Failed to load professionals');
   }
-  const list = Array.isArray(data.professionals) ? data.professionals : [];
+  const list = withoutBlocked(
+    Array.isArray(data.professionals) ? data.professionals : [],
+    row => row?.id,
+  );
+  data.professionals = list;
   const ids = list.map(row => String(row?.id || '').trim()).filter(Boolean);
   if (!ids.length) return data;
   const mediaRows = await supabaseRestGet(

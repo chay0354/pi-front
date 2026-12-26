@@ -51,7 +51,7 @@ import {
   resolveSubscriptionId,
 } from '../utils/api';
 import { resolvePublisherIdentityForSave } from '../utils/listingPublisherIdentity';
-import { forceLtrStyle } from '../utils/rtlLayout';
+import { androidPageIndex, forceLtrStyle } from '../utils/rtlLayout';
 import { ensureVideoWithinLimit } from '../utils/videoDurationLimit';
 import {
   DEFAULT_POST_DESCRIPTION,
@@ -1649,7 +1649,7 @@ const PostEditorScreen = ({
       if (!subId) {
         Alert.alert(
           'לא ניתן לפרסם',
-          'נדרש חשבון מנוי מאומת (עם מזהה מנוי) כדי לפרסם.',
+          'נדרש חשבון מאומת כדי לפרסם.',
         );
         return;
       }
@@ -2489,7 +2489,8 @@ const PostEditorScreen = ({
   };
 
   const requestMediaLibraryPermissions = async () => {
-    if (Platform.OS === 'web') return true;
+    // Android's photo picker needs no permission.
+    if (Platform.OS !== 'ios') return true;
     const existing = await ImagePicker.getMediaLibraryPermissionsAsync();
     let status = existing?.status;
     if (status !== 'granted') {
@@ -2658,7 +2659,7 @@ const PostEditorScreen = ({
 
   const pickBackgroundImageFromGallery = async () => {
     try {
-      if (Platform.OS !== 'web') {
+      if (Platform.OS === 'ios') {
         const existing = await ImagePicker.getMediaLibraryPermissionsAsync();
         let status = existing?.status;
         if (status !== 'granted') {
@@ -2698,7 +2699,7 @@ const PostEditorScreen = ({
           disabled={publishing}
           style={[styles.backBtn, publishing && styles.backBtnDisabled]}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Text style={styles.backArrow}>‹</Text>
+          <Text style={styles.backArrow}>{'\u200E‹'}</Text>
         </TouchableOpacity>
         <View style={styles.tabs}>
           <TouchableOpacity onPress={openCameraTabMediaPicker}>
@@ -3284,19 +3285,13 @@ const PostEditorScreen = ({
                       showsHorizontalScrollIndicator={false}
                       keyboardShouldPersistTaps="handled"
                       onMomentumScrollEnd={e => {
-                        const page =
-                          Math.round(
-                            e.nativeEvent.contentOffset.x /
-                            Math.max(
-                              e.nativeEvent.layoutMeasurement.width,
-                              1,
-                            ),
-                          ) || 0;
-                        const clampedPage = Math.min(
-                          Math.max(page, 0),
-                          COLOR_PAGES.length - 1,
+                        setColorPageIndex(
+                          androidPageIndex(
+                            e.nativeEvent.contentOffset.x,
+                            COLOR_PAGES.length,
+                            e.nativeEvent.layoutMeasurement.width,
+                          ),
                         );
-                        setColorPageIndex(clampedPage);
                       }}
                       style={styles.colorsPager}
                       contentContainerStyle={{ flexGrow: 1 }}>
@@ -3695,9 +3690,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   uploadProgressWrap: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
-    left: 0,
     right: 0,
+    left: 0,
     bottom: 0,
     paddingHorizontal: 16,
     paddingBottom: 6,
@@ -4289,9 +4285,10 @@ const styles = StyleSheet.create({
     lineHeight: 26,
   },
   hashtagBadge: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
     top: -2,
-    right: -2,
+    left: -2,
     minWidth: 18,
     height: 18,
     paddingHorizontal: 4,

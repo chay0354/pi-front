@@ -4,6 +4,8 @@
 # --- Mirror of .gitignore (keep in sync when you change .gitignore) ---
 android/
 ios/
+# The app's own native modules keep their android/ folder.
+!modules/**/android/
 
 node_modules/
 .expo/
@@ -52,3 +54,6 @@ build-view.json
 
 # Windows reserved-name junk if it ever gets created in the tree
 nul
+
+# Local test output, never part of a build.
+/out/

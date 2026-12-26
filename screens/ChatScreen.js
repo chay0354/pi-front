@@ -21,6 +21,7 @@ import {
   PanResponder,
   Animated,
 } from 'react-native';
+import {NoBackSwipeZone} from '../components/NoBackSwipeZone';
 import {createClient} from '@supabase/supabase-js';
 import * as ImagePicker from 'expo-image-picker';
 import {Audio, ResizeMode, Video} from 'expo-av';
@@ -60,6 +61,7 @@ import FeedPostPreviewMedia from '../components/FeedPostPreviewMedia';
 import {usePostFrameAspect} from '../utils/postFrame';
 import {ProfileAvatar} from '../components';
 import ChatPeerContactDetailsModal from '../components/ChatPeerContactDetailsModal';
+import ContentReportModal from '../components/ContentReportModal';
 import ChatGroupManageModal from '../components/ChatGroupManageModal';
 import ChatDocumentPickerModal from '../components/ChatDocumentPickerModal';
 import {
@@ -74,6 +76,7 @@ import {usePresence} from '../hooks/PresenceContext';
 import {
   flexEnd,
   flexStart,
+  forceLtrRowStyle,
   forceLtrStyle,
   getRangeSliderPercentFromEvent,
   hebrewTextAlign,
@@ -707,6 +710,7 @@ const ChatScreen = ({
   const [showGroupDescModal, setShowGroupDescModal] = useState(false);
   const [showAddMembersModal, setShowAddMembersModal] = useState(false);
   const [showPeerContactDetails, setShowPeerContactDetails] = useState(false);
+  const [reportMessage, setReportMessage] = useState(null);
   const [showGroupManageModal, setShowGroupManageModal] = useState(false);
   const [groupManageBusy, setGroupManageBusy] = useState(false);
   const [addMembersSearch, setAddMembersSearch] = useState('');
@@ -1985,7 +1989,7 @@ const ChatScreen = ({
         try {
           await ImagePicker.requestMediaLibraryPermissionsAsync();
         } catch (_) {}
-      } else {
+      } else if (Platform.OS === 'web') {
         const lib = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (lib.status !== 'granted') {
           Alert.alert('', 'נדרשת גישה לתמונות');
@@ -2614,16 +2618,19 @@ const ChatScreen = ({
     myEmail,
   ]);
 
-  /** Long-press on a message bubble opens the action sheet (own messages only). */
+  /** Long-press on a bubble: delete on own messages, report on others'. */
   const handleMessageLongPress = useCallback(
     m => {
-      if (!m || m.isMe !== true) return;
-      if (isWelcome) return;
+      if (!m || isWelcome || isProfessionalUpdatesThread) return;
       const id = m.id != null ? String(m.id).trim() : '';
       if (!id) return;
+      if (m.isMe !== true) {
+        setReportMessage(m);
+        return;
+      }
       setActionMenuMessage(m);
     },
-    [isWelcome],
+    [isWelcome, isProfessionalUpdatesThread],
   );
 
   const handleDeleteMessage = useCallback(async () => {
@@ -4167,7 +4174,6 @@ const ChatScreen = ({
                     multiline
                     maxLength={2000}
                     editable={composerActive}
-                    writingDirection="rtl"
                     {...(Platform.OS === 'web'
                       ? {id: 'pi-chat-composer-textarea'}
                       : {})}
@@ -4394,6 +4400,7 @@ const ChatScreen = ({
                 style={styles.offerTimeline}
                 onLayout={syncExclusiveSliderMeasure}
                 {...exclusiveMonthsPanResponder.panHandlers}>
+                <NoBackSwipeZone />
                 <View style={styles.offerTimelineTrack} />
                 <View
                   style={[styles.offerTimelineActive, timelineActiveStyle]}
@@ -4683,6 +4690,36 @@ const ChatScreen = ({
         avatarUri={profileAvatarUrl}
         phone={peerPhone}
         subscriptionType={resolvedDisplay}
+        reportTarget={
+          !isProfessionalUpdatesThread && otherUserEmail
+            ? {user: otherUserEmail, name: displayName, imageUrl: profileAvatarUrl}
+            : null
+        }
+        conversationId={conversationId}
+        currentUser={currentUser}
+        onBlocked={() => {
+          setShowPeerContactDetails(false);
+          onClose?.();
+        }}
+      />
+      <ContentReportModal
+        visible={!!reportMessage}
+        onClose={() => setReportMessage(null)}
+        target={
+          reportMessage
+            ? {
+                user: reportMessage.senderId || otherUserEmail,
+                name: isGroupThread
+                  ? senderNameByEmail.get(
+                      String(reportMessage.senderId || '').trim().toLowerCase(),
+                    )
+                  : displayName,
+              }
+            : null
+        }
+        content={{type: 'chat', id: reportMessage?.id}}
+        currentUser={currentUser}
+        onBlocked={() => (isGroupThread ? fetchMessages() : onClose?.())}
       />
 
       <ChatGroupManageModal
@@ -4774,8 +4811,6 @@ const ChatScreen = ({
               onChangeText={setGroupDescDraft}
               multiline
               maxLength={2000}
-              textAlign={hebrewTextAlign}
-              writingDirection="rtl"
               {...(Platform.OS === 'web' ? {id: 'pi-group-desc-input'} : {})}
             />
           </View>
@@ -5156,6 +5191,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: 'Rubik-Regular',
     textAlignVertical: 'top',
+    ...physicalRightInputStyle,
     backgroundColor: 'rgba(0,0,0,0.2)',
   },
   groupAddMembersBtnWrap: {
@@ -5230,8 +5266,9 @@ const styles = StyleSheet.create({
     ...physicalRightInputStyle,
   },
   addMembersSearchIcon: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
-    right: 14,
+    left: 14,
     zIndex: 1,
   },
   addMembersChipsSection: {
@@ -5262,9 +5299,10 @@ const styles = StyleSheet.create({
     height: 64,
   },
   addMembersChipRemove: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
     top: -4,
-    left: -4,
+    right: -4,
     width: 22,
     height: 22,
     borderRadius: 11,
@@ -5831,12 +5869,11 @@ const styles = StyleSheet.create({
     ...forceLtrStyle,
   },
   bubbleTimeMetaInline: {
-    flexDirection: 'row',
+    ...forceLtrRowStyle,
     alignItems: 'center',
     gap: 3,
     alignSelf: flexStart,
     marginTop: 4,
-    ...forceLtrStyle,
   },
   exclusiveStatusBanner: {
     alignSelf: 'stretch',
@@ -5955,11 +5992,10 @@ const styles = StyleSheet.create({
     paddingTop: 28,
     paddingBottom: 7,
     paddingHorizontal: 10,
-    flexDirection: 'row',
+    ...forceLtrRowStyle,
     alignItems: 'center',
     justifyContent: 'flex-end',
     gap: 3,
-    ...forceLtrStyle,
   },
   sharedMediaCaptionBar: {
     position: 'absolute',
@@ -5984,12 +6020,11 @@ const styles = StyleSheet.create({
     textShadowRadius: 2,
   },
   chatPhotoTimeMeta: {
-    flexDirection: 'row',
+    ...forceLtrRowStyle,
     alignItems: 'center',
     justifyContent: 'flex-end',
     gap: 3,
     width: '100%',
-    ...forceLtrStyle,
   },
   chatPhotoTimeText: {
     color: '#FFFFFF',
@@ -6146,10 +6181,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 8,
     ...(Platform.OS === 'web' ? {right: 12} : {left: 12}),
-    flexDirection: 'row',
+    ...forceLtrRowStyle,
     alignItems: 'center',
     gap: 3,
-    ...forceLtrStyle,
   },
   bubbleTimeText: {
     color: 'rgba(55,53,72,0.7)',
@@ -6371,8 +6405,7 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 14,
     lineHeight: 18,
-    textAlign: hebrewTextAlign,
-    writingDirection: 'rtl',
+    ...physicalRightInputStyle,
     backgroundColor: 'transparent',
     ...(Platform.OS === 'ios' && {
       paddingTop: 2,

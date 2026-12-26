@@ -1,5 +1,6 @@
 import React, {useRef, useState, useMemo, useCallback, useEffect} from 'react';
 import {View, Text, StyleSheet, PanResponder, Platform} from 'react-native';
+import {NoBackSwipeZone} from '../NoBackSwipeZone';
 import {getRangeSliderPercentFromEvent, rangeSliderFillRtlVisualStyle, rangeSliderThumbRtlVisualStyle, touchPercentToRangeValuePercent} from '../../utils/rtlLayout';
 
 import {LinearGradient} from 'expo-linear-gradient';
@@ -296,6 +297,7 @@ export const AgeRangeSlider = ({
         onTouchMove={IS_WEB ? webTouchMove : undefined}
         onTouchEnd={IS_WEB ? webTouchEnd : undefined}
         collapsable={false}>
+        <NoBackSwipeZone />
         <View style={styles.sliderTrack}>
           <LinearGradient
             colors={TRACK_GRADIENT}

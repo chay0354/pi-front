@@ -45,7 +45,8 @@ import {
 } from '../utils/api';
 import {ContextHook} from '../hooks/ContextHook';
 import * as ImagePicker from 'expo-image-picker';
-import * as FileSystem from 'expo-file-system';
+// SDK 54: the classic API (uploadAsync, cacheDirectory, copyAsync...) lives in /legacy.
+import * as FileSystem from 'expo-file-system/legacy';
 import {getUserProfileImageUrl, logProfilePic, DEFAULT_PI_PROFILE_AVATAR} from '../utils/userProfileImage';
 import {normalizeChatAvatarUrl} from '../utils/chatAvatar';
 import {
@@ -2432,7 +2433,9 @@ const styles = StyleSheet.create({
     paddingTop: 54,
     paddingBottom: 10,
   },
-  headerBtn: {padding: 0, marginLeft: 10},
+  // Both sides: under Yoga 3 a one-sided margin in this row-reverse header
+  // flipped to the inner side and the plus touched the screen edge.
+  headerBtn: {padding: 0, marginHorizontal: 16},
   headerBackBtn: {
     width: 44,
     height: 44,
@@ -2465,15 +2468,18 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     paddingVertical: 10,
-    paddingLeft: 16,
-    paddingRight: 44,
+    // Android swaps left/right padding under RTL, which ran the placeholder
+    // under the search icon; keep room for the icon on both sides there.
+    ...(Platform.OS === 'android'
+      ? {paddingHorizontal: 44}
+      : {paddingLeft: 16, paddingRight: 44}),
     color: '#fff',
     fontSize: 20,
     letterSpacing: 0.2,
     fontFamily: 'Rubik-Regular',
     ...physicalRightInputStyle,
   },
-  searchIcon: {position: 'absolute', right: 16},
+  searchIcon: {position: 'absolute', left: 16},
   phonePeopleBlock: {
     width: '100%',
     backgroundColor: '#2B2A39',
@@ -2671,8 +2677,9 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   chatUnreadBadge: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
-    left: 16,
+    right: 16,
     top: 12,
     minWidth: 24,
     height: 24,
@@ -2808,8 +2815,9 @@ const styles = StyleSheet.create({
     borderColor: GOLD,
   },
   ncSearchClearInside: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
-    left: 8,
+    right: 8,
     top: 0,
     bottom: 0,
     width: 44,
@@ -2839,7 +2847,7 @@ const styles = StyleSheet.create({
   ncSearchInputPadClear: {
     paddingLeft: 52,
   },
-  ncSearchIcon: {position: 'absolute', right: 14, zIndex: 1},
+  ncSearchIcon: {position: 'absolute', left: 14, zIndex: 1},
   ncBrokerSearchError: {
     color: '#E57373',
     fontSize: 13,
@@ -3014,13 +3022,11 @@ const styles = StyleSheet.create({
     fontSize: 20,
     letterSpacing: 0.2,
     fontFamily: 'Rubik-Regular',
-    direction: 'rtl',
-    textAlign: hebrewTextAlign,
+    ...physicalRightInputStyle,
     borderBottomWidth: 1,
     borderBottomColor: '#8C85B3',
     paddingBottom: 4,
     paddingTop: 0,
-    writingDirection: 'rtl',
   },
   ncGroupCameraBtn: {
     width: 60,
@@ -3094,9 +3100,10 @@ const styles = StyleSheet.create({
   },
   ncChipAvatarImg: {width: '100%', height: '100%'},
   ncChipRemove: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
     bottom: 0,
-    right: 0,
+    left: 0,
     width: 22,
     height: 22,
     borderRadius: 11,

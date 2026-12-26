@@ -9,7 +9,8 @@ import {
   View,
 } from 'react-native';
 import {WebView} from 'react-native-webview';
-import * as FileSystem from 'expo-file-system';
+// SDK 54: the classic API (uploadAsync, cacheDirectory, copyAsync...) lives in /legacy.
+import * as FileSystem from 'expo-file-system/legacy';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 

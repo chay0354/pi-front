@@ -9,6 +9,7 @@ import {
   PanResponder,
   Platform,
 } from 'react-native';
+import {NoBackSwipeZone} from '../components/NoBackSwipeZone';
 import {LinearGradient} from 'expo-linear-gradient';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {FigmaCheckbox} from '../components/FigmaCheckbox';
@@ -16,9 +17,10 @@ import FilterSaveButton from '../components/FilterSaveButton';
 import FilterScreenBackBar from '../components/FilterScreenBackBar';
 import {
   flexStart,
-  forceLtrStyle,
+  forceLtrRowStyle,
   getRangeSliderPercentFromEvent,
   getSheetBottomInset,
+  ltrRight,
   rangeSliderFillRtlVisualStyle,
   rangeSliderThumbRtlVisualStyle,
   touchPercentToRangeValuePercent,
@@ -304,6 +306,7 @@ const PreferencesFilterScreen = ({initialFilter, onClose, onSave}) => {
           }}
           {...panResponder.panHandlers}
           collapsable={false}>
+          <NoBackSwipeZone />
           <View style={styles.sliderTrack}>
             <LinearGradient
               colors={TRACK_GRADIENT}
@@ -426,10 +429,9 @@ const styles = StyleSheet.create({
     textAlign: 'left',
   },
   genderRow: {
-    flexDirection: 'row',
+    ...forceLtrRowStyle,
     gap: 10,
     marginBottom: 24,
-    ...forceLtrStyle,
   },
   genderPillWrap: {
     flex: 1,
@@ -466,7 +468,7 @@ const styles = StyleSheet.create({
   },
   genderDot: {
     position: 'absolute',
-    right: 8,
+    ...ltrRight(8),
     top: '50%',
     marginTop: -10,
     width: 20,

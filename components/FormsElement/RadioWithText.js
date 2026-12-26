@@ -11,7 +11,13 @@ import {
 import {Divider} from './Divider';
 import {Colors} from '../../constants/styles';
 import {RadioIcon} from './RadioIcon';
-import {flexStart, hebrewTextAlign} from '../../utils/rtlLayout';
+import {
+  flexStart,
+  hebrewTextAlign,
+  inheritedLtrRowStyle,
+} from '../../utils/rtlLayout';
+
+const ANDROID_RTL = Platform.OS === 'android' && I18nManager.isRTL;
 
 export const RadioWithText = ({
   isNotLastIndex,
@@ -33,6 +39,8 @@ export const RadioWithText = ({
   leftIcon,
   /** Compact row chip (e.g. מ״ר / דונם) — do not stretch to 100% width. */
   inline = false,
+  /** Inside a left-to-right options row: check on the left, label after it. */
+  ltr = false,
 }) => {
   const rowJustify = flexStart;
   return (
@@ -42,6 +50,7 @@ export const RadioWithText = ({
           styles.radioOption,
           inline && styles.radioOptionInline,
           {justifyContent: rowJustify},
+          ltr && inheritedLtrRowStyle,
           {paddingBottom: isNotLastIndex && !children ? 20 : 0},
           radioOptionStyle,
           Platform.OS === 'web' && {cursor: 'pointer'},
@@ -65,6 +74,7 @@ export const RadioWithText = ({
             styles.radioOptionText,
             inline && styles.radioOptionTextInline,
             {textAlign: hebrewTextAlign, writingDirection: 'rtl'},
+            ltr && ANDROID_RTL && {textAlign: 'right'},
           ]}>
           {title}
           {isRequired && <Text style={styles.requiredStar}>*</Text>}

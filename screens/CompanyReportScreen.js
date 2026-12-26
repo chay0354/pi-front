@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   View,
   Text,
@@ -13,7 +13,8 @@ import {
 import {LinearGradient} from 'expo-linear-gradient';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {FigmaCheckbox} from '../components/FigmaCheckbox';
-import {submitCompanyReport} from '../utils/api';
+import {blockUser, submitCompanyReport} from '../utils/api';
+import {useAndroidKeyboardPadding} from '../utils/androidModalKeyboard';
 import {flexStart} from '../utils/rtlLayout';
 
 // Figma 15:9841 — חברה | 10:35105 — professional | 34:9182 — broker
@@ -85,7 +86,24 @@ const REASONS_BROKER = [
   {key: 'other', label: 'סיבה אחרת'},
 ];
 
+/** A comment, a chat message or a story. */
+const REASONS_CONTENT = [
+  {key: 'offensive_content', label: 'תוכן פוגעני'},
+  {key: 'harassment', label: 'הטרדה או איומים'},
+  {key: 'sexual_content', label: 'תוכן מיני'},
+  {key: 'spam', label: 'ספאם'},
+  {key: 'fraud', label: 'זו הונאה'},
+  {key: 'other', label: 'סיבה אחרת'},
+];
+
+const CONTENT_TITLES = {
+  comment: 'דווח על תגובה זו',
+  chat: 'דווח על שיחה זו',
+  story: 'דווח על סטורי זה',
+};
+
 function reasonsConfigForSubject(reportSubjectType) {
+  if (reportSubjectType === 'content') return REASONS_CONTENT;
   if (reportSubjectType === 'broker') return REASONS_BROKER;
   if (reportSubjectType === 'professional') return REASONS_PROFESSIONAL;
   if (reportSubjectType === 'bnb') return REASONS_BNB;
@@ -97,19 +115,35 @@ function emailLooksValid(s) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t);
 }
 
+/** Alert arguments for what onSubmittedSuccessfully was given. */
+export function reportDoneAlert({reported, blocked}) {
+  const blockedText =
+    'לא תראו יותר תוכן והודעות של המשתמש. אפשר לבטל את החסימה בהגדרות.';
+  if (reported && blocked) return ['הדיווח התקבל והמשתמש נחסם', blockedText];
+  if (blocked) return ['המשתמש נחסם', blockedText];
+  return ['הדיווח התקבל', 'תודה, נבדוק אותו בהקדם.'];
+}
+
 const CompanyReportScreen = ({
   onClose,
-  /** Called after report is saved; parent should navigate back and show success UI. */
+  /** Called with {reported, blocked}; parent should navigate back and show success UI. */
   onSubmittedSuccessfully,
   reportedSubscriptionId,
   reportedListingId = null,
   companyDisplayName = '',
-  /** 'company' | 'professional' | 'broker' — reasons list and API subject_type */
+  /** 'company' | 'professional' | 'broker' | 'bnb' | 'content' — reasons list and API subject_type */
   reportSubjectType = 'company',
+  /** For 'content': who wrote it (account id or chat e-mail) and which item. */
+  reportedUser = null,
+  contentType = null,
+  contentId = null,
+  /** {user, name, imageUrl}: adds "block this user" to the list. */
+  blockTarget = null,
   currentUser = null,
 }) => {
   const insets = useSafeAreaInsets();
   const bottomInset = Math.max(insets.bottom, 12);
+  const keyboard = useAndroidKeyboardPadding();
 
   const reasonsList = useMemo(
     () => reasonsConfigForSubject(reportSubjectType),
@@ -130,6 +164,10 @@ const CompanyReportScreen = ({
   const [reporterPhone, setReporterPhone] = useState('');
   const [reporterEmail, setReporterEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [blockSelected, setBlockSelected] = useState(false);
+  /** The report went through but blocking failed: don't send it twice. */
+  const reportedRef = useRef(false);
+  const canBlock = Boolean(blockTarget?.user && currentUser?.id);
 
   useEffect(() => {
     const u = currentUser;
@@ -153,6 +191,9 @@ const CompanyReportScreen = ({
   );
 
   const screenTitle = useMemo(() => {
+    if (reportSubjectType === 'content') {
+      return CONTENT_TITLES[contentType] || 'דווח';
+    }
     if (reportSubjectType === 'broker') {
       return 'דווח על מתווך זה';
     }
@@ -164,29 +205,55 @@ const CompanyReportScreen = ({
       return n ? `דווח על ${n}` : 'דווח על מתווך זו';
     }
     return 'דווח על חברה זו';
-  }, [reportSubjectType, companyDisplayName]);
+  }, [reportSubjectType, companyDisplayName, contentType]);
 
   const toggleReason = useCallback(key => {
     setReasons(prev => ({...prev, [key]: !prev[key]}));
   }, []);
 
+  const willBlock = canBlock && blockSelected;
+  const hasReport = useMemo(
+    () => selectedKeys.length > 0 || String(description).trim().length > 0,
+    [selectedKeys.length, description],
+  );
   const canSubmit = useMemo(() => {
-    const hasReasonOrDesc =
-      selectedKeys.length > 0 || String(description).trim().length > 0;
+    if (!hasReport) return willBlock;
     return (
-      hasReasonOrDesc &&
-      String(reporterName).trim().length > 0 &&
-      emailLooksValid(reporterEmail)
+      String(reporterName).trim().length > 0 && emailLooksValid(reporterEmail)
     );
-  }, [selectedKeys.length, description, reporterName, reporterEmail]);
+  }, [hasReport, willBlock, reporterName, reporterEmail]);
 
   const handleSubmit = async () => {
     if (!canSubmit || submitting) return;
-    if (!emailLooksValid(reporterEmail)) {
+    if (hasReport && !emailLooksValid(reporterEmail)) {
       Alert.alert('', 'נא להזין כתובת דוא״ל תקינה');
       return;
     }
     setSubmitting(true);
+    const finish = async () => {
+      if (willBlock) {
+        try {
+          await blockUser(blockTarget.user, {
+            name: blockTarget.name,
+            imageUrl: blockTarget.imageUrl,
+          });
+        } catch (err) {
+          setSubmitting(false);
+          Alert.alert('', err?.message || 'החסימה נכשלה. נסו שוב.');
+          return;
+        }
+      }
+      setSubmitting(false);
+      if (typeof onSubmittedSuccessfully === 'function') {
+        onSubmittedSuccessfully({reported: hasReport, blocked: willBlock});
+      } else {
+        onClose?.();
+      }
+    };
+    if (!hasReport || reportedRef.current) {
+      await finish();
+      return;
+    }
     const reporterSubscriptionId =
       currentUser?.id && String(currentUser.id).trim()
         ? String(currentUser.id).trim()
@@ -199,7 +266,12 @@ const CompanyReportScreen = ({
             ? 'professional'
             : reportSubjectType === 'bnb'
               ? 'bnb'
-              : 'company',
+              : reportSubjectType === 'content'
+                ? 'content'
+                : 'company',
+      reportedUser,
+      contentType,
+      contentId,
       reportedSubscriptionId,
       reportedListingId,
       companyDisplayName,
@@ -210,20 +282,22 @@ const CompanyReportScreen = ({
       reporterEmail: String(reporterEmail).trim(),
       reporterSubscriptionId,
     });
-    setSubmitting(false);
     if (res.success) {
-      if (typeof onSubmittedSuccessfully === 'function') {
-        onSubmittedSuccessfully();
-      } else {
-        onClose?.();
-      }
+      reportedRef.current = true;
+      await finish();
       return;
     }
+    setSubmitting(false);
     Alert.alert('', res.error || 'שגיאה בשליחת הדיווח');
   };
 
   return (
-    <View style={[styles.container, {paddingBottom: bottomInset}]}>
+    <View
+      style={[
+        styles.container,
+        {paddingBottom: keyboard.paddingBottom || bottomInset},
+      ]}
+      onLayout={keyboard.onLayout}>
       <View style={{height: insets.top}} />
       <TouchableOpacity
         activeOpacity={0.7}
@@ -252,6 +326,15 @@ const CompanyReportScreen = ({
               <Text style={styles.checkLabel}>{r.label}</Text>
             </TouchableOpacity>
           ))}
+          {canBlock ? (
+            <TouchableOpacity
+              style={styles.checkRow}
+              onPress={() => setBlockSelected(prev => !prev)}
+              activeOpacity={0.8}>
+              <FigmaCheckbox checked={blockSelected} />
+              <Text style={styles.checkLabel}>חסום את המשתמש</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
 
         <View style={styles.divider} />

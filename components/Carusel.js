@@ -229,14 +229,17 @@ const CarouselCategoryItem = memo(function CarouselCategoryItem({
   item,
   itemWidth,
   virtualIndex,
-  virtualCenterIndex,
+  /**
+   * Ref, not a value: re-rendering a card when the center changes writes the JS
+   * copy of its opacities, taken mid-scroll, over the settled native ones. On
+   * Android that left a faded center picture on top of the side card.
+   */
+  centerIndexRef,
   onCategorySelect,
   scrollToVirtualIndex,
   scrollAnim,
   viewportWidth,
 }) {
-  const isCenter = virtualIndex === virtualCenterIndex;
-
   // All animation — including which image is visible — is driven by scrollAnim
   // on the native thread. No JS state is used for image selection, so there is
   // no flash when an item crosses the center point mid-scroll.
@@ -305,12 +308,18 @@ const CarouselCategoryItem = memo(function CarouselCategoryItem({
     }, [virtualIndex, itemWidth, viewportWidth, scrollAnim]);
 
   const onPress = useCallback(() => {
-    if (!isCenter) {
+    if (virtualIndex !== centerIndexRef.current) {
       scrollToVirtualIndex(virtualIndex);
       return;
     }
     onCategorySelect?.(item.id);
-  }, [isCenter, virtualIndex, onCategorySelect, scrollToVirtualIndex, item.id]);
+  }, [
+    centerIndexRef,
+    virtualIndex,
+    onCategorySelect,
+    scrollToVirtualIndex,
+    item.id,
+  ]);
 
   return (
     <TouchableOpacity
@@ -357,6 +366,8 @@ const Carusel = ({
   categoriesList = userCategories,
   onCategorySelect,
   initialCategoryId = null,
+  /** False while another screen covers Home. Coming back re-snaps the carousel. */
+  isActive = true,
 }) => {
   const {width: screenWidth} = useWindowDimensions();
   const list =
@@ -390,6 +401,8 @@ const Carusel = ({
   virtualCenterIndexRef.current = initialVirtualIndex;
   const [virtualCenterIndex, setVirtualCenterIndex] =
     useState(initialVirtualIndex);
+  const renderedCenterIndexRef = useRef(virtualCenterIndex);
+  renderedCenterIndexRef.current = virtualCenterIndex;
   const onCategorySelectRef = useRef(onCategorySelect);
   onCategorySelectRef.current = onCategorySelect;
 
@@ -398,6 +411,18 @@ const Carusel = ({
   if (!scrollAnimRef.current) {
     scrollAnimRef.current = new Animated.Value(0);
   }
+  // The scroll value is driven on the native thread, so by default its JS copy
+  // never moves. When Home comes back after another screen (or a list
+  // re-renders), RN 0.81 re-attaches the animated nodes from that stale JS
+  // copy: the native value jumps away from the real scroll offset and every
+  // card shows half-faded until the next swipe. A listener keeps the JS copy
+  // in step with the native value.
+  useEffect(() => {
+    const value = scrollAnimRef.current;
+    if (Platform.OS === 'web' || !value) return undefined;
+    const id = value.addListener(() => {});
+    return () => value.removeListener(id);
+  }, []);
 
   const emitCategorySelect = useCallback(id => {
     onCategorySelectRef.current?.(id);
@@ -689,6 +714,25 @@ const Carusel = ({
     return Math.abs(scrollPosition - prev.x) / elapsed;
   }, []);
 
+  const settleTimerRef = useRef(null);
+  useEffect(() => () => clearTimeout(settleTimerRef.current), []);
+
+  /** Android: once the carousel rests on a card, put every layer at that card. */
+  const resyncWhenSettled = useCallback(
+    scrollPosition => {
+      if (Platform.OS !== 'android') return;
+      clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = setTimeout(() => {
+        if (isDraggingRef.current) return;
+        const snapX = Math.round(scrollPosition / itemWidth) * itemWidth;
+        if (Math.abs(scrollPosition - snapX) <= SNAP_POSITION_EPSILON) {
+          scrollAnimRef.current.setValue(snapX);
+        }
+      }, 120);
+    },
+    [itemWidth],
+  );
+
   const updateLitCenterDuringScroll = useCallback(
     (scrollPosition, velocity) => {
       // iOS: update on every frame (current behavior).
@@ -721,6 +765,7 @@ const Carusel = ({
       previousScrollXRef.current = scrollPosition;
       lastScrollSampleRef.current = {x: scrollPosition, t: now};
       lastScrollPositionRef.current = scrollPosition;
+      resyncWhenSettled(scrollPosition);
 
       if (isProgrammaticScrollRef.current || isSnappingRef.current) {
         return;
@@ -744,6 +789,7 @@ const Carusel = ({
       repositionInfiniteLoopIfNeeded(scrollPosition);
     },
     [
+      resyncWhenSettled,
       updateLitCenterDuringScroll,
       repositionInfiniteLoopIfNeeded,
       scrollVelocityPxPerMs,
@@ -876,6 +922,39 @@ const Carusel = ({
     setVirtualCenterIndex(initialVirtualIndex);
   }, [categoryIdsKey, initialVirtualIndex]);
 
+  // Back on Home (e.g. a quick profile -> Home): an interrupted snap could
+  // leave the carousel between items, or the native-driven scroll value out of
+  // step with the real offset, so every card showed half-faded. Re-snap to the
+  // current center instantly; jumpToScrollX also re-syncs the scroll value.
+  const wasActiveRef = useRef(isActive);
+  const itemWidthRef = useRef(itemWidth);
+  itemWidthRef.current = itemWidth;
+  useEffect(() => {
+    const wasActive = wasActiveRef.current;
+    wasActiveRef.current = isActive;
+    if (!isActive || wasActive || Platform.OS === 'web') return undefined;
+    const resnap = () => {
+      if (!hasInitialScrollDone.current) return;
+      jumpToScrollX(
+        nativeCarouselSnapScrollX(
+          virtualCenterIndexRef.current,
+          itemWidthRef.current,
+        ),
+        false,
+      );
+    };
+    let f2;
+    const f1 = requestAnimationFrame(() => {
+      f2 = requestAnimationFrame(resnap);
+    });
+    const late = setTimeout(resnap, 350);
+    return () => {
+      cancelAnimationFrame(f1);
+      if (f2) cancelAnimationFrame(f2);
+      clearTimeout(late);
+    };
+  }, [isActive, jumpToScrollX]);
+
   useEffect(() => {
     if (viewportWidth <= 0 || initialCategoryId == null) {
       return;
@@ -960,7 +1039,7 @@ const Carusel = ({
             item={item}
             itemWidth={itemWidth}
             virtualIndex={virtualIndex}
-            virtualCenterIndex={virtualCenterIndex}
+            centerIndexRef={renderedCenterIndexRef}
             onCategorySelect={emitCategorySelect}
             scrollToVirtualIndex={scrollToVirtualIndex}
             scrollAnim={scrollAnimRef.current}

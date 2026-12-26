@@ -31,14 +31,14 @@ export const AccommodationOffers = ({
       />
       <DateSelection
         title={'תאריך כניסה'}
-        date={checkInDate || '20.12.25'}
+        date={checkInDate || 'בחרו תאריך'}
         onPress={safeSetCheckInDate}
         isDivider={true}
       />
       <DateSelection
         style={{marginTop: 20}}
         title={'תאריך יציאה'}
-        date={checkOutDate || '20.12.25'}
+        date={checkOutDate || 'בחרו תאריך'}
         onPress={safeSetCheckOutDate}
       />
     </FormContainer>

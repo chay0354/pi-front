@@ -18,9 +18,17 @@ import {
   BackHandler,
   Animated,
 } from 'react-native';
+import {closeTopAndroidPanel} from './utils/androidBack';
+import './utils/hebrewAlert';
 import {forceRtlStyle} from './utils/rtlLayout';
 import ErrorBoundary from './components/ErrorBoundary';
 import OfflineBanner from './components/OfflineBanner';
+import {
+  startAnalytics,
+  syncAnalyticsUser,
+  track,
+  trackScreen,
+} from './utils/analytics';
 import {
   getCurrentUser as getCurrentUserFromStorage,
   setCurrentUserStorage,
@@ -78,8 +86,10 @@ import {
   FavoritesScreen,
   PropertyAlertsScreen,
   FeedbackSuggestionScreen,
+  ElevateVisionScreen,
   SupportChatScreen,
   TermsOfUseScreen,
+  PrivacyPolicyScreen,
   AccessibilityStatementScreen,
   AccessibilityMenuScreen,
   ProjectMarketerPlanScreen,
@@ -90,6 +100,7 @@ import {
   AgencyMemberListingsScreen,
 } from './screens';
 import CompanyReportSuccessModal from './components/CompanyReportSuccessModal';
+import {reportDoneAlert} from './screens/CompanyReportScreen';
 import PublishSuccessToast from './components/PublishSuccessToast';
 import {ContextHook} from './hooks/ContextHook';
 import {
@@ -114,6 +125,7 @@ import {
 import {
   getChatUnreadCount,
   getListings,
+  loadBlockedUsers,
   getListingPreview,
   getCurrentUser,
   getSubscription,
@@ -148,6 +160,13 @@ import {SafeAreaProvider} from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+/** Account that received the contact (analytics only). A listing's own id is not an account. */
+const contactTargetId = u => {
+  const id =
+    u?.subscription_id || u?.owner_id || (isAdsListingRecord(u) ? null : u?.id);
+  return id ? String(id) : undefined;
+};
 
 const screenName = {
   home: 'home',
@@ -219,8 +238,10 @@ const screenName = {
   favorites: 'favorites',
   propertyAlerts: 'propertyAlerts',
   feedbackSuggestion: 'feedbackSuggestion',
+  elevateVision: 'elevateVision',
   supportChat: 'supportChat',
   termsOfUse: 'termsOfUse',
+  privacyPolicy: 'privacyPolicy',
   accessibilityMenu: 'accessibilityMenu',
   accessibilityStatement: 'accessibilityStatement',
   selectedProjects: 'selectedProjects',
@@ -439,13 +460,26 @@ function App() {
     return defaultScreen;
   }, []);
 
+  /**
+   * The phone's Back must leave a screen exactly like its own arrow, which also
+   * clears that screen's state (which posts the feed shows, the open chat...).
+   */
+  const screenBackRef = useRef({});
+  const onScreenBack = (screen, close) => {
+    screenBackRef.current[screen] = close;
+    return close;
+  };
+
   useEffect(() => {
     if (Platform.OS === 'web') return undefined;
     const onBackPress = () => {
+      if (closeTopAndroidPanel()) return true;
       if (currentScreen === screenName.home) {
         return false; // let the OS handle it (minimize/exit confirmation)
       }
-      goBack();
+      const closeScreen = screenBackRef.current[currentScreen];
+      if (closeScreen) closeScreen();
+      else goBack();
       return true;
     };
     const subscription = BackHandler.addEventListener(
@@ -675,6 +709,16 @@ function App() {
   const setFeedFilterKey = useCallback((key, value) => {
     setFeedFilters(prev => ({...prev, [key]: value}));
   }, []);
+
+  /** A filter sheet saved with a value is one property search; clearing it is not. */
+  const trackFilterSearch = (filter, value) => {
+    if (value == null) return;
+    track('property_search', {
+      method: 'filter',
+      filter,
+      category: selectedCategory != null ? Number(selectedCategory) : undefined,
+    });
+  };
 
   useEffect(() => {
     AsyncStorage.getItem(TIKTOK_SIDEBAR_FILTERS_STORAGE_KEY)
@@ -952,6 +996,10 @@ function App() {
     setShowTermsGate(false);
   }, []);
 
+  useEffect(() => {
+    loadBlockedUsers(currentUser?.id);
+  }, [currentUser?.id]);
+
   // Load user data, onboarding flag, and last-opened-chat from AsyncStorage on mount
   useEffect(() => {
     const loadUser = async () => {
@@ -992,7 +1040,20 @@ function App() {
     loadUser();
   }, []);
 
+  // Measured only once the terms are accepted (they promise no tracking before that).
+  const analyticsAllowed = appBootstrapDone && !showOnboarding && !showTermsGate;
+  useEffect(() => {
+    if (!analyticsAllowed) return;
+    startAnalytics();
+    syncAnalyticsUser(currentUser);
+  }, [analyticsAllowed, currentUser]);
+  useEffect(() => {
+    if (analyticsAllowed) trackScreen(currentScreen);
+  }, [analyticsAllowed, currentScreen]);
+
   const pendingShareUrlRef = useRef(null);
+  /** The link that opened the app is handled once, not on every re-run below. */
+  const initialUrlHandledRef = useRef(false);
 
   useEffect(() => {
     const handleIncomingUrl = ({url}) => {
@@ -1006,7 +1067,9 @@ function App() {
     const sub = Linking.addEventListener('url', handleIncomingUrl);
     Linking.getInitialURL()
       .then(url => {
-        if (url) handleIncomingUrl({url});
+        if (!url || initialUrlHandledRef.current) return;
+        initialUrlHandledRef.current = true;
+        handleIncomingUrl({url});
       })
       .catch(() => {});
     return () => {
@@ -1327,27 +1390,23 @@ function App() {
   }, []);
 
   const openCompanyReportFromProfile = useCallback(
-    (forcedSubjectType = null) => {
+    (forcedSubjectType = null, creator = null) => {
       const u = profileUser;
-      const sid = u?.subscription_id || u?.owner_id;
+      const sid = u?.subscription_id || u?.owner_id || creator?.id;
       if (!sid) {
         Alert.alert('', 'לא ניתן לשלוח דיווח');
         return;
       }
-      const st = String(u?.subscription_type || '').toLowerCase();
+      const st = String(
+        creator?.type || u?.subscription_type || '',
+      ).toLowerCase();
       const isCompany = st === 'company';
       const isBroker = isBrokerLikeSubscriptionType(st);
       const isProfessional = st === 'professional';
-      // BnB ad profiles open the dedicated drawer for any host account type.
-      if (
-        forcedSubjectType !== 'bnb' &&
-        !isCompany &&
-        !isProfessional &&
-        !isBroker
-      ) {
-        Alert.alert('', 'דיווח זה אינו זמין');
-        return;
-      }
+      // BnB ad profiles, and account types without their own reasons, use BnB's list.
+      const useBnbReasons =
+        forcedSubjectType === 'bnb' ||
+        (!isCompany && !isProfessional && !isBroker);
       const displayName = String(
         u?.creator_name ||
           u?.business_name ||
@@ -1360,14 +1419,16 @@ function App() {
         reportedSubscriptionId: String(sid),
         reportedListingId: u?.id != null ? String(u.id) : null,
         companyDisplayName: displayName,
-        reportSubjectType:
-          forcedSubjectType === 'bnb'
-            ? 'bnb'
-            : isCompany
-              ? 'company'
-              : isBroker
-                ? 'broker'
-                : 'professional',
+        blockTarget: creator?.id
+          ? {user: creator.id, name: creator.name, imageUrl: creator.imageUrl}
+          : null,
+        reportSubjectType: useBnbReasons
+          ? 'bnb'
+          : isCompany
+            ? 'company'
+            : isBroker
+              ? 'broker'
+              : 'professional',
       });
       setShowCompanyReportSuccess(false);
       // Opens over the profile (like the reviews list), not as its own screen:
@@ -1611,7 +1672,7 @@ function App() {
                 <TikTokFeedScreen
                   key={tikTokFeedRefreshKey} // Force remount when refreshKey changes
                   isScreenActive={currentScreen === screenName.tikTokFeed}
-                  onClose={() => {
+                  onClose={onScreenBack(screenName.tikTokFeed, () => {
                     setBnbPublishHostType(null);
                     const catNum =
                       selectedCategory != null
@@ -1630,7 +1691,7 @@ function App() {
                     // goBack pops this feed off history — setCurrentScreen(returnTo)
                     // left tikTokFeed on the stack and caused profile ↔ post loops.
                     goBack(returnTo);
-                  }}
+                  })}
                   onOpenOfficeListing={(category, opts) => {
                     if (category) setSelectedCategory(category);
                     setBnbPublishHostType(opts?.bnbHostType ?? null);
@@ -1981,6 +2042,12 @@ function App() {
                   };
                   setSharedListingForChat(fromFeedListing ? u : null);
                   setSelectedConversation(conversation);
+                  track('contact_made', {
+                    channel: 'chat',
+                    target_id: contactTargetId(u),
+                    target_account_type:
+                      u?.subscription_type || subscriptionTypes.professional,
+                  });
                   setChatReturnScreen(screenName.professionalsDirectory);
                   setCurrentScreen(screenName.chat);
                 }}
@@ -2044,6 +2111,12 @@ function App() {
                   };
                   setSharedListingForChat(fromFeedListing ? u : null);
                   setSelectedConversation(conversation);
+                  track('contact_made', {
+                    channel: 'chat',
+                    target_id: contactTargetId(u),
+                    target_account_type:
+                      u?.subscription_type || subscriptionTypes.professional,
+                  });
                   setChatReturnScreen(screenName.professionalFlyer);
                   setCurrentScreen(screenName.chat);
                 }}
@@ -2053,6 +2126,13 @@ function App() {
                     Alert.alert('', 'אין מספר טלפון');
                     return;
                   }
+                  track('contact_made', {
+                    channel: 'phone',
+                    target_id: contactTargetId(profileUser),
+                    target_account_type:
+                      profileUser?.subscription_type ||
+                      subscriptionTypes.professional,
+                  });
                   Linking.openURL(`tel:${tel.replace(/[^\d+]/g, '')}`).catch(
                     () => Alert.alert('', `חייג ${tel}`),
                   );
@@ -2110,7 +2190,7 @@ function App() {
                       'profile',
                   )
                 }
-                onClose={() => {
+                onClose={onScreenBack(screenName.userProfile, () => {
                   if (profileReviewsList) {
                     setProfileReviewsList(null);
                     setProfileReviewsVariant('reviews');
@@ -2128,7 +2208,7 @@ function App() {
                   setProfileOverviewSnapshot(null);
                   setProfileListingFocusKey('');
                   goBack(profileReturnScreen);
-                }}
+                })}
                 onCall={phone => {
                   const u = profileUser;
                   const tel = String(
@@ -2317,11 +2397,17 @@ function App() {
                           ? 'professional'
                           : 'company'
                   }
+                  blockTarget={companyReportPayload.blockTarget}
                   currentUser={currentUser}
                   onClose={closeCompanyReport}
-                  onSubmittedSuccessfully={() => {
+                  onSubmittedSuccessfully={result => {
                     closeCompanyReport();
-                    setShowCompanyReportSuccess(true);
+                    if (!result.blocked) {
+                      setShowCompanyReportSuccess(true);
+                      return;
+                    }
+                    setCurrentScreen(screenName.home);
+                    Alert.alert(...reportDoneAlert(result));
                   }}
                 />
               </View>
@@ -2370,6 +2456,7 @@ function App() {
                 selectedCategory={selectedCategory}
                 onClose={() => goBack(screenAfterFilter)}
                 onSave={filter => {
+                  trackFilterSearch('city', normalizeCityFeedFilter(filter));
                   setFeedFilters(prev => ({
                     ...prev,
                     city: normalizeCityFeedFilter(filter),
@@ -2392,6 +2479,7 @@ function App() {
                     (Array.isArray(raw) && raw.length === 0)
                       ? null
                       : raw;
+                  trackFilterSearch('apartmentType', next);
                   setFeedFilters(prev => ({...prev, apartmentType: next}));
                 }}
               />
@@ -2402,6 +2490,7 @@ function App() {
                 selectedCategory={selectedCategory}
                 onClose={() => goBack(screenAfterFilter)}
                 onSave={filter => {
+                  trackFilterSearch('rooms', normalizeRoomsFeedFilter(filter));
                   setFeedFilters(prev => ({
                     ...prev,
                     rooms: normalizeRoomsFeedFilter(filter),
@@ -2415,6 +2504,7 @@ function App() {
                 selectedCategory={selectedCategory}
                 onClose={() => goBack(screenAfterFilter)}
                 onSave={filter => {
+                  trackFilterSearch('price', filter);
                   setFeedFilterKey('price', filter);
                 }}
               />
@@ -2425,6 +2515,7 @@ function App() {
                 selectedCategory={selectedCategory}
                 onClose={() => goBack(screenAfterFilter)}
                 onSave={filter => {
+                  trackFilterSearch('type', filter?.type);
                   setFeedFilterKey('type', filter?.type ?? null);
                 }}
               />
@@ -2464,6 +2555,7 @@ function App() {
                 })()}
                 onClose={() => goBack(screenAfterFilter)}
                 onSave={filter => {
+                  trackFilterSearch('office', filter);
                   setFeedFilterKey('office', filter ?? null);
                   setFeedFilterKey('meter', null);
                 }}
@@ -2476,6 +2568,7 @@ function App() {
                 }
                 onClose={() => goBack(screenAfterFilter)}
                 onSave={filter => {
+                  trackFilterSearch('meter', filter?.meter);
                   setFeedFilterKey('meter', filter?.meter ?? null);
                 }}
               />
@@ -2485,6 +2578,7 @@ function App() {
                 initialFilter={feedFilters.donam}
                 onClose={() => goBack(screenAfterFilter)}
                 onSave={filter => {
+                  trackFilterSearch('donam', filter?.minDonam ?? filter?.maxDonam);
                   setFeedFilterKey(
                     'donam',
                     filter &&
@@ -2500,6 +2594,7 @@ function App() {
                 initialFilter={feedFilters.preferences}
                 onClose={() => goBack(screenAfterFilter)}
                 onSave={filter => {
+                  trackFilterSearch('preferences', filter);
                   setFeedFilterKey('preferences', filter ?? null);
                 }}
               />
@@ -2594,11 +2689,11 @@ function App() {
                   }
                   setCurrentScreen(screenName.postEditor);
                 }}
-                onClose={() => {
+                onClose={onScreenBack(screenName.adsForm, () => {
                   setBnbPublishHostType(null);
                   setEditingListing(null);
                   goBack(adsFormReturnScreen);
-                }}
+                })}
                 onPublish={listingData => {
                   const returnScreen = adsFormReturnScreen;
                   const categoryId =
@@ -2634,7 +2729,7 @@ function App() {
                 initialListing={postEditorConfig.editingListing}
                 defaultPostDescription={postEditorConfig.postDescriptionLabel}
                 currentUser={currentUser}
-                onClose={() => {
+                onClose={onScreenBack(screenName.postEditor, () => {
                   setPostEditorConfig(prev => ({
                     ...prev,
                     editingListing: null,
@@ -2642,7 +2737,7 @@ function App() {
                     salesImageAlreadyMirrored: false,
                   }));
                   goBack(postEditorConfig.returnScreen);
-                }}
+                })}
                 onPublish={payload => {
                   const returnScreen = postEditorConfig.returnScreen;
 
@@ -2792,8 +2887,9 @@ function App() {
                     setCompanyPlan(null);
                     setCurrentScreen(screenName.companyPlan);
                   } else if (type === subscriptionTypes.business) {
+                    // Like the website: no plan picker for business, straight to the subscription screen.
                     setCompanyPlan(null);
-                    setCurrentScreen(screenName.businessPlan);
+                    setCurrentScreen(screenName.subscriptionBusiness);
                   } else if (type === subscriptionTypes.professional) {
                     setCurrentScreen(screenName.subscriptionProfessional);
                   } else if (type === subscriptionTypes.projectMarketer) {
@@ -2858,8 +2954,12 @@ function App() {
                   }
                   setCurrentScreen(screenName.feedbackSuggestion);
                 }}
+                onOpenElevateVision={() => setCurrentScreen(screenName.elevateVision)}
                 onOpenSupportChat={() => setCurrentScreen(screenName.supportChat)}
                 onOpenTermsOfUse={() => setCurrentScreen(screenName.termsOfUse)}
+                onOpenPrivacyPolicy={() =>
+                  setCurrentScreen(screenName.privacyPolicy)
+                }
                 onOpenAccessibilityMenu={() =>
                   setCurrentScreen(screenName.accessibilityMenu)
                 }
@@ -2902,6 +3002,11 @@ function App() {
                 onClose={() => setCurrentScreen(screenName.settings)}
               />
             )}
+            {currentScreen === screenName.privacyPolicy && (
+              <PrivacyPolicyScreen
+                onClose={() => goBack(screenName.settings)}
+              />
+            )}
             {currentScreen === screenName.termsOfUse && (
               <TermsOfUseScreen
                 onClose={() => setCurrentScreen(screenName.settings)}
@@ -2928,6 +3033,11 @@ function App() {
             {currentScreen === screenName.supportChat && (
               <SupportChatScreen
                 currentUser={currentUser}
+                onClose={() => setCurrentScreen(screenName.settings)}
+              />
+            )}
+            {currentScreen === screenName.elevateVision && (
+              <ElevateVisionScreen
                 onClose={() => setCurrentScreen(screenName.settings)}
               />
             )}
@@ -3224,13 +3334,13 @@ function App() {
             )}
             {currentScreen === screenName.chat && (
               <ChatScreen
-                onClose={() => {
+                onClose={onScreenBack(screenName.chat, () => {
                   setSharedListingForChat(null);
                   setSelectedConversation(null);
                   setChatComposerDraft('');
                   setChatListRefreshKey(k => k + 1);
                   goBack(chatReturnScreen);
-                }}
+                })}
                 sharedListing={sharedListingForChat}
                 conversation={selectedConversation}
                 currentUser={currentUser}
@@ -3364,7 +3474,7 @@ function App() {
             )}
             {currentScreen === screenName.businessPlan && (
               <CompanyPlanScreen
-                title="מנוי לעסקים"
+                title="חשבון לעסקים"
                 onClose={() => setCurrentScreen(screenName.settings)}
                 onSelectPlan={plan => {
                   setCompanyPlan(plan);
@@ -3374,7 +3484,7 @@ function App() {
             )}
             {currentScreen === screenName.subscriptionBusiness && (
               <SubscriptionScreen
-                onClose={() => setCurrentScreen(screenName.businessPlan)}
+                onClose={() => setCurrentScreen(screenName.settings)}
                 onStart={() =>
                   setCurrentScreen(screenName.subscriptionFormBusiness)
                 }

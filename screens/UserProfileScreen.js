@@ -18,6 +18,7 @@ import {
   Dimensions,
   FlatList,
   Platform,
+  I18nManager,
   Alert,
   Share,
   KeyboardAvoidingView,
@@ -52,6 +53,7 @@ import {
   persistLikedListingIds,
   persistUnseenLikedCount,
 } from '../utils/tikTokLikedStorage';
+import {track} from '../utils/analytics';
 import {LinearGradient} from 'expo-linear-gradient';
 import {Divider, SharePostSheet} from '../components';
 import FeedPostPreviewMedia from '../components/FeedPostPreviewMedia';
@@ -77,7 +79,8 @@ import {
   reviewHasStarRating,
 } from '../utils/listingGridCardFigma';
 import {resolveFeedVideoPosterUri, resolveFeedVideoUri} from '../utils/feedVideoPreload';
-import {muxThumbnailUri} from '../utils/videoPlayback';
+import {muxThumbnailUri, resolveAdVideoPlayback} from '../utils/videoPlayback';
+import NativeStreamVideo from '../components/NativeStreamVideo';
 import {supabaseThumbUri} from '../utils/imageThumb';
 import {
   getListingFeedAvatarUrl,
@@ -117,6 +120,7 @@ import {
   subscriptionTypes,
   categoryImages,
 } from '../utils/constant';
+import {useAndroidBack} from '../utils/androidBack';
 import {
   resolveProfileDisplayName,
   resolveProfileEmail,
@@ -127,8 +131,23 @@ import {
   flexStart,
   forceLtrStyle,
   forceRtlStyle,
+  inheritedLtrRowStyle,
+  ltrLeft,
+  pagesRunRtl,
 } from '../utils/rtlLayout';
 
+
+/**
+ * Profile back button: always on the physical left (the chevron points left),
+ * whatever RTL mode the native build starts in. Under forceRTL +
+ * swapLeftAndRightInRTL, `right` is drawn on the left; without the swap it is not.
+ */
+const BACK_BTN_PHYSICAL_LEFT = (() => {
+  if (Platform.OS === 'web') return {left: 10};
+  const c = I18nManager.getConstants?.() || {};
+  const swaps = I18nManager.isRTL && c.doLeftAndRightSwapInRTL !== false;
+  return swaps ? {right: 10, left: undefined} : {left: 10, right: undefined};
+})();
 const TEAL = '#2DD4BF';
 const GOLD = '#ffc40a';
 const CARD_BG = '#252436';
@@ -193,13 +212,36 @@ const isVideoLikeMediaUrl = url => {
  * Profile carousels. Android honors direction:ltr (index 0 at x=0).
  * iOS keeps the first page at the far offset, same as the story pager.
  */
-const heroCarouselListStyle = forceLtrStyle;
+/**
+ * Gallery FlatLists. FlatList (VirtualizedList, RN 0.81) mirrors its scroll
+ * offsets whenever the app is RTL (I18nManager.isRTL). Forcing the list to LTR
+ * made the native scroll and FlatList's math disagree on iOS: the wrong slide
+ * counted as visible (video frozen, dots off) and swiping flipped direction.
+ * iOS lets the list run natively RTL instead (first slide on the right, swipe
+ * right for the next), which FlatList handles itself. Android unchanged.
+ */
+// Android has the same VirtualizedList RTL mirroring, so it runs RTL natively too.
+/** Android draws a dashed border on a flat view as a solid line. */
+const ConstructionStatusLine = () =>
+  Platform.OS === 'android' ? (
+    <View style={styles.constructionStatusDashes}>
+      {Array.from({length: 40}, (_, i) => (
+        <View key={i} style={styles.constructionStatusDash} />
+      ))}
+    </View>
+  ) : (
+    <View style={styles.constructionStatusDottedLine} />
+  );
+
+const heroCarouselListStyle = Platform.OS === 'web' ? forceLtrStyle : null;
 
 function iosPagingOffset(index, count, pageSize) {
   const n = Math.max(1, Number(count) || 1);
   const size = Math.max(1, Number(pageSize) || 1);
   const i = Math.max(0, Math.min(n - 1, Number(index) || 0));
-  if (Platform.OS !== 'ios' || n <= 1) return i * size;
+  if (!pagesRunRtl || n <= 1) return i * size;
+  // Pages run right-to-left (IOS_RTL_PAGER_CONTENT; forced RTL on Android), so
+  // the first page sits at the far end of the content.
   return (n - 1 - i) * size;
 }
 
@@ -208,11 +250,18 @@ function iosPagingIndex(scrollX, count, pageSize) {
   const size = Math.max(1, Number(pageSize) || 1);
   const raw = Math.round((Number(scrollX) || 0) / size);
   const clamped = Math.max(0, Math.min(n - 1, raw));
-  if (Platform.OS !== 'ios' || n <= 1) return clamped;
+  if (!pagesRunRtl || n <= 1) return clamped;
   return n - 1 - clamped;
 }
-/** Dots / counters stay LTR so they match swipe index on native RTL. */
-const heroCarouselDotsStyle = forceLtrStyle;
+
+/** iOS: pages right-to-left (first page at the right, swipe like Hebrew), laid
+ *  out explicitly so it doesn't depend on how the RN version handles RTL
+ *  scrolling. Pair with iosPagingOffset / iosPagingIndex. */
+const IOS_RTL_PAGER_CONTENT =
+  Platform.OS === 'ios' ? {flexDirection: 'row-reverse'} : null;
+/** Dots follow the gallery: on iOS the gallery is a native RTL list (slide 0
+ *  at the right), so its dots run right-to-left too. Android keeps LTR. */
+const heroCarouselDotsStyle = Platform.OS === 'web' ? forceLtrStyle : null;
 
 /** Profile ad hero: resolve playable video from listing + feed payload shapes. */
 const resolveLastAdHeroVideoUri = ad => {
@@ -246,8 +295,90 @@ const resolveLastAdHeroVideoUri = ad => {
   return null;
 };
 
+/**
+ * App: Mux HLS (expo-video) with the uploaded file as fallback.
+ * Web: the single URL as before.
+ */
+const resolveLastAdHeroVideoSources = ad => {
+  const single = resolveLastAdHeroVideoUri(ad);
+  if (Platform.OS === 'web' || !ad) return {uri: single, fallbackUri: null};
+  const playback = resolveAdVideoPlayback(ad);
+  if (!playback.uri) return {uri: single, fallbackUri: null};
+  let fallbackUri = playback.fallbackUri || single || null;
+  if (fallbackUri && String(fallbackUri) === String(playback.uri)) {
+    fallbackUri = null;
+  }
+  return {uri: playback.uri, fallbackUri};
+};
+
 /** Hero / fullscreen ad carousel video — sound on when active; imperative play/pause. */
-const ProfileAdHeroVideo = React.memo(function ProfileAdHeroVideo({
+const ProfileAdHeroVideo = React.memo(function ProfileAdHeroVideo(props) {
+  return Platform.OS === 'web' ? (
+    <ProfileAdHeroVideoWeb {...props} />
+  ) : (
+    <ProfileAdHeroVideoNative {...props} />
+  );
+});
+
+/** iOS/Android: expo-video, Mux HLS with the uploaded file as fallback. */
+function ProfileAdHeroVideoNative({
+  uri,
+  fallbackUri = null,
+  isActive,
+  posterUri,
+  width,
+  resizeMode = ResizeMode.COVER,
+  fillHeight = false,
+  showPlayBadge = true,
+}) {
+  const [hasFrame, setHasFrame] = useState(false);
+  useEffect(() => {
+    setHasFrame(false);
+  }, [uri]);
+
+  const slideStyle = fillHeight
+    ? {
+        width,
+        height: Dimensions.get('window').height,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#000',
+      }
+    : [styles.lastAdImage, {width}];
+
+  return (
+    <View style={slideStyle}>
+      <NativeStreamVideo
+        uri={uri}
+        fallbackUri={fallbackUri}
+        playing={!!isActive}
+        muted={!isActive}
+        loop
+        contentFit={resizeMode === ResizeMode.CONTAIN ? 'contain' : 'cover'}
+        style={fillHeight ? {width: '100%', height: '100%'} : StyleSheet.absoluteFill}
+        onFirstFrame={() => setHasFrame(true)}
+      />
+      {posterUri && (!isActive || !hasFrame) ? (
+        <Image
+          source={{uri: posterUri}}
+          style={StyleSheet.absoluteFill}
+          resizeMode={fillHeight ? 'contain' : 'cover'}
+        />
+      ) : null}
+      {showPlayBadge ? (
+        <View style={styles.lastAdHeroVideoBadge} pointerEvents="none">
+          <MaterialCommunityIcons
+            name="play-circle"
+            size={28}
+            color="rgba(255,255,255,0.9)"
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const ProfileAdHeroVideoWeb = function ProfileAdHeroVideoWeb({
   uri,
   isActive,
   posterUri,
@@ -345,7 +476,7 @@ const ProfileAdHeroVideo = React.memo(function ProfileAdHeroVideo({
       ) : null}
     </View>
   );
-});
+};
 
 const isWeb = Platform.OS === 'web';
 const baseUrl =
@@ -1355,20 +1486,41 @@ const UserProfileScreen = ({
     const viewerId = currentUser?.id || currentUser?.subscription_id || null;
     recordListingContact(listingId, viewerId);
   };
+  const trackContact = channel => {
+    const listingId =
+      isListingFromFeed && user?.id != null ? String(user.id).trim() : '';
+    track('contact_made', {
+      channel,
+      listing_id: listingId || undefined,
+      // Who received it, so leads can be split by profession.
+      target_id: creatorId || undefined,
+      target_account_type:
+        resolvedCreator?.subscription_type ||
+        user?.subscription_type ||
+        undefined,
+    });
+  };
   const handleChatPress = () => {
     if (isOwnProfile) return;
     recordInquiry();
+    trackContact('chat');
     if (typeof onMessage === 'function') onMessage();
   };
   const handleCallPress = () => {
     if (isOwnProfile) return;
     recordInquiry();
+    trackContact('phone');
     if (typeof onCall === 'function') onCall(dialContactPhone);
   };
   const handleReportPress = () => {
+    const reported = {
+      id: creatorId,
+      name: displayName,
+      imageUrl: resolvedCreator?.profile_picture_url || null,
+    };
     // BnB ad profile: dedicated report drawer (Figma 5:413570) for any host type.
     if (isBnbListingAdProfile && typeof onOpenCompanyReport === 'function') {
-      onOpenCompanyReport('bnb');
+      onOpenCompanyReport('bnb', reported);
       return;
     }
     const st = String(
@@ -1376,7 +1528,10 @@ const UserProfileScreen = ({
     ).toLowerCase();
     if (typeof onOpenCompanyReport !== 'function') return;
     // Private users and partners have no dedicated reasons list — reuse BnB's.
-    onOpenCompanyReport(isRateableSubscriptionType(st) ? null : 'bnb');
+    onOpenCompanyReport(isRateableSubscriptionType(st) ? null : 'bnb', {
+      ...reported,
+      type: st,
+    });
   };
   const handleProfileShare = () => {
     const title = String(displayName || '').trim() || 'פרופיל';
@@ -1511,7 +1666,8 @@ const UserProfileScreen = ({
     const mainStill = String(lastAd.main_image_url || '').trim();
     if (mainStill) pushStill(stills, mainStill);
 
-    const videoUri = resolveLastAdHeroVideoUri(lastAd);
+    const {uri: videoUri, fallbackUri: videoFallbackUri} =
+      resolveLastAdHeroVideoSources(lastAd);
     if (videoUri) {
       const posterUri =
         muxThumbnailUri(videoUri, {time: 0, width: 720}) ||
@@ -1519,10 +1675,12 @@ const UserProfileScreen = ({
         stills[0]?.uri ||
         null;
       const filteredStills = stills.filter(
-        s => String(s.uri || '').trim() !== String(videoUri).trim(),
+        s =>
+          String(s.uri || '').trim() !== String(videoUri).trim() &&
+          String(s.uri || '').trim() !== String(videoFallbackUri || '').trim(),
       );
       return [
-        {uri: videoUri, isVideo: true, posterUri},
+        {uri: videoUri, fallbackUri: videoFallbackUri, isVideo: true, posterUri},
         ...filteredStills,
       ];
     }
@@ -1799,7 +1957,7 @@ const UserProfileScreen = ({
           forceLtrStyle,
           {height: POST_GRID_PAGE_HEIGHT},
         ]}
-        contentContainerStyle={forceLtrStyle}>
+        contentContainerStyle={[forceLtrStyle, IOS_RTL_PAGER_CONTENT]}>
         {postGridPages.map((pageItems, pageIndex) => (
           <View
             key={`post-grid-page-${pageIndex}`}
@@ -1937,6 +2095,7 @@ const UserProfileScreen = ({
     scrollLastAdCarouselToIndex(fullScreenImageIndex, false);
     setFullScreenImageModalVisible(false);
   }, [fullScreenImageIndex, scrollLastAdCarouselToIndex]);
+  useAndroidBack(fullScreenImageModalVisible, closeFullScreenImageModal);
 
   useEffect(() => {
     if (!fullScreenImageModalVisible) return;
@@ -2908,7 +3067,7 @@ const UserProfileScreen = ({
       },
       {
         key: 'penthouses',
-        title: 'נטהאוזים',
+        title: 'פנטהאוזים',
         iconKey: 'penthouses',
         area: n(po.penthouse_area),
         price: n(po.penthouse_price),
@@ -3053,7 +3212,7 @@ const UserProfileScreen = ({
           !useFixedListingTopNav && (
             <TouchableOpacity
               onPress={onClose}
-              style={[styles.backBtn, {right: 10}]}
+              style={[styles.backBtn, BACK_BTN_PHYSICAL_LEFT]}
               hitSlop={{top: 20, bottom: 20, left: 20, right: 20}}>
               <MaterialCommunityIcons
                 name="chevron-left"
@@ -3160,6 +3319,7 @@ const UserProfileScreen = ({
                     extraData={`${lastAdImageIndex}-${fullScreenImageModalVisible}`}
                     horizontal
                     pagingEnabled
+                    // iOS runs RTL natively (heroCarouselListStyle); offsets stay plain.
                     inverted={false}
                     style={heroCarouselListStyle}
                     contentContainerStyle={heroCarouselListStyle}
@@ -3167,11 +3327,7 @@ const UserProfileScreen = ({
                     initialScrollIndex={0}
                     getItemLayout={(_, index) => ({
                       length: lastAdCardWidth,
-                      offset: iosPagingOffset(
-                        index,
-                        lastAdImages.length,
-                        lastAdCardWidth,
-                      ),
+                      offset: index * lastAdCardWidth,
                       index,
                     })}
                     viewabilityConfig={lastAdViewabilityConfig}
@@ -3183,6 +3339,7 @@ const UserProfileScreen = ({
                           <View style={{width: lastAdCardWidth}}>
                             <ProfileAdHeroVideo
                               uri={item.uri}
+                              fallbackUri={item.fallbackUri || null}
                               isActive={
                                 index === lastAdImageIndex &&
                                 !fullScreenImageModalVisible
@@ -3198,6 +3355,7 @@ const UserProfileScreen = ({
                         <View style={{width: lastAdCardWidth}}>
                           <Image
                             source={{uri: item.uri}}
+                              resizeMethod="resize"
                             style={[
                               styles.lastAdImage,
                               {width: lastAdCardWidth},
@@ -3608,11 +3766,7 @@ const UserProfileScreen = ({
                                       </Text>
                                     </View>
                                     {isNotLast ? (
-                                      <View
-                                        style={
-                                          styles.constructionStatusDottedLine
-                                        }
-                                      />
+                                      <ConstructionStatusLine />
                                     ) : null}
                                   </React.Fragment>
                                 );
@@ -3674,11 +3828,7 @@ const UserProfileScreen = ({
                                             </Text>
                                           </View>
                                           {isNotLast ? (
-                                            <View
-                                              style={
-                                                styles.constructionStatusDottedLine
-                                              }
-                                            />
+                                            <ConstructionStatusLine />
                                           ) : null}
                                         </React.Fragment>
                                       );
@@ -4049,6 +4199,17 @@ const UserProfileScreen = ({
                         item.search_address ||
                         ''
                       ).trim() || '—';
+                    // A lone card is laid out left-to-right on iPhone (see
+                    // myPropertiesListContentSingle): badge on the right.
+                    const singleOnAndroid =
+                      Platform.OS === 'android' &&
+                      myPropertyListings.length === 1;
+                    const badgeSideStyle = singleOnAndroid
+                      ? {left: 6}
+                      : {right: 6};
+                    const singlePropertyTextStyle = singleOnAndroid
+                      ? {textAlign: 'right'}
+                      : null;
                     return (
                       <TouchableOpacity
                         style={styles.myPropertiesCard}
@@ -4060,6 +4221,7 @@ const UserProfileScreen = ({
                           {firstImg ? (
                             <Image
                               source={{uri: firstImg}}
+                              resizeMethod="resize"
                               style={styles.myPropertiesCardImage}
                               resizeMode="cover"
                             />
@@ -4079,11 +4241,18 @@ const UserProfileScreen = ({
                           {isCompany && isPreSaleListing(item) ? (
                             <Image
                               source={require('../assets/pre-sale.png')}
-                              style={styles.myPropertiesCardBadgeImage}
+                              style={[
+                                styles.myPropertiesCardBadgeImage,
+                                badgeSideStyle,
+                              ]}
                               resizeMode="contain"
                             />
                           ) : !isCompany ? (
-                            <View style={styles.myPropertiesCardBadge}>
+                            <View
+                              style={[
+                                styles.myPropertiesCardBadge,
+                                badgeSideStyle,
+                              ]}>
                               <Text style={styles.myPropertiesCardBadgeText}>
                                 {purposeLabel}
                               </Text>
@@ -4091,11 +4260,18 @@ const UserProfileScreen = ({
                           ) : null}
                         </View>
                         <View style={styles.myPropertiesCardBottom}>
-                          <Text style={styles.myPropertiesCardPrice}>
+                          <Text
+                            style={[
+                              styles.myPropertiesCardPrice,
+                              singlePropertyTextStyle,
+                            ]}>
                             {priceStr}
                           </Text>
                           <Text
-                            style={styles.myPropertiesCardLocation}
+                            style={[
+                              styles.myPropertiesCardLocation,
+                              singlePropertyTextStyle,
+                            ]}
                             numberOfLines={1}>
                             {location}
                           </Text>
@@ -4438,7 +4614,7 @@ const UserProfileScreen = ({
             <TouchableOpacity
               onPress={onClose}
               activeOpacity={0.8}
-              style={[styles.backBtn, {top: top + 10, left: 10}]}
+              style={[styles.backBtn, {top: top + 10}, BACK_BTN_PHYSICAL_LEFT]}
               hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
               <MaterialCommunityIcons
                 name="chevron-left"
@@ -4468,6 +4644,7 @@ const UserProfileScreen = ({
             }
             horizontal
             pagingEnabled
+            // iOS runs RTL natively (heroCarouselListStyle); offsets stay plain.
             inverted={false}
             style={heroCarouselListStyle}
             contentContainerStyle={heroCarouselListStyle}
@@ -4477,11 +4654,7 @@ const UserProfileScreen = ({
             initialScrollIndex={0}
             getItemLayout={(data, index) => ({
               length: Dimensions.get('window').width,
-              offset: iosPagingOffset(
-                index,
-                lastAdImages.length,
-                Dimensions.get('window').width,
-              ),
+              offset: index * Dimensions.get('window').width,
               index,
             })}
             viewabilityConfig={fullScreenViewabilityConfig}
@@ -4499,6 +4672,7 @@ const UserProfileScreen = ({
                 {item.isVideo ? (
                   <ProfileAdHeroVideo
                     uri={item.uri}
+                    fallbackUri={item.fallbackUri || null}
                     isActive={index === fullScreenImageIndex}
                     posterUri={item.posterUri}
                     width={Dimensions.get('window').width}
@@ -4509,6 +4683,7 @@ const UserProfileScreen = ({
                 ) : (
                   <Image
                     source={{uri: item.uri}}
+                    resizeMethod="resize"
                     style={{
                       width: '100%',
                       height: '100%',
@@ -4523,7 +4698,7 @@ const UserProfileScreen = ({
           {/* Image counter and dots at bottom */}
           <View style={styles.fullScreenImageCounter}>
             <Text style={styles.fullScreenImageCounterText}>
-              {fullScreenImageIndex + 1} / {lastAdImages.length}
+              {`\u200E${fullScreenImageIndex + 1} / ${lastAdImages.length}`}
             </Text>
           </View>
 
@@ -4700,7 +4875,8 @@ const styles = StyleSheet.create({
   myPropertiesListContentSingle: {
     flexGrow: 1,
     ...forceLtrStyle,
-    justifyContent: 'flex-end',
+    // Physical right: Android ignores `direction`, so its start is the right.
+    justifyContent: Platform.OS === 'android' ? 'flex-start' : 'flex-end',
   },
   myPropertiesListPlaceholder: {
     paddingVertical: 24,
@@ -4739,7 +4915,6 @@ const styles = StyleSheet.create({
   myPropertiesCardBadge: {
     position: 'absolute',
     top: 6,
-    right: 6,
     backgroundColor: '#fff',
     paddingVertical: 3,
     paddingHorizontal: 10,
@@ -4750,7 +4925,6 @@ const styles = StyleSheet.create({
     height: 32,
     position: 'absolute',
     top: 6,
-    right: 6,
   },
   myPropertiesCardBadgeText: {
     color: '#1E1D27',
@@ -5409,9 +5583,9 @@ const styles = StyleSheet.create({
   },
   postGridViewBadge: {
     position: 'absolute',
-    left: 6,
+    ...ltrLeft(6),
     bottom: 6,
-    flexDirection: 'row',
+    ...inheritedLtrRowStyle,
     alignItems: 'center',
     gap: 3,
     zIndex: 2,
@@ -5447,7 +5621,8 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingTop: 10,
     paddingBottom: 4,
-    ...forceLtrStyle,
+    // First dot on the right, like the first page.
+    ...(Platform.OS === 'web' ? forceLtrStyle : null),
   },
   postGridDot: {
     width: 6,
@@ -5648,6 +5823,20 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     borderColor: 'rgba(255,255,255,0.35)',
     marginBottom: 18,
+  },
+  constructionStatusDashes: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 3,
+    height: 2,
+    overflow: 'hidden',
+    marginBottom: 18,
+  },
+  constructionStatusDash: {
+    width: 3,
+    height: 2,
+    flexShrink: 0,
+    backgroundColor: 'rgba(255,255,255,0.35)',
   },
   lastAdPostedBy: {
     marginBottom: 8,

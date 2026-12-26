@@ -65,6 +65,41 @@ export const formLabelRowStyle = {
  */
 export const forceLtrStyle = {direction: 'ltr'};
 
+/**
+ * Android ignores the `direction` style, so a row that must stay left-to-right
+ * is reversed there instead. Set these after the element's own flexDirection.
+ */
+const androidRtl = Platform.OS === 'android' && I18nManager.isRTL;
+export const forceLtrRowStyle = androidRtl
+  ? {flexDirection: 'row-reverse'}
+  : {flexDirection: 'row', ...forceLtrStyle};
+/** For a row nested in a left-to-right one: iPhone and web inherit it. */
+export const inheritedLtrRowStyle = {
+  flexDirection: androidRtl ? 'row-reverse' : 'row',
+};
+/** Physical right margin / offset inside a left-to-right row. */
+export const ltrMarginRight = value =>
+  androidRtl ? {marginLeft: value} : {marginRight: value};
+export const ltrMarginLeft = value =>
+  androidRtl ? {marginRight: value} : {marginLeft: value};
+export const ltrLeft = value => (androidRtl ? {right: value} : {left: value});
+export const ltrRight = value => (androidRtl ? {left: value} : {right: value});
+
+/**
+ * Pagers show their first page on the right on iPhone and Android, while scroll
+ * offsets count from the physical left. True where offsets need mirroring.
+ */
+export const pagesRunRtl = Platform.OS === 'ios' || androidRtl;
+
+/** Page index for a horizontal pager whose first page is on the right (Android). */
+export function androidPageIndex(scrollX, count, pageSize) {
+  const n = Math.max(1, Number(count) || 1);
+  const size = Math.max(1, Number(pageSize) || 1);
+  const page = Math.round((Number(scrollX) || 0) / size);
+  const i = Math.max(0, Math.min(n - 1, page));
+  return androidRtl ? n - 1 - i : i;
+}
+
 /** Force RTL on a container (native). Web relies on I18nManager / document dir. */
 export const forceRtlStyle =
   Platform.OS === 'web' ? {} : {direction: 'rtl'};
