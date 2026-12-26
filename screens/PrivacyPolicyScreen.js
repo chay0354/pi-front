@@ -1,5 +1,6 @@
 import React from 'react';
 import {ScrollView, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import {AndroidDarkStatusIcons} from '../components/AndroidDarkStatusIcons';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {
@@ -14,6 +15,7 @@ const PrivacyPolicyScreen = ({onClose}) => {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.root, {paddingTop: insets.top}]}>
+      <AndroidDarkStatusIcons />
       <View style={styles.header}>
         <TouchableOpacity
           onPress={onClose}

@@ -8,6 +8,7 @@ import {
   BackHandler,
   Platform,
 } from 'react-native';
+import {AndroidDarkStatusIcons} from '../components/AndroidDarkStatusIcons';
 import {WebView} from 'react-native-webview';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {TIDIO_PAGE_BASE_URL, tidioChatUrl, tidioWidgetHtml} from '../constants/support';
@@ -76,6 +77,7 @@ const SupportChatScreen = ({onClose, currentUser = null}) => {
 
   return (
     <View style={[styles.root, {paddingTop: insets.top, paddingBottom: insets.bottom}]}>
+      <AndroidDarkStatusIcons />
       <View style={styles.header}>
         <TouchableOpacity
           onPress={onClose}

@@ -14,6 +14,7 @@ import {LinearGradient} from 'expo-linear-gradient';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {FigmaCheckbox} from '../components/FigmaCheckbox';
 import {submitCompanyReport} from '../utils/api';
+import {useAndroidKeyboardPadding} from '../utils/androidModalKeyboard';
 import {flexStart} from '../utils/rtlLayout';
 
 // Figma 15:9841 — חברה | 10:35105 — professional | 34:9182 — broker
@@ -131,6 +132,7 @@ const CompanyReportScreen = ({
 }) => {
   const insets = useSafeAreaInsets();
   const bottomInset = Math.max(insets.bottom, 12);
+  const keyboard = useAndroidKeyboardPadding();
 
   const reasonsList = useMemo(
     () => reasonsConfigForSubject(reportSubjectType),
@@ -252,7 +254,12 @@ const CompanyReportScreen = ({
   };
 
   return (
-    <View style={[styles.container, {paddingBottom: bottomInset}]}>
+    <View
+      style={[
+        styles.container,
+        {paddingBottom: keyboard.paddingBottom || bottomInset},
+      ]}
+      onLayout={keyboard.onLayout}>
       <View style={{height: insets.top}} />
       <TouchableOpacity
         activeOpacity={0.7}
