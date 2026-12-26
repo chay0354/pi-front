@@ -3436,12 +3436,12 @@ const PostEditorScreen = ({
 
                   <TouchableOpacity
                     onPress={() => {
+                      // Android's order has always been center, left, right.
+                      const order = ANDROID_RTL
+                        ? ['center', 'left', 'right']
+                        : ['center', 'right', 'left'];
                       const next =
-                        textAlignMode === 'left'
-                          ? 'center'
-                          : textAlignMode === 'center'
-                            ? 'right'
-                            : 'left';
+                        order[(order.indexOf(textAlignMode) + 1) % 3];
                       setTextAlignMode(next);
                       // Snap the block box back to the stage span so the
                       // content lands at the true stage left/center/right
