@@ -5,6 +5,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import {Platform, StyleSheet, View} from 'react-native';
 import {useEventListener} from 'expo';
 import {useVideoPlayer, VideoView} from 'expo-video';
 
@@ -288,11 +289,12 @@ const NativeStreamVideo = React.forwardRef(function NativeStreamVideo(
 
   if (!activeUri) return null;
 
-  return (
+  const isAndroid = Platform.OS === 'android';
+  const video = (
     <VideoView
       key={surfaceKey}
       player={player}
-      style={style}
+      style={isAndroid ? StyleSheet.absoluteFill : style}
       contentFit={contentFit}
       nativeControls={false}
       allowsFullscreen={false}
@@ -300,6 +302,16 @@ const NativeStreamVideo = React.forwardRef(function NativeStreamVideo(
       onFirstFrameRender={handleFirstFrame}
       pointerEvents="none"
     />
+  );
+  if (!isAndroid) return video;
+
+  // Android's VideoView ignores `pointerEvents` and keeps every tap for itself,
+  // so a button around or behind the video never gets it. A plain View with
+  // pointerEvents="none" does let taps through.
+  return (
+    <View style={style} pointerEvents="none" collapsable={false}>
+      {video}
+    </View>
   );
 });
 
