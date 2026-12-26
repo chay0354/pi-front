@@ -7,6 +7,7 @@ import {
   StyleSheet,
   BackHandler,
 } from 'react-native';
+import {AndroidDarkStatusIcons} from '../components/AndroidDarkStatusIcons';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {LinearGradient} from 'expo-linear-gradient';
@@ -103,6 +104,7 @@ const TermsOfUseScreen = ({onClose, mode = 'view', onAccept, onDecline}) => {
 
   return (
     <View style={[styles.root, {writingDirection: 'rtl'}]}>
+      <AndroidDarkStatusIcons />
       <ScrollView
         ref={scrollRef}
         style={styles.scroll}

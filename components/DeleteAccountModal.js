@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import {confirmAccountDeletion, startAccountDeletion} from '../utils/api';
 import {isAppleSignInSupported, signInWithAppleIdToken} from '../utils/appleAuth';
+import {useAndroidKeyboardPadding, useBackHidesKeyboardFirst} from '../utils/androidModalKeyboard';
 import {hebrewTextAlign, physicalRightInputStyle} from '../utils/rtlLayout';
 
 /**
@@ -27,6 +28,9 @@ const DeleteAccountModal = ({visible, onClose, currentUser, onDeleted}) => {
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const keyboard = useAndroidKeyboardPadding();
+  const onBack = useBackHidesKeyboardFirst(() => !busy && onClose?.());
 
   useEffect(() => {
     if (!visible) return;
@@ -90,9 +94,13 @@ const DeleteAccountModal = ({visible, onClose, currentUser, onDeleted}) => {
       transparent
       animationType="fade"
       statusBarTranslucent={Platform.OS === 'android'}
-      onRequestClose={() => !busy && onClose?.()}>
+      onRequestClose={onBack}>
       <KeyboardAvoidingView
-        style={styles.root}
+        style={[
+          styles.root,
+          keyboard.paddingBottom > 0 && {paddingBottom: keyboard.paddingBottom},
+        ]}
+        onLayout={keyboard.onLayout}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable
           style={StyleSheet.absoluteFill}

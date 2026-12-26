@@ -13,6 +13,7 @@ import {
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import CompanyReportScreen from '../screens/CompanyReportScreen';
 import {blockUser} from '../utils/api';
+import {useBackHidesKeyboardFirst} from '../utils/androidModalKeyboard';
 import {hebrewTextAlign} from '../utils/rtlLayout';
 
 /** Asks first, then blocks. `target.user` is an account id or a chat e-mail. */
@@ -63,6 +64,7 @@ const UserActionsSheet = ({
   startWithReport = false,
 }) => {
   const [reporting, setReporting] = useState(false);
+  const onBack = useBackHidesKeyboardFirst(onClose);
 
   useEffect(() => {
     if (visible) setReporting(startWithReport);
@@ -76,7 +78,7 @@ const UserActionsSheet = ({
       transparent
       animationType="fade"
       statusBarTranslucent={Platform.OS === 'android'}
-      onRequestClose={onClose}>
+      onRequestClose={onBack}>
       {reporting ? (
         <KeyboardAvoidingView
           style={styles.report}
