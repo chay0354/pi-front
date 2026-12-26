@@ -1475,7 +1475,7 @@ const UserProfileScreen = ({
   const handleReportPress = () => {
     // BnB ad profile: dedicated report drawer (Figma 5:413570) for any host type.
     if (isBnbListingAdProfile && typeof onOpenCompanyReport === 'function') {
-      onOpenCompanyReport('bnb');
+      onOpenCompanyReport('bnb', {id: creatorId});
       return;
     }
     const st = String(
@@ -1483,7 +1483,10 @@ const UserProfileScreen = ({
     ).toLowerCase();
     if (typeof onOpenCompanyReport !== 'function') return;
     // Private users and partners have no dedicated reasons list — reuse BnB's.
-    onOpenCompanyReport(isRateableSubscriptionType(st) ? null : 'bnb');
+    onOpenCompanyReport(isRateableSubscriptionType(st) ? null : 'bnb', {
+      id: creatorId,
+      type: st,
+    });
   };
   const handleBlockPress = () => {
     if (isBlockedUser(creatorId)) {
