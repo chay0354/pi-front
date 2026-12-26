@@ -1389,27 +1389,23 @@ function App() {
   }, []);
 
   const openCompanyReportFromProfile = useCallback(
-    (forcedSubjectType = null) => {
+    (forcedSubjectType = null, creator = null) => {
       const u = profileUser;
-      const sid = u?.subscription_id || u?.owner_id;
+      const sid = u?.subscription_id || u?.owner_id || creator?.id;
       if (!sid) {
         Alert.alert('', 'לא ניתן לשלוח דיווח');
         return;
       }
-      const st = String(u?.subscription_type || '').toLowerCase();
+      const st = String(
+        creator?.type || u?.subscription_type || '',
+      ).toLowerCase();
       const isCompany = st === 'company';
       const isBroker = isBrokerLikeSubscriptionType(st);
       const isProfessional = st === 'professional';
-      // BnB ad profiles open the dedicated drawer for any host account type.
-      if (
-        forcedSubjectType !== 'bnb' &&
-        !isCompany &&
-        !isProfessional &&
-        !isBroker
-      ) {
-        Alert.alert('', 'דיווח זה אינו זמין');
-        return;
-      }
+      // BnB ad profiles, and account types without their own reasons, use BnB's list.
+      const useBnbReasons =
+        forcedSubjectType === 'bnb' ||
+        (!isCompany && !isProfessional && !isBroker);
       const displayName = String(
         u?.creator_name ||
           u?.business_name ||
@@ -1422,14 +1418,13 @@ function App() {
         reportedSubscriptionId: String(sid),
         reportedListingId: u?.id != null ? String(u.id) : null,
         companyDisplayName: displayName,
-        reportSubjectType:
-          forcedSubjectType === 'bnb'
-            ? 'bnb'
-            : isCompany
-              ? 'company'
-              : isBroker
-                ? 'broker'
-                : 'professional',
+        reportSubjectType: useBnbReasons
+          ? 'bnb'
+          : isCompany
+            ? 'company'
+            : isBroker
+              ? 'broker'
+              : 'professional',
       });
       setShowCompanyReportSuccess(false);
       // Opens over the profile (like the reviews list), not as its own screen:
