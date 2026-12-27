@@ -123,7 +123,7 @@ export default function FeedScreen({
   const filters = sidebarFiltersForCategory(category);
   const {pros, brokers} = useRecommendedPros();
   const featuredProjects = useFeaturedProjects();
-  const projects = useMemo(() => featuredProjects.slice(0, 5), [featuredProjects]);
+  const projects = useMemo(() => featuredProjects.filter(p => !p.isPi).slice(0, 5), [featuredProjects]);
 
   const entries = useMemo(() => {
     const out = [];

@@ -229,8 +229,14 @@ function FeaturedProject({projects, onOpen, onOpenProject, active, qrOpen, onQrO
   useEffect(() => {
     if (seeded.current || projects.length === 0) return;
     seeded.current = true;
+    // The "pi" promo opens Home; without it, start with the app line and a random project.
+    if (projects[0].isPi) {
+      setIndex(0);
+      setBeat('project');
+      return;
+    }
     setIndex(Math.floor(Math.random() * projects.length));
-  }, [projects.length]);
+  }, [projects]);
 
   useEffect(() => {
     setMuted(true);
@@ -344,7 +350,7 @@ function FeaturedProject({projects, onOpen, onOpenProject, active, qrOpen, onQrO
                 className={styles.projectLink}
                 onClick={() => (project ? onOpenProject(project) : onOpen())}
                 dir="rtl">
-                צפו בפרויקט
+                {project?.isPi ? 'הכירו את פאי' : 'צפו בפרויקט'}
               </button>
             </div>
           )}

@@ -2,6 +2,7 @@ import {Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef
 import FeedScreen from './screens/FeedScreen';
 import HomeScreen from './screens/HomeScreen';
 import ProfileScreen from './screens/ProfileScreen';
+import {isPiPromoAd} from './promo/piPromo';
 import SideMenu from './components/SideMenu';
 import {useSlidePresence} from './components/useSlidePresence';
 import RightDrawer from './components/RightDrawer';
@@ -16,6 +17,7 @@ import CookieConsent from './components/CookieConsent';
 import {syncAnalyticsUser, trackScreen} from './analytics/analytics';
 import SplashScreen from './components/SplashScreen';
 
+const PiInfoScreen = lazy(() => import('./promo/PiInfoScreen'));
 const PublishFlow = lazy(() => import('./publish/PublishFlow'));
 const ChatFlow = lazy(() => import('./chat/ChatFlow'));
 const FavoritesScreen = lazy(() => import('./profile/FavoritesScreen'));
@@ -546,6 +548,11 @@ export default function App() {
               <div
                 inert={isTop ? undefined : true}
                 style={{position: 'absolute', inset: 0, zIndex: p.overChat ? 7 : p.overPersonal && personal ? 5 : chat && !chat.overProfile ? 3 : 1}}>
+                {isPiPromoAd(p.user) ? (
+                  <Suspense fallback={null}>
+                    <PiInfoScreen listing={p.user} active={isTop} onClose={() => closeProfile(p.key)} />
+                  </Suspense>
+                ) : (
                 <ProfileScreen
                   user={p.user}
                   active={isTop}
@@ -558,6 +565,7 @@ export default function App() {
                   onNeedLogin={() => openAccount('userRegistration')}
                   onOpenChat={peer => openChat(peer)}
                 />
+                )}
               </div>
             </ProfileNavContext.Provider>
           );

@@ -8,6 +8,7 @@ import {
   resolveAdVideoUri,
   resolveListingEditVideoSourceUrl,
 } from '../profile/lib/videoPlayback';
+import {isPiPromoListing} from '../promo/piPromo';
 
 /** Mobile Home: featured projects are company video ads from חדש מקבלן. */
 export const FEATURED_CATEGORY_ID = 1;
@@ -25,7 +26,7 @@ function featureProjectName(listing) {
 }
 
 /** Mux HLS when the ad has one (starts in a small segment). Otherwise the uploaded file. */
-function featuredMedia(listing) {
+export function featuredMedia(listing) {
   const playback = resolveAdVideoUri(listing);
   const raw = resolveListingEditVideoSourceUrl(listing) || '';
   const hls = playback && isHlsUri(playback) ? cappedMuxUri(playback, '720p') : '';
@@ -54,8 +55,10 @@ function toFeaturedProjects(listings) {
         poster: media.poster || item.images[0] || null,
         logo: item.creatorAvatar,
         raw: item.raw,
+        isPi: isPiPromoListing(item.raw),
       };
-    });
+    })
+    .sort((a, b) => Number(b.isPi) - Number(a.isPi)); // the "pi" promo always leads
 }
 
 function toPro(row) {
