@@ -798,18 +798,15 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
       showAlert('שגיאה', 'לא ניתן לשלוח דירוג עבור פרופיל זה.');
       return;
     }
-    if (!currentUser?.id && !currentUser?.email) {
-      onNeedLogin?.();
-      return;
-    }
+    // No account needed: the server limits guests to one review per profile.
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const rawId = currentUser?.id && String(currentUser.id).trim() ? String(currentUser.id).trim() : null;
     const reviewerSubscriptionId = rawId && uuidRegex.test(rawId) ? rawId : null;
     const reviewListingId =
       user?.id != null && isAdsListingRecord(user) && uuidRegex.test(String(user.id).trim()) ? String(user.id).trim() : null;
     const reviewerName =
-      currentUser.name || currentUser.contact_person_name || currentUser.business_name || currentUser.broker_office_name || '';
-    const reviewerImage = currentUser.profile_picture_url || currentUser.profile_image_url || currentUser.company_logo_url || null;
+      currentUser?.name || currentUser?.contact_person_name || currentUser?.business_name || currentUser?.broker_office_name || '';
+    const reviewerImage = currentUser?.profile_picture_url || currentUser?.profile_image_url || currentUser?.company_logo_url || null;
     setSubmittingReview(true);
     try {
       const result = await submitReview(

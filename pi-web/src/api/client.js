@@ -4,6 +4,7 @@
  */
 
 import {track, trackApiCall} from '../analytics/analytics';
+import {getReviewDeviceId} from './reviewDeviceId';
 import {API_URL, SUPABASE_ANON_KEY, SUPABASE_URL} from '../publicConfig';
 
 const DEFAULT_TIMEOUT_MS = 30000;
@@ -603,6 +604,7 @@ export async function submitReview(
       reviewer_name: clean(reviewerName),
       reviewer_image_url: clean(reviewerImageUrl),
       reviewer_subscription_id: clean(reviewerSubscriptionId),
+      guest_device_id: getReviewDeviceId(),
     };
     // Comment-only (BnB private): omit rating so older APIs don't parse 0/null as invalid.
     if (parsedRating != null && Number.isFinite(parsedRating) && parsedRating >= 1 && parsedRating <= 5) {
