@@ -25,8 +25,6 @@ const FEED_ICON_MODULES = [
   require('../assets/tiktok/comments.png'),
   require('../assets/tiktok/shere.png'),
   require('../assets/tiktok/views.png'),
-  require('../assets/tiktok/new.png'),
-  require('../assets/tiktok/new-2.png'),
   require('../assets/tiktok/company-home.png'),
   require('../assets/tiktok/on-pre-sell.png'),
   require('../assets/tiktok/ready.png'),
