@@ -17,9 +17,10 @@ import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {LinearGradient} from 'expo-linear-gradient';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Colors} from '../constants/styles';
-import {flexEnd} from '../utils/rtlLayout';
+import {flexEnd, flexStart, formRtlContainerStyle, hebrewTextAlign} from '../utils/rtlLayout';
 
 import {
+  applySubscriptionPromoCode,
   prepareSubscriptionSubmitPayload,
   resendVerificationCode,
   setSubscriptionPassword,
@@ -29,6 +30,7 @@ import {
   verifyEmailSkipTest,
 } from '../utils/api';
 import {
+  DEFAULT_MONTHLY_LISTING_QUOTA,
   getHeaderTitle,
   subscriptionTypes,
   showSkipEmailVerificationTest,
@@ -49,7 +51,7 @@ const VerificationScreen = ({
   onClose,
   onVerified,
   onSkipVerifiedTest,
-  onOpenLogin,
+  onCompletionRequired,
   subscriptionType = subscriptionTypes.broker,
   email: propEmail,
   subscriptionId: propSubscriptionId,
@@ -66,12 +68,18 @@ const VerificationScreen = ({
   const [verificationCode, setVerificationCode] = useState('');
   const [isVerifyingCode, setIsVerifyingCode] = useState(false);
   const [isResending, setIsResending] = useState(false);
-  // Set to the server's message once the code is accepted: the account opens
-  // only from the link in the second email.
-  const [completionMessage, setCompletionMessage] = useState('');
   const [subscriptionId, setSubscriptionId] = useState(() =>
     pendingSubmit?.formData ? null : propSubscriptionId || null,
   );
+  const [promoCode, setPromoCode] = useState('');
+  const [monthlyQuota, setMonthlyQuota] = useState(
+    DEFAULT_MONTHLY_LISTING_QUOTA,
+  );
+  const [promoApplied, setPromoApplied] = useState(false);
+  const [isApplyingPromo, setIsApplyingPromo] = useState(false);
+
+  const activeSubscriptionId = subscriptionId || propSubscriptionId || null;
+
   const passwordsFilled =
     password.length >= MIN_PASSWORD_LENGTH &&
     confirmPassword.length >= MIN_PASSWORD_LENGTH;
@@ -79,6 +87,12 @@ const VerificationScreen = ({
   const passwordsReady = passwordsFilled && passwordsMatch;
   const isSendReady =
     passwordsReady && !!displayEmail && !verificationEmailSent;
+
+  const canApplyPromo =
+    !promoApplied &&
+    promoCode.trim().length >= 3 &&
+    !isApplyingPromo &&
+    (!!activeSubscriptionId || passwordsReady);
 
   const ensureSubscriptionId = async () => {
     let subId = subscriptionId || propSubscriptionId || null;
@@ -89,7 +103,7 @@ const VerificationScreen = ({
     }
     if (!passwordsReady) {
       throw new Error(
-        `הגדירו סיסמה תואמת (לפחות ${MIN_PASSWORD_LENGTH} תווים) לפני שליחת הקוד`,
+        `הגדירו סיסמה תואמת (לפחות ${MIN_PASSWORD_LENGTH} תווים) לפני שממשיכים`,
       );
     }
     if (!pendingSubmit?.formData) {
@@ -203,8 +217,42 @@ const VerificationScreen = ({
     if (!sub.subscriber_number && subscriberNumber) {
       sub.subscriber_number = subscriberNumber;
     }
+    if (!sub.max_published_listings && monthlyQuota > DEFAULT_MONTHLY_LISTING_QUOTA) {
+      sub.max_published_listings = monthlyQuota;
+    }
     await syncSubscriptionProfileStory(sub);
     complete(sub);
+  };
+
+  const handleApplyPromoCode = async () => {
+    if (promoApplied || promoCode.trim().length < 3 || isApplyingPromo) return;
+    setIsApplyingPromo(true);
+    try {
+      const subId = await ensureSubscriptionId();
+      const result = await applySubscriptionPromoCode(
+        subId,
+        promoCode.trim(),
+      );
+      const quota =
+        Number(
+          result?.maxPublishedListings ??
+            result?.subscription?.max_published_listings,
+        ) || DEFAULT_MONTHLY_LISTING_QUOTA;
+      setMonthlyQuota(quota);
+      setPromoApplied(true);
+      const bonusMonths = Number(result?.bonusMonths) || 0;
+      const totalMonths = Number(result?.totalMonths) || 3 + bonusMonths;
+      Alert.alert(
+        'קופון הופעל',
+        bonusMonths > 0
+          ? `החשבון שלך הוארך ב-${bonusMonths} חודשים נוספים — סה"כ ${totalMonths} חודשי שימוש`
+          : 'הקופון הופעל בהצלחה',
+      );
+    } catch (error) {
+      Alert.alert('שגיאה', error.message || 'קוד הקופון אינו תקף');
+    } finally {
+      setIsApplyingPromo(false);
+    }
   };
 
   const handleVerifyCode = async () => {
@@ -230,8 +278,8 @@ const VerificationScreen = ({
         );
       }
     } catch (error) {
-      if (error.code === 'COMPLETION_REQUIRED') {
-        setCompletionMessage(error.message);
+      if (error.hold && onCompletionRequired) {
+        onCompletionRequired(error.hold);
         return;
       }
       Alert.alert('שגיאה', error.message || 'קוד האימות שגוי. אנא נסה שוב.');
@@ -254,23 +302,6 @@ const VerificationScreen = ({
       Alert.alert('הצלחה', 'קוד האימות נשלח מחדש למייל שלך');
     } catch (error) {
       Alert.alert('שגיאה', error.message || 'נכשל בשליחת הקוד מחדש');
-    } finally {
-      setIsResending(false);
-    }
-  };
-
-  const handleResendCompletion = async () => {
-    if (isResending) return;
-    setIsResending(true);
-    try {
-      const response = await resendVerificationCode(
-        displayEmail,
-        subscriptionId,
-      );
-      setCompletionMessage(response?.message || completionMessage);
-      Alert.alert('הצלחה', 'המייל נשלח');
-    } catch (error) {
-      Alert.alert('שגיאה', error.message || 'נכשל בשליחת המייל מחדש');
     } finally {
       setIsResending(false);
     }
@@ -377,46 +408,6 @@ const VerificationScreen = ({
           </View>
         </View>
 
-        {completionMessage ? (
-          <View style={styles.completionSection}>
-            <Image
-              source={require('../assets/email-icon.png')}
-              style={styles.completionIcon}
-              resizeMode="contain"
-            />
-            <Text style={styles.completionTitle}>{completionMessage}</Text>
-            <Text style={styles.completionText}>
-              יש לפתוח את המייל וללחוץ על הקישור, ואז להתחבר עם המייל והסיסמה
-              שבחרת.
-            </Text>
-            <Text style={styles.completionEmail}>{displayEmail}</Text>
-            <TouchableOpacity
-              onPress={onOpenLogin}
-              activeOpacity={0.85}
-              accessibilityRole="button"
-              style={styles.sendCodeButton}>
-              <LinearGradient
-                colors={['#FFE56A', '#F7C63A', '#E5A80F']}
-                locations={[0.0456, 0.5076, 0.8831]}
-                start={{x: 0, y: 0}}
-                end={{x: 1, y: 1}}
-                style={styles.sendCodeButtonGradient}>
-                <Text style={styles.sendCodeButtonTextActive}>
-                  למסך ההתחברות
-                </Text>
-              </LinearGradient>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.resendLinkWrap}
-              disabled={isResending}
-              onPress={handleResendCompletion}>
-              <Text style={styles.resendLinkText}>
-                {isResending ? 'שולח...' : 'לא קיבלתי את המייל'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        ) : (
-        <>
         <View style={styles.sectionOne}>
           <View style={styles.instructionRow}>
             <Text style={styles.instructionText}>
@@ -534,6 +525,75 @@ const VerificationScreen = ({
           ) : null}
         </View>
 
+        <View style={styles.promoSection}>
+          <View style={[styles.promoCard, formRtlContainerStyle]}>
+            <View style={[styles.promoHeaderRow, formRtlContainerStyle]}>
+              <MaterialCommunityIcons
+                name="ticket-percent-outline"
+                size={22}
+                color="#F4AD39"
+              />
+              <Text style={styles.promoTitle}>קוד קופון (אופציונלי)</Text>
+            </View>
+            <Text style={styles.promoSubtitle}>
+              אם יש ברשותכם קוד קופון הזינו אותו כאן
+            </Text>
+
+            {promoApplied ? (
+              <View style={styles.promoAppliedBadge}>
+                <MaterialCommunityIcons
+                  name="check"
+                  size={14}
+                  color="#15e3ff"
+                />
+                <Text style={styles.promoAppliedBadgeText}>קופון פעיל</Text>
+              </View>
+            ) : null}
+
+            <View
+              style={[
+                styles.inputRow,
+                promoApplied && styles.inputRowFilled,
+              ]}>
+              <TextInput
+                style={[
+                  styles.inputField,
+                  promoApplied && styles.inputFieldFilled,
+                ]}
+                placeholder="הזינו קוד קופון"
+                placeholderTextColor="rgba(255,255,255,0.35)"
+                value={promoCode}
+                onChangeText={setPromoCode}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                editable={!promoApplied}
+                textAlign="right"
+              />
+            </View>
+
+            <TouchableOpacity
+              onPress={handleApplyPromoCode}
+              disabled={!canApplyPromo}
+              activeOpacity={0.85}
+              style={[
+                styles.promoApplyButton,
+                !canApplyPromo && styles.promoApplyButtonDisabled,
+              ]}>
+              {isApplyingPromo ? (
+                <ActivityIndicator color="#F4AD39" size="small" />
+              ) : (
+                <Text
+                  style={[
+                    styles.promoApplyButtonText,
+                    canApplyPromo && styles.promoApplyButtonTextActive,
+                  ]}>
+                  {promoApplied ? 'הקופון הופעל' : 'החל קופון'}
+                </Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
+
         {verificationEmailSent ? (
           <View style={styles.codeEntrySection}>
             <Text style={styles.codeEntryTitle}>הזינו את קוד האימות</Text>
@@ -621,8 +681,6 @@ const VerificationScreen = ({
             ) : null}
           </View>
         ) : null}
-        </>
-        )}
       </ScrollView>
       </KeyboardAvoidingView>
     </ImageBackground>
@@ -733,6 +791,76 @@ const styles = StyleSheet.create({
   sectionOne: {
     paddingHorizontal: 24,
     gap: 16,
+  },
+  promoSection: {
+    paddingHorizontal: 24,
+    marginBottom: 8,
+  },
+  promoCard: {
+    width: '100%',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(140,133,179,0.55)',
+    backgroundColor: 'rgba(77,73,102,0.35)',
+    paddingHorizontal: 18,
+    paddingVertical: 18,
+    paddingBottom: 22,
+    gap: 12,
+  },
+  promoHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: flexStart,
+    justifyContent: flexStart,
+    gap: 8,
+    width: '100%',
+  },
+  promoTitle: {
+    color: Colors.white100,
+    fontSize: 17,
+    fontFamily: 'Rubik-Medium',
+    textAlign: hebrewTextAlign,
+    writingDirection: 'rtl',
+    flexShrink: 1,
+  },
+  promoSubtitle: {
+    color: 'rgba(255,255,255,0.55)',
+    fontSize: 14,
+    lineHeight: 22,
+    fontFamily: 'Rubik-Regular',
+    textAlign: 'left',
+  },
+  promoAppliedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: flexStart,
+    gap: 4,
+  },
+  promoAppliedBadgeText: {
+    color: '#15e3ff',
+    fontSize: 13,
+    fontFamily: 'Rubik-Regular',
+  },
+  promoApplyButton: {
+    width: '100%',
+    height: 48,
+    borderRadius: 1000,
+    borderWidth: 1,
+    borderColor: 'rgba(244,173,57,0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(77,73,102,0.5)',
+  },
+  promoApplyButtonDisabled: {
+    opacity: 0.5,
+  },
+  promoApplyButtonText: {
+    color: 'rgba(255,255,255,0.4)',
+    fontSize: 17,
+    fontFamily: 'Rubik-Medium',
+  },
+  promoApplyButtonTextActive: {
+    color: '#F4AD39',
   },
   instructionRow: {
     width: '100%',
@@ -896,36 +1024,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Rubik-Regular',
     textAlign: 'left',
     marginTop: -6,
-  },
-  completionSection: {
-    paddingHorizontal: 24,
-    paddingTop: 24,
-    gap: 16,
-    alignItems: 'center',
-  },
-  completionIcon: {
-    width: 56,
-    height: 56,
-  },
-  completionTitle: {
-    color: Colors.white100,
-    fontSize: 24,
-    lineHeight: 32,
-    fontFamily: 'Rubik-SemiBold',
-    textAlign: 'center',
-  },
-  completionText: {
-    color: 'rgba(255,255,255,0.7)',
-    fontSize: 16,
-    lineHeight: 24,
-    fontFamily: 'Rubik-Regular',
-    textAlign: 'center',
-  },
-  completionEmail: {
-    color: Colors.white100,
-    fontSize: 16,
-    fontFamily: 'Rubik-Medium',
-    textAlign: 'center',
   },
   sendHint: {
     color: 'rgba(255,255,255,0.55)',

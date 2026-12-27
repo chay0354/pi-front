@@ -43,6 +43,7 @@ import {
   hasAcceptedTerms,
   markTermsAccepted,
 } from './utils/onboardingStorage';
+import {clearSignupHold, loadSignupHold, saveSignupHold} from './utils/signupHold';
 import {
   AdsForm,
   Home,
@@ -79,6 +80,7 @@ import {
   SubscriptionRatingIntroScreen,
   VerificationScreen,
   VerificationCodeScreen,
+  SignupHoldScreen,
   LoginScreen,
   UserRegistrationScreen,
   SecretCodeRecoveryScreen,
@@ -342,6 +344,8 @@ function App() {
   const [showOnboarding, setShowOnboarding] = useState(false);
   /** After onboarding: must accept terms before using the app. */
   const [showTermsGate, setShowTermsGate] = useState(false);
+  /** Business sign-up waiting for the link in the second email. Blocks the whole app. */
+  const [signupHold, setSignupHold] = useState(null);
   const [currentScreen, setCurrentScreen] = useState(screenName.home);
   const [accessibilityStatementReturn, setAccessibilityStatementReturn] =
     useState(screenName.settings);
@@ -372,16 +376,16 @@ function App() {
   }, [bootCoverOpacity]);
 
   const wantsHomeIntro =
-    !hasShownHomeIntro && !showOnboarding && !showTermsGate;
+    !hasShownHomeIntro && !showOnboarding && !showTermsGate && !signupHold;
 
   const isBootstrapped = fontsLoaded && appBootstrapDone;
   const showBootCover =
     bootCoverMounted &&
-    (!isBootstrapped || (!showOnboarding && !showTermsGate));
+    (!isBootstrapped || (!showOnboarding && !showTermsGate && !signupHold));
 
   useEffect(() => {
     if (!isBootstrapped) return;
-    if (showOnboarding || showTermsGate) {
+    if (showOnboarding || showTermsGate || signupHold) {
       bootCoverOpacity.setValue(0);
       setBootCoverMounted(false);
       hideNativeSplashOnce();
@@ -390,16 +394,17 @@ function App() {
     isBootstrapped,
     showOnboarding,
     showTermsGate,
+    signupHold,
     hideNativeSplashOnce,
     bootCoverOpacity,
   ]);
 
   useLayoutEffect(() => {
     if (!isBootstrapped) return;
-    if (showOnboarding || showTermsGate) {
+    if (showOnboarding || showTermsGate || signupHold) {
       hideNativeSplashOnce();
     }
-  }, [isBootstrapped, showOnboarding, showTermsGate, hideNativeSplashOnce]);
+  }, [isBootstrapped, showOnboarding, showTermsGate, signupHold, hideNativeSplashOnce]);
 
   // Real navigation history — fixes back/close getting stuck oscillating
   // between two screens (e.g. chat <-> userProfile) when each screen's
@@ -473,6 +478,7 @@ function App() {
   useEffect(() => {
     if (Platform.OS === 'web') return undefined;
     const onBackPress = () => {
+      if (signupHold) return false; // Back leaves the app, never the waiting screen
       if (closeTopAndroidPanel()) return true;
       if (currentScreen === screenName.home) {
         return false; // let the OS handle it (minimize/exit confirmation)
@@ -487,7 +493,7 @@ function App() {
       onBackPress,
     );
     return () => subscription.remove();
-  }, [currentScreen, goBack]);
+  }, [currentScreen, goBack, signupHold]);
 
   const [subscriptionData, setSubscriptionData] = useState(null); // Store subscription data between screens
   /** משווק פרויקטים plan chosen on the picker; forwarded to the registration form. */
@@ -1021,6 +1027,40 @@ function App() {
     }
   }, []);
 
+  const startSignupHold = useCallback(hold => {
+    if (!hold) return;
+    setSignupHold(hold);
+    saveSignupHold(hold).catch(() => {});
+  }, []);
+
+  /** The emailed link was opened: carry on where the sign-up stopped. */
+  const finishSignupHold = useCallback(
+    async subscription => {
+      const introByType = {
+        [subscriptionTypes.broker]: screenName.ratingIntro,
+        [subscriptionTypes.company]: screenName.ratingIntroCompany,
+        [subscriptionTypes.business]: screenName.ratingIntroBusiness,
+        [subscriptionTypes.professional]: screenName.ratingIntroProfessional,
+        [subscriptionTypes.projectMarketer]: screenName.ratingIntroProjectMarketer,
+      };
+      await clearSignupHold();
+      setSubscriptionData(prev => ({...prev, subscription}));
+      setCurrentUser(subscription);
+      setCurrentScreen(
+        introByType[subscription.subscription_type] || screenName.home,
+      );
+      setSignupHold(null);
+    },
+    [setCurrentUser],
+  );
+
+  /** Nothing to wait for any more (account deleted, or the wait is too old). */
+  const endSignupHold = useCallback(async () => {
+    await clearSignupHold();
+    setCurrentScreen(screenName.login);
+    setSignupHold(null);
+  }, []);
+
   const handleTermsAccepted = useCallback(async () => {
     try {
       await markTermsAccepted();
@@ -1036,11 +1076,14 @@ function App() {
   useEffect(() => {
     const loadUser = async () => {
       try {
-        const [savedUser, onboardingDone, termsAccepted] = await Promise.all([
+        const [savedUser, onboardingDone, termsAccepted, savedHold] = await Promise.all([
           getCurrentUserFromStorage(),
           hasCompletedOnboarding(),
           hasAcceptedTerms(),
+          loadSignupHold(),
         ]);
+
+        if (savedHold && !savedUser) setSignupHold(savedHold);
 
         if (savedUser) {
           const user = savedUser;
@@ -1073,7 +1116,7 @@ function App() {
   }, []);
 
   // Measured only once the terms are accepted (they promise no tracking before that).
-  const analyticsAllowed = appBootstrapDone && !showOnboarding && !showTermsGate;
+  const analyticsAllowed = appBootstrapDone && !showOnboarding && !showTermsGate && !signupHold;
   useEffect(() => {
     if (!analyticsAllowed) return;
     startAnalytics();
@@ -1090,7 +1133,7 @@ function App() {
   useEffect(() => {
     const handleIncomingUrl = ({url}) => {
       if (!url) return;
-      if (!isBootstrapped || showOnboarding || showTermsGate) {
+      if (!isBootstrapped || showOnboarding || showTermsGate || signupHold) {
         pendingShareUrlRef.current = url;
         return;
       }
@@ -1107,15 +1150,15 @@ function App() {
     return () => {
       sub?.remove?.();
     };
-  }, [isBootstrapped, openSharedPostFromLink, showOnboarding, showTermsGate]);
+  }, [isBootstrapped, openSharedPostFromLink, showOnboarding, showTermsGate, signupHold]);
 
   useEffect(() => {
-    if (!isBootstrapped || showOnboarding || showTermsGate) return;
+    if (!isBootstrapped || showOnboarding || showTermsGate || signupHold) return;
     const queued = pendingShareUrlRef.current;
     if (!queued) return;
     pendingShareUrlRef.current = null;
     openSharedPostFromLink(queued);
-  }, [isBootstrapped, openSharedPostFromLink, showOnboarding, showTermsGate]);
+  }, [isBootstrapped, openSharedPostFromLink, showOnboarding, showTermsGate, signupHold]);
 
   // When current user changes, load Pi welcome read flag for this user (by id or email)
   useEffect(() => {
@@ -1583,11 +1626,11 @@ function App() {
                 <Home
                   isScreenActive={currentScreen === screenName.home}
                   eagerLoad={
-                    showSplashIntro && !showOnboarding && !showTermsGate
+                    showSplashIntro && !showOnboarding && !showTermsGate && !signupHold
                   }
                   onInitialContentReady={() => setHomeIntroReady(true)}
                   showIntroModal={
-                    !hasShownHomeIntro && !showOnboarding && !showTermsGate
+                    !hasShownHomeIntro && !showOnboarding && !showTermsGate && !signupHold
                   }
                   onIntroModalShown={() => setHasShownHomeIntro(true)}
                   onIntroFirstPaint={handleIntroOverlayPainted}
@@ -3428,6 +3471,7 @@ function App() {
             )}
             {currentScreen === screenName.login && (
               <LoginScreen
+                onCompletionRequired={startSignupHold}
                 onClose={() => {
                   if (returnToScreenAfterAuth) {
                     goBack(
@@ -3587,7 +3631,7 @@ function App() {
             )}
             {currentScreen === screenName.verification && (
               <VerificationScreen
-                onOpenLogin={() => setCurrentScreen(screenName.login)}
+                onCompletionRequired={startSignupHold}
                 onClose={() => setCurrentScreen(screenName.subscriptionForm)}
                 onVerified={subscription => {
                   setSubscriptionData(prev => ({...prev, subscription}));
@@ -3606,7 +3650,7 @@ function App() {
             )}
             {currentScreen === screenName.verificationCompany && (
               <VerificationScreen
-                onOpenLogin={() => setCurrentScreen(screenName.login)}
+                onCompletionRequired={startSignupHold}
                 onClose={() =>
                   setCurrentScreen(screenName.subscriptionFormCompany)
                 }
@@ -3627,7 +3671,7 @@ function App() {
             )}
             {currentScreen === screenName.verificationBusiness && (
               <VerificationScreen
-                onOpenLogin={() => setCurrentScreen(screenName.login)}
+                onCompletionRequired={startSignupHold}
                 onClose={() =>
                   setCurrentScreen(screenName.subscriptionFormBusiness)
                 }
@@ -3648,7 +3692,7 @@ function App() {
             )}
             {currentScreen === screenName.verificationProfessional && (
               <VerificationScreen
-                onOpenLogin={() => setCurrentScreen(screenName.login)}
+                onCompletionRequired={startSignupHold}
                 onClose={() =>
                   setCurrentScreen(screenName.subscriptionFormProfessional)
                 }
@@ -3884,7 +3928,7 @@ function App() {
             )}
             {currentScreen === screenName.verificationProjectMarketer && (
               <VerificationScreen
-                onOpenLogin={() => setCurrentScreen(screenName.login)}
+                onCompletionRequired={startSignupHold}
                 onClose={() =>
                   setCurrentScreen(screenName.subscriptionFormProjectMarketer)
                 }
@@ -4048,6 +4092,14 @@ function App() {
                   onAccept={handleTermsAccepted}
                 />
               </View>
+            ) : signupHold ? (
+              <View style={[styles.termsGateOverlay, styles.signupHoldOverlay]}>
+                <SignupHoldScreen
+                  hold={signupHold}
+                  onCompleted={finishSignupHold}
+                  onEnded={endSignupHold}
+                />
+              </View>
             ) : null}
               </>
             ) : null}
@@ -4123,6 +4175,9 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     zIndex: 10000,
     elevation: 10000,
+  },
+  signupHoldOverlay: {
+    backgroundColor: '#1e1d27',
   },
   termsGateOverlay: {
     position: 'absolute',
