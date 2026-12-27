@@ -815,6 +815,7 @@ const UserProfileScreen = ({
             : [s.phone, s.mobile_phone, s.office_phone]
         ).filter(p => p != null && String(p).trim());
         setResolvedCreator({
+          demo_star_rating: s.demo_star_rating ?? null,
           id: creatorId,
           name: name || null,
           email: s.email || null,
@@ -2893,6 +2894,8 @@ const UserProfileScreen = ({
     isBnbReviewsWithStars,
   ]);
 
+  // Set by the server only for accounts marked "הדגמה".
+  const demoStarRating = resolvedCreator?.demo_star_rating ?? null;
   const displayPiRating = React.useMemo(() => {
     if (isBnbReviewsWithStars) {
       // This business ad only. No reviews yet → 1 star, not the account default of 5.
@@ -2901,11 +2904,13 @@ const UserProfileScreen = ({
         subscription_type: 'user',
       });
     }
+    if (demoStarRating != null) return demoStarRating;
     return displayPiRatingFromReviews(listingReviews, {
       pi_value: brokerPiRating,
       subscription_type: profileSubscriptionType,
     });
   }, [
+    demoStarRating,
     isBnbReviewsWithStars,
     listingReviews,
     brokerPiRating,

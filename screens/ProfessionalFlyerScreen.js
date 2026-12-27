@@ -165,6 +165,8 @@ const ProfessionalFlyerScreen = ({
 
   const averageRating = useMemo(
     () =>
+      // No reviews: the directory's own rating (1, or a marked demo account's rating).
+      (reviews.length === 0 && Number(professional?.average_rating)) ||
       displayPiRatingFromReviews(reviews, {
         pi_value: professional?.average_rating,
         subscription_type: professional?.subscription_type,
