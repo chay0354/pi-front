@@ -3534,7 +3534,7 @@ function App() {
             )}
             {currentScreen === screenName.businessPlan && (
               <CompanyPlanScreen
-                title="חשבון לעסקים"
+                title="מנוי לעסקים"
                 onClose={() => setCurrentScreen(screenName.settings)}
                 onSelectPlan={plan => {
                   setCompanyPlan(plan);

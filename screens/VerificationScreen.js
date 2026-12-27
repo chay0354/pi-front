@@ -212,7 +212,7 @@ const VerificationScreen = ({
     setIsVerifyingCode(true);
     try {
       if (!subscriptionId) {
-        Alert.alert('שגיאה', 'חסר מזהה חשבון. שלחו קוד אימות קודם.');
+        Alert.alert('שגיאה', 'חסר מזהה מנוי. שלחו קוד אימות קודם.');
         return;
       }
       const response = await verifyEmail(
@@ -309,7 +309,7 @@ const VerificationScreen = ({
         setSubscriptionId(subId);
       }
       if (!subId) {
-        throw new Error('חסר מזהה חשבון');
+        throw new Error('חסר מזהה מנוי');
       }
       await setSubscriptionPassword(subId, password);
       const response = await verifyEmailSkipTest(

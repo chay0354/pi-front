@@ -368,7 +368,7 @@ const SettingsScreen = ({
                 <Text style={styles.subscriberNumber}>
                   {String(currentUser.subscriber_number)}
                 </Text>
-                <Text style={styles.subscriberNumberLabel}>מספר חשבון</Text>
+                <Text style={styles.subscriberNumberLabel}>מספר מנוי</Text>
               </View>
             </>
           ) : null}
@@ -547,7 +547,7 @@ const SettingsScreen = ({
       {!currentUser ? (
         <View style={styles.section}>
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>חשבון עסקי</Text>
+            <Text style={styles.cardTitle}>מנויים</Text>
             <TouchableOpacity
               style={[styles.cardItem, styles.cardItemDivider]}
               onPress={() =>
@@ -555,7 +555,7 @@ const SettingsScreen = ({
               }>
               {renderChevron()}
               <View style={styles.cardItemTextWrap}>
-                <Text style={styles.cardItemText}>חשבון לחברות</Text>
+                <Text style={styles.cardItemText}>מנוי לחברות</Text>
                 {renderMenuIcon('company')}
               </View>
             </TouchableOpacity>
@@ -566,7 +566,7 @@ const SettingsScreen = ({
               }>
               {renderChevron()}
               <View style={styles.cardItemTextWrap}>
-                <Text style={styles.cardItemText}>חשבון לעסקים</Text>
+                <Text style={styles.cardItemText}>מנוי לעסקים</Text>
                 {renderMenuIcon('business')}
               </View>
             </TouchableOpacity>
@@ -575,7 +575,7 @@ const SettingsScreen = ({
               onPress={() => handleSubscriptionPress(subscriptionTypes.broker)}>
               {renderChevron()}
               <View style={styles.cardItemTextWrap}>
-                <Text style={styles.cardItemText}>חשבון למתווכים</Text>
+                <Text style={styles.cardItemText}>מנוי למתווכים</Text>
                 {renderMenuIcon('broker')}
               </View>
             </TouchableOpacity>
@@ -586,7 +586,7 @@ const SettingsScreen = ({
               }>
               {renderChevron()}
               <View style={styles.cardItemTextWrap}>
-                <Text style={styles.cardItemText}>חשבון לבעלי מקצוע</Text>
+                <Text style={styles.cardItemText}>מנוי לבעלי מקצוע</Text>
                 {renderMenuIcon('professional')}
               </View>
             </TouchableOpacity>

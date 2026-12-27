@@ -988,7 +988,7 @@ export const applySubscriptionPromoCode = async (subscriptionId, code) => {
   const subId = String(subscriptionId || '').trim();
   const codeNorm = String(code || '').trim();
   if (!subId) {
-    throw new Error('חסר מזהה חשבון');
+    throw new Error('חסר מזהה מנוי');
   }
   if (!codeNorm) {
     throw new Error('יש להזין קוד קופון');
