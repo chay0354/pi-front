@@ -196,10 +196,6 @@ const ProfessionalFlyerScreen = ({
   };
 
   const submitRating = async () => {
-    if (!currentUser) {
-      Alert.alert('נדרשת התחברות', 'יש להתחבר כדי לדרג משתמשים');
-      return;
-    }
     if (selectedRating < 1 || selectedRating > 5) {
       Alert.alert('בחר דירוג', 'נא לבחור כוכבים (1–5) לפני שליחה.');
       return;

@@ -7,6 +7,7 @@ import Constants from 'expo-constants';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
 import {track, trackApiCall} from './analytics';
+import {getReviewDeviceId} from './reviewDeviceId';
 import {
   resolveProfileDisplayName,
   resolveProfileEmail,
@@ -1373,6 +1374,7 @@ export const submitReview = async (targetSubscriptionId, rating, comment = '', r
       reviewer_name: reviewerName && String(reviewerName).trim() ? String(reviewerName).trim() : null,
       reviewer_image_url: reviewerImageUrl && String(reviewerImageUrl).trim() ? String(reviewerImageUrl).trim() : null,
       reviewer_subscription_id: reviewerSubscriptionId && String(reviewerSubscriptionId).trim() ? String(reviewerSubscriptionId).trim() : null,
+      guest_device_id: await getReviewDeviceId(),
     };
     // Comment-only (BnB private): omit rating so older APIs don't parse 0/null as invalid.
     if (hasStarRating) {
