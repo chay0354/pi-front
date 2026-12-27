@@ -216,6 +216,7 @@ const ProfessionalCard = ({
     professional?.display_name ||
       (isBrokerDirectoryItem(professional) ? 'תיווך' : 'בעל מקצוע'),
   ).trim();
+  const personName = String(professional?.person_name || '').trim();
   const address = String(professional?.address || 'מיקום לא זמין').trim();
   const description = String(professional?.bio || 'ללא תיאור').trim();
 
@@ -332,26 +333,34 @@ const ProfessionalCard = ({
             <Text style={styles.cardTitle} numberOfLines={1}>
               {title}
             </Text>
-            <View style={[styles.typesAddressRow, listRtlDirection]}>
-              {types.slice(0, 2).map(type => (
-                <View key={type} style={[styles.tagChip, styles.typeChip]}>
-                  <Text style={styles.tagText} numberOfLines={1}>
-                    {type}
+            {types.length > 0 || personName ? (
+              <View style={[styles.typesNameRow, listRtlDirection]}>
+                {/* One chip next to a name, so the name always has room. */}
+                {types.slice(0, personName ? 1 : 2).map(type => (
+                  <View key={type} style={[styles.tagChip, styles.typeChip]}>
+                    <Text style={styles.tagText} numberOfLines={1}>
+                      {type}
+                    </Text>
+                  </View>
+                ))}
+                {personName ? (
+                  <Text style={styles.personNameText} numberOfLines={1}>
+                    {personName}
                   </Text>
-                </View>
-              ))}
-              <View style={styles.addressRow}>
-                <View style={styles.pinIconWrap}>
-                  <Image
-                    source={imgLocationPro}
-                    style={styles.pinIconLayer}
-                    resizeMode="contain"
-                  />
-                </View>
-                <Text style={styles.addressText} numberOfLines={1}>
-                  {address}
-                </Text>
+                ) : null}
               </View>
+            ) : null}
+            <View style={[styles.addressRow, listRtlDirection]}>
+              <View style={styles.pinIconWrap}>
+                <Image
+                  source={imgLocationPro}
+                  style={styles.pinIconLayer}
+                  resizeMode="contain"
+                />
+              </View>
+              <Text style={styles.addressText} numberOfLines={1}>
+                {address}
+              </Text>
             </View>
           </View>
           <ProfessionalPiRatingBadge
@@ -417,6 +426,7 @@ const ProfessionalListCard = ({professional, onPress}) => {
     professional?.display_name ||
       (isBrokerDirectoryItem(professional) ? 'תיווך' : 'בעל מקצוע'),
   ).trim();
+  const personName = String(professional?.person_name || '').trim();
   const address = String(professional?.address || 'מיקום לא זמין').trim();
   const avatarSubscriptionType = isBrokerDirectoryItem(professional)
     ? 'broker'
@@ -440,7 +450,7 @@ const ProfessionalListCard = ({professional, onPress}) => {
               <Text style={styles.listTitleText} numberOfLines={1}>
                 {title}
               </Text>
-              {types.length > 0 ? (
+              {types.length > 0 || personName ? (
                 <View style={[styles.listTypesRow, listRtlDirection]}>
                   {types.map(type => (
                     <View key={type} style={styles.listTagChip}>
@@ -449,6 +459,11 @@ const ProfessionalListCard = ({professional, onPress}) => {
                       </Text>
                     </View>
                   ))}
+                  {personName ? (
+                    <Text style={styles.personNameText} numberOfLines={1}>
+                      {personName}
+                    </Text>
+                  ) : null}
                 </View>
               ) : null}
             </View>
@@ -582,6 +597,7 @@ const ProfessionalsDirectoryScreen = ({
       ];
       const haystack = [
         item?.display_name,
+        item?.person_name,
         item?.address,
         item?.bio,
         isBrokerDirectoryItem(item) ? 'תיווך' : '',
@@ -1388,7 +1404,7 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     gap: 16,
     /** Fixed so every card in the list is the same size, whatever its text. */
-    height: 262,
+    height: 292,
     justifyContent: 'space-between',
   },
   cardHeaderWrap: {
@@ -1443,8 +1459,8 @@ const styles = StyleSheet.create({
     textAlign: 'left',
     alignSelf: 'stretch',
   },
-  /** סוג chips and the מיקום on one line; the address truncates when space runs out. */
-  typesAddressRow: {
+  /** סוג chip and the person's name on one line; the name truncates when space runs out. */
+  typesNameRow: {
     flexDirection: 'row',
     flexWrap: 'nowrap',
     alignItems: 'center',
@@ -1455,6 +1471,16 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...forceRtlStyle,
   },
+  personNameText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    lineHeight: 20,
+    fontFamily: 'Rubik-Regular',
+    textAlign: 'left',
+    flexShrink: 1,
+    minWidth: 0,
+    alignSelf: 'center',
+  },
   typeChip: {
     flexShrink: 0,
   },
@@ -1463,7 +1489,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: flexStart,
     gap: 4,
-    flexShrink: 1,
+    alignSelf: 'stretch',
     minWidth: 0,
   },
   addressText: {
