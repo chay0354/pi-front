@@ -21,6 +21,7 @@ import React, {
   useState,
   memo,
 } from 'react';
+import {useWebSoundBlocked, wasSoundTap} from '../utils/webVideoPlay';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {LinearGradient} from 'expo-linear-gradient';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
@@ -313,7 +314,9 @@ const Home = ({
   const featureListingRef = useRef(null);
   const featureAdVisitRef = useRef(0);
   const prevScreenActiveRef = useRef(false);
-  const [featureMuted, setFeatureMuted] = useState(true);
+  // The ads start with sound; muting one keeps the next ones muted too.
+  const [featureMuted, setFeatureMuted] = useState(false);
+  const soundBlocked = useWebSoundBlocked();
   const [featureProgress, setFeatureProgress] = useState(0);
   const logoTapCountRef = useRef(0);
   const logoTapResetTimerRef = useRef(null);
@@ -488,7 +491,6 @@ const Home = ({
   }, [featureMedia?.uri, featureMedia?.posterUri]);
 
   useEffect(() => {
-    setFeatureMuted(true);
     setFeatureProgress(0);
   }, [featureMedia?.uri]);
 
@@ -764,7 +766,7 @@ const Home = ({
               <FeatureHeroMedia
                 media={featureMedia}
                 loading={featureMediaLoading}
-                paused={flipped || !isScreenActive}
+                paused={flipped || !isScreenActive || viewerVisible}
                 hidden={!isScreenActive}
                 fallbackSource={FALLBACK_PROJECT_IMAGE}
                 isMuted={featureMuted}
@@ -816,15 +818,25 @@ const Home = ({
                       pointerEvents="box-none">
                       <TouchableOpacity
                         style={styles.muteButton}
-                        onPress={() => setFeatureMuted(m => !m)}
+                        onPress={() => {
+                          // Web: this tap already gave the ad its sound.
+                          if (Platform.OS === 'web' && wasSoundTap()) return;
+                          setFeatureMuted(m => !m);
+                        }}
                         activeOpacity={0.7}
                         hitSlop={{top: 8, bottom: 8, left: 8, right: 8}}
                         accessibilityRole="button"
                         accessibilityLabel={
-                          featureMuted ? 'הפעלת שמע' : 'השתקת שמע'
+                          featureMuted || soundBlocked
+                            ? 'הפעלת שמע'
+                            : 'השתקת שמע'
                         }>
                         <MaterialCommunityIcons
-                          name={featureMuted ? 'volume-off' : 'volume-high'}
+                          name={
+                            featureMuted || soundBlocked
+                              ? 'volume-off'
+                              : 'volume-high'
+                          }
                           size={24}
                           color="#FFFFFF"
                         />

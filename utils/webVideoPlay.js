@@ -1,3 +1,5 @@
+import {useSyncExternalStore} from 'react';
+
 /**
  * Start a <video> on the phone website, with sound as in the app.
  *
@@ -15,13 +17,33 @@ const idle = [];
 const inUse = new Set();
 const allowed = new WeakSet();
 const waitingForSound = new Set();
+const blockedListeners = new Set();
 let soundTapAt = 0;
 
+const soundBlockedChanged = () => blockedListeners.forEach(listener => listener());
+
+/** True while a clip that should have sound plays muted until the next tap. */
+export function useWebSoundBlocked() {
+  return useSyncExternalStore(
+    listener => {
+      blockedListeners.add(listener);
+      return () => blockedListeners.delete(listener);
+    },
+    () => waitingForSound.size > 0,
+    () => false,
+  );
+}
+
 const hasDom = typeof document !== 'undefined' && !!document.createElement;
+
+function stopWaiting(el) {
+  if (waitingForSound.delete(el)) soundBlockedChanged();
+}
 
 function playMuted(el) {
   el.muted = true;
   waitingForSound.add(el);
+  soundBlockedChanged();
   el.play?.()?.catch?.(() => {});
 }
 
@@ -44,6 +66,7 @@ function onTouch() {
       el.play?.()?.catch?.(() => playMuted(el));
     }
   });
+  if (clips.length) soundBlockedChanged();
   while (idle.length + inUse.size < POOL_SIZE) idle.push(newVideo());
   [...idle, ...inUse].forEach(el => {
     // load() starts a clip over, so leave one that already runs.
@@ -77,7 +100,7 @@ export function takeWebVideo() {
 
 /** The clip left the screen: empty the element and keep it for the next one. */
 export function returnWebVideo(el) {
-  waitingForSound.delete(el);
+  stopWaiting(el);
   inUse.delete(el);
   el.pause();
   el.removeAttribute('src');
@@ -90,7 +113,7 @@ export function returnWebVideo(el) {
 
 export function playWebVideo(el, {muted = false} = {}) {
   if (!el) return;
-  waitingForSound.delete(el);
+  stopWaiting(el);
   el.muted = !!muted;
   const started = el.play?.();
   if (typeof started?.catch !== 'function') return;
@@ -102,7 +125,7 @@ export function playWebVideo(el, {muted = false} = {}) {
 
 /** The clip was paused or muted on purpose: don't give it sound later. */
 export function forgetWebVideoSound(el) {
-  waitingForSound.delete(el);
+  stopWaiting(el);
 }
 
 /** True once, right after a tap that only turned the sound on. */
