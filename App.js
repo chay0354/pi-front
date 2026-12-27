@@ -561,6 +561,8 @@ function App() {
   const [tikTokFocusListingId, setTikTokFocusListingId] = useState(null);
   /** Profile post grid → user-only posts feed (subscription + optional avatar). */
   const [tikTokProfilePostsScope, setTikTokProfilePostsScope] = useState(null);
+  /** Hashtag search → feed limited to the posts found for that tag. */
+  const [tikTokHashtagScope, setTikTokHashtagScope] = useState(null);
   /** Where TikTok back button returns (home vs profile). */
   const [tikTokReturnScreen, setTikTokReturnScreen] = useState(screenName.home);
   const [profileUser, setProfileUser] = useState(null); // User to show on UserProfileScreen when opened from feed
@@ -895,6 +897,31 @@ function App() {
     return sidebarFiltersByCategory[catKey] ?? null;
   }, [selectedCategory, ephemeralSidebarFilter, sidebarFiltersByCategory]);
 
+  const exitTikTokHashtagScope = useCallback(() => {
+    if (!tikTokHashtagScope) return;
+    setTikTokHashtagScope(null);
+    // Fresh mount: the regular feed starts at its first post.
+    setTikTokFeedRefreshKey(k => k + 1);
+  }, [tikTokHashtagScope]);
+  // Picking another category or filter leaves the hashtag's posts.
+  const feedChoiceKey = JSON.stringify([
+    selectedCategory,
+    selectedSidebarFilterForFeed,
+    feedFilters,
+  ]);
+  const hashtagScopeOpenedRef = useRef({scope: null, key: ''});
+  useEffect(() => {
+    const opened = hashtagScopeOpenedRef.current;
+    if (opened.scope !== tikTokHashtagScope) {
+      hashtagScopeOpenedRef.current = {
+        scope: tikTokHashtagScope,
+        key: feedChoiceKey,
+      };
+    } else if (tikTokHashtagScope && opened.key !== feedChoiceKey) {
+      exitTikTokHashtagScope();
+    }
+  }, [feedChoiceKey, tikTokHashtagScope, exitTikTokHashtagScope]);
+
   const finishPublishedListing = useCallback(
     ({returnScreen, categoryId, listingPreview, isUpdate = false}) => {
       const catNum =
@@ -939,7 +966,11 @@ function App() {
   const openListingInTikTokFeed = useCallback(
     (
       listing,
-      {returnScreen = screenName.home, applyPostsFilter = true} = {},
+      {
+        returnScreen = screenName.home,
+        applyPostsFilter = true,
+        hashtagScope = null,
+      } = {},
     ) => {
       if (!listing?.id) return;
       const listingId = String(listing.id).trim();
@@ -957,6 +988,7 @@ function App() {
         }
       }
       setTikTokProfilePostsScope(null);
+      setTikTokHashtagScope(hashtagScope);
       setTikTokFocusListingId(listingId);
       setTikTokUserSearchOpenTrigger(0);
       setTikTokReturnScreen(returnScreen);
@@ -1393,6 +1425,7 @@ function App() {
     }
     setTikTokUserSearchOpenTrigger(0);
     setTikTokFocusListingId(null);
+    setTikTokHashtagScope(null);
     setTikTokReturnScreen(screenName.home);
     try {
       await AsyncStorage.setItem(
@@ -1639,6 +1672,7 @@ function App() {
                       // search or favorites.
                       setTikTokUserSearchOpenTrigger(0);
                       setTikTokFocusListingId(null);
+                      setTikTokHashtagScope(null);
                       setTikTokReturnScreen(screenName.home);
                       try {
                         await AsyncStorage.setItem(
@@ -1706,6 +1740,7 @@ function App() {
                     // user leaves TikTok and comes back.
                     setTikTokUserSearchOpenTrigger(0);
                     setTikTokFocusListingId(null);
+                    setTikTokHashtagScope(null);
                     setTikTokProfilePostsScope(null);
                     const returnTo = tikTokReturnScreen;
                     setTikTokReturnScreen(screenName.home);
@@ -1918,10 +1953,13 @@ function App() {
                   focusListingId={tikTokFocusListingId}
                   onFocusListingConsumed={() => setTikTokFocusListingId(null)}
                   profilePostsScope={tikTokProfilePostsScope}
-                  onOpenPostInFeed={listing => {
+                  hashtagScope={tikTokHashtagScope}
+                  onExitHashtagScope={exitTikTokHashtagScope}
+                  onOpenPostInFeed={(listing, hashtagScope = null) => {
                     if (!listing?.id) return;
                     openListingInTikTokFeed(listing, {
                       returnScreen: screenName.tikTokFeed,
+                      hashtagScope,
                     });
                   }}
                 />
@@ -2354,6 +2392,7 @@ function App() {
                       '',
                   ).trim();
                   if (!subId) return;
+                  setTikTokHashtagScope(null);
                   setTikTokProfilePostsScope({
                     subscriptionId: subId,
                     profileImageUrl: getUserProfileImageUrl(

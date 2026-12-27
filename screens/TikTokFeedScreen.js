@@ -2224,6 +2224,12 @@ const TikTokFeedScreen = ({
   onOpenPostInFeed = null,
   /** Profile grid → feed limited to one user's posts; chrome-only top/bottom bars. */
   profilePostsScope = null,
+  /**
+   * Hashtag search → feed limited to that tag's posts:
+   * {tag, query, postIds (in feed order, tapped post first), searchListings}.
+   */
+  hashtagScope = null,
+  onExitHashtagScope = null,
   /** False while profile (or related) covers the feed — pause playback but keep scroll state. */
   isScreenActive = true,
 }) => {
@@ -2233,6 +2239,9 @@ const TikTokFeedScreen = ({
     ? String(profilePostsScope.subscriptionId).trim()
     : '';
   const isProfilePostsFeed = profilePostsSubId.length > 0;
+  const isHashtagFeed = !isProfilePostsFeed && !!hashtagScope?.postIds?.length;
+  /** A fixed set of posts: category, sidebar and bottom filters don't apply. */
+  const isFixedPostsFeed = isProfilePostsFeed || isHashtagFeed;
   /** Actual container frame (full screen edge-to-edge); reliable on Android unlike Dimensions. */
   const safeAreaFrame = useSafeAreaFrame();
   const topBarHeight = TOP_BAR_HEIGHT + insets.top;
@@ -2354,7 +2363,9 @@ const TikTokFeedScreen = ({
   /** `targetId` -> true when viewer and target follow each other (for user-search row gold). */
   /** Avoid duplicate getReviews for the same profile id in one session. */
   const userRatingPreloadedIdsRef = useRef(new Set());
-  const [allUsersSearchListings, setAllUsersSearchListings] = useState([]);
+  const [allUsersSearchListings, setAllUsersSearchListings] = useState(
+    () => hashtagScope?.searchListings || [],
+  );
   const [showCommentsSheet, setShowCommentsSheet] = useState(false);
   const [activeCommentsPostId, setActiveCommentsPostId] = useState(null);
   const [activeCommentsPostItem, setActiveCommentsPostItem] = useState(null);
@@ -2673,7 +2684,8 @@ const TikTokFeedScreen = ({
         likedListingIdsRef.current = likedState.likedListingIds;
         likedPostIdsRef.current = likedState.likedPostIds;
         setUnseenLikedCount(uid ? likedState.unseenLikedCount : 0);
-        let topBar = rawTopBar;
+        // The saved list / video / liked view would hide the hashtag's posts.
+        let topBar = isHashtagFeed ? DEFAULT_TOP_BAR_FILTER : rawTopBar;
         if (!uid && topBar === 'liked') {
           topBar = DEFAULT_TOP_BAR_FILTER;
           AsyncStorage.setItem(
@@ -3036,13 +3048,22 @@ const TikTokFeedScreen = ({
     clampSidebarDragToBounds,
   ]);
 
+  // Picking another top bar view (list / video / liked) leaves the hashtag feed.
+  useEffect(() => {
+    if (isHashtagFeed && selectedTopBarFilter !== DEFAULT_TOP_BAR_FILTER) {
+      onExitHashtagScope?.();
+    }
+  }, [isHashtagFeed, selectedTopBarFilter]);
+
   // Fetch listings from database (all users can see all published listings)
   // Filter by selectedCategory and selectedSidebarFilter if provided
   useEffect(() => {
     const fetchListings = async () => {
       const cacheKey = isProfilePostsFeed
         ? `profile-posts|${profilePostsSubId}|${currentUser?.id ?? ''}`
-        : buildListingsFetchCacheKey(
+        : isHashtagFeed
+          ? `hashtag-posts|${hashtagScope.postIds.join(',')}|${currentUser?.id ?? ''}`
+          : buildListingsFetchCacheKey(
             selectedCategory,
             selectedSidebarFilter,
             selectedTopBarFilter,
@@ -3091,6 +3112,21 @@ const TikTokFeedScreen = ({
               new Date(b?.created_at || b?.createdAt || 0).getTime() -
               new Date(a?.created_at || a?.createdAt || 0).getTime(),
           );
+        } else if (isHashtagFeed) {
+          // Same request as the search panel: a tag's posts cross categories.
+          result = await getListings({
+            status: 'published',
+            ...(currentUser?.id != null && {user_id: String(currentUser.id)}),
+          });
+          const byId = new Map(
+            (Array.isArray(result?.listings) ? result.listings : []).map(l => [
+              String(l?.id ?? '').trim(),
+              l,
+            ]),
+          );
+          mergedListings = hashtagScope.postIds
+            .map(id => byId.get(id))
+            .filter(Boolean);
         } else {
         const parsedCategory = selectedCategory
           ? parseInt(String(selectedCategory), 10)
@@ -3270,7 +3306,7 @@ const TikTokFeedScreen = ({
         }
         }
 
-        if (!isProfilePostsFeed) {
+        if (!isFixedPostsFeed) {
           mergedListings = pinActiveBoostsFirst(mergedListings);
         }
 
@@ -3655,7 +3691,7 @@ const TikTokFeedScreen = ({
           const selectedCatNum = selectedCategory
             ? parseInt(String(selectedCategory), 10)
             : NaN;
-          const filteredListings = isProfilePostsFeed
+          const filteredListings = isFixedPostsFeed
             ? afterTopBar
             : Number.isFinite(selectedCatNum)
               ? afterTopBar.filter(listing => {
@@ -3669,7 +3705,7 @@ const TikTokFeedScreen = ({
                 })
               : afterTopBar;
 
-          const finalListings = isProfilePostsFeed
+          const finalListings = isFixedPostsFeed
             ? filteredListings
             : selectedTopBarFilter === 'video'
               ? filteredListings.filter(isVideoAdListing)
@@ -3716,7 +3752,7 @@ const TikTokFeedScreen = ({
           let displayListings = isProfilePostsFeed
             ? finalListings.filter(l => isFeedPost(l))
             : finalListings;
-          if (!isProfilePostsFeed) {
+          if (!isFixedPostsFeed) {
           if (sidebarWantsFeedPostsOnly) {
             displayListings = displayListings.filter(l => isFeedPost(l));
           } else if (sidebarWantsAdsOnly) {
@@ -3939,6 +3975,7 @@ const TikTokFeedScreen = ({
     currentUser?.id,
     isProfilePostsFeed,
     profilePostsSubId,
+    hashtagScope,
     focusListingId,
   ]);
 
@@ -4630,7 +4667,7 @@ const TikTokFeedScreen = ({
 
   const cityDistanceKm = feedFilters?.city?.distanceKm;
   const distanceFilterActive =
-    !isProfilePostsFeed &&
+    !isFixedPostsFeed &&
     Number.isFinite(Number(cityDistanceKm)) &&
     Number(cityDistanceKm) > 0 &&
     selectedCategory !== 5 &&
@@ -5302,13 +5339,13 @@ const TikTokFeedScreen = ({
     void listingDistanceVersion;
     void userCoordsReady;
     void distanceCalcReady;
-    // Profile post browsing: show that user's posts only — never apply TikTok
+    // Profile / hashtag browsing: show that set of posts only — never apply TikTok
     // bottom/top filters (price, city, rooms, liked, etc.).
-    if (isProfilePostsFeed) return baseList;
+    if (isFixedPostsFeed) return baseList;
     return applyFeedFilters(baseList);
   }, [
     baseList,
-    isProfilePostsFeed,
+    isFixedPostsFeed,
     feedFilters,
     selectedCategory,
     userCoords,
@@ -5448,7 +5485,7 @@ const TikTokFeedScreen = ({
   // Video mode: do not mix in image-only mock cards when browsng all categories.
   const includeMockWhenNoCategory =
     !selectedCategory && selectedTopBarFilter !== 'video';
-  const videos = isProfilePostsFeed
+  const videos = isFixedPostsFeed
     ? uploadedVideos
     : selectedCategory
       ? uploadedVideos
@@ -6875,7 +6912,7 @@ const TikTokFeedScreen = ({
     }
 
     const filtersActive =
-      !isProfilePostsFeed &&
+      !isFixedPostsFeed &&
       (hasActiveFeedFilters(feedFilters) ||
         (dbListings.length > 0 && uploadedVideos.length === 0));
 
@@ -8171,11 +8208,23 @@ const TikTokFeedScreen = ({
   /** Open a hashtag-result post inside the feed. */
   const openHashtagPost = listing => {
     if (!listing?.id) return;
+    // Swiping goes through this search's posts only. The tapped one comes first,
+    // then the ones after it, then around to the start of the grid.
+    const ids = hashtagPosts
+      .map(l => String(l?.id ?? '').trim())
+      .filter(Boolean);
+    const start = Math.max(0, ids.indexOf(String(listing.id).trim()));
+    const scope = {
+      tag: selectedHashtag,
+      query: userSearchQuery,
+      postIds: [...ids.slice(start), ...ids.slice(0, start)],
+      searchListings: allUsersSearchListings,
+    };
     setShowUserSearchPanel(false);
     setUserSearchQuery('');
     setSelectedHashtag(null);
     if (typeof onOpenPostInFeed === 'function') {
-      onOpenPostInFeed(listing);
+      onOpenPostInFeed(listing, scope);
       return;
     }
     // Fallback: try to scroll to it if it's already in the current feed.
@@ -8183,6 +8232,15 @@ const TikTokFeedScreen = ({
       v => String(v?.id ?? '').trim() === String(listing.id).trim(),
     );
     if (idx >= 0) scrollToIndex(idx, false);
+  };
+
+  /** Back from a hashtag's feed → the grid the post was opened from. */
+  const reopenHashtagGrid = () => {
+    setUserSearchQuery(hashtagScope?.query || '');
+    setSelectedHashtag(hashtagScope?.tag || null);
+    setShowUserSearchPanel(true);
+    loadAllUsersForSearch();
+    loadRecentUserSearches();
   };
 
   /** Caption text for an explore card (post text, else its hashtags). */
@@ -8253,15 +8311,11 @@ const TikTokFeedScreen = ({
                       posterUri={posterUri}
                       style={StyleSheet.absoluteFill}
                       showVideoPlayIcon={false}
+                      cornerRadius={14}
                     />
                     {isVideo ? (
                       <View
-                        style={[
-                          styles.exploreCellVideoPlayOverlay,
-                          posterUri
-                            ? styles.exploreCellVideoPlayOverlayDim
-                            : null,
-                        ]}
+                        style={styles.exploreCellVideoPlayOverlay}
                         pointerEvents="none">
                         <MaterialCommunityIcons
                           name="play-circle"
@@ -8346,6 +8400,11 @@ const TikTokFeedScreen = ({
               if (typeof onUserSearchBackToDefaultFeed === 'function') {
                 onUserSearchBackToDefaultFeed();
               }
+              onExitHashtagScope?.();
+              return;
+            }
+            if (isHashtagFeed) {
+              reopenHashtagGrid();
               return;
             }
             onClose?.();
@@ -9632,7 +9691,6 @@ const styles = StyleSheet.create({
     width: '100%',
     aspectRatio: 0.78,
     overflow: 'hidden',
-    backgroundColor: '#1E1D27',
   },
   exploreThumb: {
     width: '100%',
@@ -9647,9 +9705,6 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  exploreCellVideoPlayOverlayDim: {
-    backgroundColor: 'rgba(0,0,0,0.22)',
   },
   exploreCellVideoBadge: {
     position: 'absolute',

@@ -46,6 +46,8 @@ export default function FeedPostPreviewMedia({
   /** Request a CDN-resized still at this width (small tiles). Falls back to
    * the original URL if the resized variant fails to load. */
   stillMaxWidth = 0,
+  /** Rounds the post itself, not the cell around it. */
+  cornerRadius = 0,
   children,
 }) {
   const feedPageSize = useFeedPostPageSize();
@@ -158,6 +160,7 @@ export default function FeedPostPreviewMedia({
                   height: postFrame.height,
                   left: postFrame.left,
                   top: postFrame.top,
+                  borderRadius: cornerRadius,
                 },
               ]
             : styles.mediaFill
@@ -176,6 +179,7 @@ export default function FeedPostPreviewMedia({
               frameWidth={postFrame.width}
               frameHeight={postFrame.height}
               cover={cropOverflow}
+              imageStyle={cornerRadius ? {borderRadius: cornerRadius} : null}
               onError={
                 displayStillUri !== stillUri
                   ? () => setThumbFailed(true)
@@ -207,6 +211,7 @@ export default function FeedPostPreviewMedia({
             frameWidth={postFrame.width}
             frameHeight={postFrame.height}
             cover={cropOverflow}
+            imageStyle={cornerRadius ? {borderRadius: cornerRadius} : null}
           />
         ) : null}
         {showOverlays && postFrame.width > 0 && postFrame.height > 0 ? (
