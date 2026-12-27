@@ -414,7 +414,7 @@ function FeaturedProject({projects: featured, onOpen, onOpenProject, active, qrO
               data-ad-sound=""
               onClick={() => setSoundBlocked(false)}
               dir="rtl">
-              <VolumeIcon muted={false} />
+              <VolumeIcon muted={false} color="#1e1d27" />
               לחצו להפעלת קול
             </button>
           )}
