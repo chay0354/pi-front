@@ -219,7 +219,12 @@ function FeaturedProject({projects: featured, onOpen, onOpenProject, active, qrO
   const cardRef = useRef(null);
   const videoRef = useRef(null);
   const [index, setIndex] = useState(0);
-  const [muted, setMuted] = useState(true);
+  // The ads start with sound; muting one keeps the next ones muted too.
+  const [muted, setMuted] = useState(false);
+  // The browser refused sound before the visitor's first click or key press.
+  const [soundBlocked, setSoundBlocked] = useState(false);
+  const [tabHidden, setTabHidden] = useState(() => document.hidden);
+  const silent = muted || soundBlocked;
   const [progress, setProgress] = useState(0);
   const [beat, setBeat] = useState('ad');
   const [adIndex, setAdIndex] = useState(0);
@@ -243,7 +248,6 @@ function FeaturedProject({projects: featured, onOpen, onOpenProject, active, qrO
   }, [active, featured, projects, promo]);
 
   useEffect(() => {
-    setMuted(true);
     setProgress(0);
   }, [project?.id]);
 
@@ -300,9 +304,37 @@ function FeaturedProject({projects: featured, onOpen, onOpenProject, active, qrO
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    if (active && showingProject) video.play().catch(() => {});
-    else video.pause();
-  }, [active, showingProject, project?.id]);
+    if (!active || !showingProject || tabHidden) {
+      video.pause();
+      return;
+    }
+    video.muted = silent;
+    video.play().catch(error => {
+      if (error?.name === 'NotAllowedError' && !video.muted) setSoundBlocked(true);
+    });
+  }, [active, showingProject, tabHidden, silent, project?.id]);
+
+  useEffect(() => {
+    const onVisibility = () => setTabHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
+  useEffect(() => {
+    if (!soundBlocked) return undefined;
+    const allowSound = event => {
+      // The sound button turns the sound on by itself.
+      if (event.target?.closest?.('[data-ad-sound]')) return;
+      if (navigator.userActivation && !navigator.userActivation.isActive) return;
+      setSoundBlocked(false);
+    };
+    document.addEventListener('click', allowSound, true);
+    document.addEventListener('keydown', allowSound, true);
+    return () => {
+      document.removeEventListener('click', allowSound, true);
+      document.removeEventListener('keydown', allowSound, true);
+    };
+  }, [soundBlocked]);
 
   const advance = useCallback(() => {
     setPromoTurn(false);
@@ -331,7 +363,7 @@ function FeaturedProject({projects: featured, onOpen, onOpenProject, active, qrO
               ref={videoRef}
               className={styles.projectVideo}
               poster={project.poster || undefined}
-              muted={muted}
+              muted={silent}
               playsInline
               preload="auto"
               onEnded={advance}
@@ -372,10 +404,14 @@ function FeaturedProject({projects: featured, onOpen, onOpenProject, active, qrO
             <button
               type="button"
               className={styles.projectMute}
-              aria-label={muted ? 'הפעל קול' : 'השתק'}
-              aria-pressed={!muted}
-              onClick={() => setMuted(m => !m)}>
-              {muted ? <img src={imgMuted} alt="" width={24} height={24} /> : <VolumeIcon muted={false} />}
+              data-ad-sound=""
+              aria-label={silent ? 'הפעל קול' : 'השתק'}
+              aria-pressed={!silent}
+              onClick={() => {
+                setMuted(!silent);
+                setSoundBlocked(false);
+              }}>
+              {silent ? <img src={imgMuted} alt="" width={24} height={24} /> : <VolumeIcon muted={false} />}
             </button>
           )}
           {showingProject && (
