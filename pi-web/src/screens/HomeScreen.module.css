@@ -275,6 +275,8 @@
 
 .projectTag::after {
   right: -14px;
+  /* 1px under the tab, so a fractional tab width leaves no seam. */
+  width: 15px;
   /* The tab's own gradient, continued into the curved foot. */
   background: linear-gradient(180deg, var(--ribbon-gold)) bottom / 100% 38px no-repeat;
   -webkit-mask: radial-gradient(circle at 100% 0, transparent 13.5px, #000 14px);
