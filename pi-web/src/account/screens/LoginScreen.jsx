@@ -9,7 +9,7 @@ import styles from './AuthScreens.module.css';
 const canEnter = sub => sub?.status === 'verified' || sub?.status === 'active';
 
 /** התחברות — mobile LoginScreen. */
-export default function LoginScreen({onClose, onLoginSuccess, onForgotPassword}) {
+export default function LoginScreen({onClose, onLoginSuccess, onForgotPassword, onCompletionRequired}) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -41,6 +41,10 @@ export default function LoginScreen({onClose, onLoginSuccess, onForgotPassword})
         setErrorMessage('מייל או סיסמה שגויים. אנא נסה שוב.');
       }
     } catch (error) {
+      if (error.hold && onCompletionRequired) {
+        onCompletionRequired(error.hold);
+        return;
+      }
       if (error.code === 'NO_PASSWORD_SET') {
         setErrorMessage(error.message || 'לא הוגדרה סיסמה לחשבון. התחבר עם Google או הירשם מחדש.');
       } else if (error.code === 'SUBSCRIPTION_EXPIRED') {

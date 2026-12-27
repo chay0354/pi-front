@@ -10,6 +10,7 @@ import {FeedActionsContext} from './feed/feedActions';
 import {ProfileNavContext, resolveChatPeerProfile} from './profile/navigation';
 import {useSession} from './auth/session';
 import AccountFlow, {subscriptionEntry} from './account/AccountFlow';
+import {loadSignupHold} from './account/signupHold';
 import {getChatUnreadCount} from './api/chat';
 import CookieConsent from './components/CookieConsent';
 import {syncAnalyticsUser, trackScreen} from './analytics/analytics';
@@ -71,12 +72,16 @@ function useStageFrame() {
 
 export default function App() {
   const {scale, offsetX, stageWidth, height: stageHeight} = useStageFrame();
+  const {currentUser} = useSession();
   const [route, setRoute] = useState({screen: 'home'});
   const [profiles, setProfiles] = useState([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuSlide = useSlidePresence(menuOpen);
   /** `{key, screen, props}` — the account-opening flow (login / sign-up / subscriptions). */
-  const [account, setAccount] = useState(null);
+  const [account, setAccount] = useState(() => {
+    const hold = currentUser ? null : loadSignupHold();
+    return hold ? {key: 'hold', screen: 'hold', props: {hold}} : null;
+  });
   /** `{key, screen, ...}` — ערוך/פרסם → AdsForm. */
   const [publish, setPublish] = useState(null);
   const [chat, setChat] = useState(null);
@@ -88,7 +93,6 @@ export default function App() {
   const [piWelcomeRead, setPiWelcomeRead] = useState(false);
   const lastOpenedChatAtRef = useRef(null);
   const profileKey = useRef(0);
-  const {currentUser} = useSession();
   const openMenu = useCallback(() => setMenuOpen(true), []);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 

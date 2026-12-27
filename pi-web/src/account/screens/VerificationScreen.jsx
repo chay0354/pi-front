@@ -33,6 +33,7 @@ export default function VerificationScreen({
   onClose,
   onVerified,
   onSkipVerifiedTest,
+  onCompletionRequired,
 }) {
   const displayEmail = String(propEmail || '').trim();
   const [password, setPassword] = useState('');
@@ -147,6 +148,10 @@ export default function VerificationScreen({
         alertError(response?.error || 'קוד האימות שגוי. אנא נסה שוב.');
       }
     } catch (error) {
+      if (error.hold && onCompletionRequired) {
+        onCompletionRequired(error.hold);
+        return;
+      }
       alertError(error.message || 'קוד האימות שגוי. אנא נסה שוב.');
     } finally {
       setIsVerifyingCode(false);
