@@ -1114,11 +1114,6 @@ const TIKTOK_OVERLAY_ICONS = {
 const COMMENT_REACTIONS = ['😂', '🙏', '😀', '👍', '😉', '👌'];
 const COMMENTS_COMPOSER_SCROLL_PADDING = 210;
 
-/** Shared asset for sidebar rows with `id: 'new'` (חדשות / חדשים). */
-const NEW_SIDEBAR_FILTER_ICON = require('../assets/tiktok/new.png');
-/** משרדים (category 2) only — `new-2` for the “חדשים” chip; other categories keep `new.png`. */
-const OFFICE_NEW_SIDEBAR_FILTER_ICON = require('../assets/tiktok/new-2.png');
-
 /**
  * חדש מקבלן (category 1) only — הדמיות first (company video ads), then company “סטטוס” chips (פריסייל / בנוי / בבנייה), + פוסטים / שירות.
  * Do not use as the default for דירות / גלובל / other feeds.
@@ -1200,7 +1195,7 @@ const APARTMENTS_SIDEBAR_FILTERS = [
     label: 'חדשות',
     condition: 'new',
     ads_only: true,
-    icon: NEW_SIDEBAR_FILTER_ICON,
+    svg: officeSidebarSvgs.news,
   },
   {
     id: 'posts',
@@ -1239,7 +1234,7 @@ const OFFICE_SIDEBAR_FILTERS = [
     label: 'חדשים',
     condition: 'new',
     ads_only: true,
-    icon: NEW_SIDEBAR_FILTER_ICON,
+    svg: officeSidebarSvgs.news,
   },
   {
     id: 'renderings',
@@ -1337,7 +1332,7 @@ const COMMERCIAL_SIDEBAR_FILTERS = [
     label: 'חדשות',
     condition: 'new',
     ads_only: true,
-    icon: NEW_SIDEBAR_FILTER_ICON,
+    svg: officeSidebarSvgs.news,
   },
   {
     id: 'posts',
@@ -2478,7 +2473,7 @@ const TikTokFeedScreen = ({
     if (isBnbCategory) return BNB_SIDEBAR_FILTERS;
     if (isOfficeCategory) {
       return OFFICE_SIDEBAR_FILTERS.map(f =>
-        f.id === 'new' ? {...f, icon: OFFICE_NEW_SIDEBAR_FILTER_ICON} : f,
+        f.id === 'new' ? {...f, svg: officeSidebarSvgs.new} : f,
       );
     }
     if (isLandCategory) return LAND_SIDEBAR_FILTERS;
