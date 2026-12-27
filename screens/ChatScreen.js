@@ -3134,7 +3134,7 @@ const ChatScreen = ({
                       <MaterialCommunityIcons
                         name="file-document-outline"
                         size={20}
-                        color="#fff"
+                        color={CHAT_BG}
                       />
                     </View>
                     <View style={styles.fileAttachmentTextCol}>
@@ -6277,14 +6277,14 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: 'rgba(0,0,0,0.08)',
     marginBottom: 4,
   },
   fileAttachmentIconWrap: {
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: 'rgba(0,0,0,0.1)',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -6297,13 +6297,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   fileAttachmentLabel: {
-    color: 'rgba(255,255,255,0.65)',
+    color: CHAT_BG,
+    opacity: 0.7,
     fontSize: 11,
     textAlign: 'right',
     marginBottom: 2,
   },
   fileAttachmentName: {
-    color: '#fff',
+    color: CHAT_BG,
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '600',
