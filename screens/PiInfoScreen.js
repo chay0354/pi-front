@@ -91,7 +91,7 @@ const PromoVideo = ({uri, posterUri, width}) => {
     <View style={[styles.videoFrame, {width, height: (width * 9) / 16}]}>
       <VideoView
         player={player}
-        style={StyleSheet.absoluteFill}
+        style={styles.video}
         contentFit="cover"
         nativeControls
         allowsFullscreen
@@ -208,6 +208,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
   },
+  // Explicit size: a browser's <video> ignores absoluteFill and shows its own.
+  video: {width: '100%', height: '100%'},
   poster: {pointerEvents: 'none'},
   title: {
     fontSize: 24,
