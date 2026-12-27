@@ -50,6 +50,7 @@ const VerificationScreen = ({
   onClose,
   onVerified,
   onSkipVerifiedTest,
+  onOpenLogin,
   subscriptionType = subscriptionTypes.broker,
   email: propEmail,
   subscriptionId: propSubscriptionId,
@@ -66,6 +67,9 @@ const VerificationScreen = ({
   const [verificationCode, setVerificationCode] = useState('');
   const [isVerifyingCode, setIsVerifyingCode] = useState(false);
   const [isResending, setIsResending] = useState(false);
+  // Set to the server's message once the code is accepted: the account opens
+  // only from the link in the second email.
+  const [completionMessage, setCompletionMessage] = useState('');
   const [subscriptionId, setSubscriptionId] = useState(() =>
     pendingSubmit?.formData ? null : propSubscriptionId || null,
   );
@@ -227,6 +231,10 @@ const VerificationScreen = ({
         );
       }
     } catch (error) {
+      if (error.code === 'COMPLETION_REQUIRED') {
+        setCompletionMessage(error.message);
+        return;
+      }
       Alert.alert('שגיאה', error.message || 'קוד האימות שגוי. אנא נסה שוב.');
     } finally {
       setIsVerifyingCode(false);
@@ -247,6 +255,23 @@ const VerificationScreen = ({
       Alert.alert('הצלחה', 'קוד האימות נשלח מחדש למייל שלך');
     } catch (error) {
       Alert.alert('שגיאה', error.message || 'נכשל בשליחת הקוד מחדש');
+    } finally {
+      setIsResending(false);
+    }
+  };
+
+  const handleResendCompletion = async () => {
+    if (isResending) return;
+    setIsResending(true);
+    try {
+      const response = await resendVerificationCode(
+        displayEmail,
+        subscriptionId,
+      );
+      setCompletionMessage(response?.message || completionMessage);
+      Alert.alert('הצלחה', 'המייל נשלח');
+    } catch (error) {
+      Alert.alert('שגיאה', error.message || 'נכשל בשליחת המייל מחדש');
     } finally {
       setIsResending(false);
     }
@@ -353,6 +378,46 @@ const VerificationScreen = ({
           </View>
         </View>
 
+        {completionMessage ? (
+          <View style={styles.completionSection}>
+            <Image
+              source={require('../assets/email-icon.png')}
+              style={styles.completionIcon}
+              resizeMode="contain"
+            />
+            <Text style={styles.completionTitle}>{completionMessage}</Text>
+            <Text style={styles.completionText}>
+              יש לפתוח את המייל וללחוץ על הקישור, ואז להתחבר עם המייל והסיסמה
+              שבחרת.
+            </Text>
+            <Text style={styles.completionEmail}>{displayEmail}</Text>
+            <TouchableOpacity
+              onPress={onOpenLogin}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              style={styles.sendCodeButton}>
+              <LinearGradient
+                colors={['#FFE56A', '#F7C63A', '#E5A80F']}
+                locations={[0.0456, 0.5076, 0.8831]}
+                start={{x: 0, y: 0}}
+                end={{x: 1, y: 1}}
+                style={styles.sendCodeButtonGradient}>
+                <Text style={styles.sendCodeButtonTextActive}>
+                  למסך ההתחברות
+                </Text>
+              </LinearGradient>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.resendLinkWrap}
+              disabled={isResending}
+              onPress={handleResendCompletion}>
+              <Text style={styles.resendLinkText}>
+                {isResending ? 'שולח...' : 'לא קיבלתי את המייל'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+        <>
         <View style={styles.sectionOne}>
           <View style={styles.instructionRow}>
             <Text style={styles.instructionText}>
@@ -557,6 +622,8 @@ const VerificationScreen = ({
             ) : null}
           </View>
         ) : null}
+        </>
+        )}
       </ScrollView>
       </KeyboardAvoidingView>
     </ImageBackground>
@@ -830,6 +897,36 @@ const styles = StyleSheet.create({
     fontFamily: 'Rubik-Regular',
     textAlign: 'left',
     marginTop: -6,
+  },
+  completionSection: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    gap: 16,
+    alignItems: 'center',
+  },
+  completionIcon: {
+    width: 56,
+    height: 56,
+  },
+  completionTitle: {
+    color: Colors.white100,
+    fontSize: 24,
+    lineHeight: 32,
+    fontFamily: 'Rubik-SemiBold',
+    textAlign: 'center',
+  },
+  completionText: {
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: 16,
+    lineHeight: 24,
+    fontFamily: 'Rubik-Regular',
+    textAlign: 'center',
+  },
+  completionEmail: {
+    color: Colors.white100,
+    fontSize: 16,
+    fontFamily: 'Rubik-Medium',
+    textAlign: 'center',
   },
   sendHint: {
     color: 'rgba(255,255,255,0.55)',
