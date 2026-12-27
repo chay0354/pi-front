@@ -12,6 +12,7 @@ import {FormContainer} from './FormContainer';
 import {Title} from './Title';
 import {Colors} from '../../constants/styles';
 import FeedPostPreviewMedia from '../FeedPostPreviewMedia';
+import {uploadProjectWording} from '../../utils/constant';
 
 /** Same portrait frame as PostEditor / stories — avoids cutting the composition. */
 const PREVIEW_ASPECT = 9 / 16;
@@ -28,7 +29,12 @@ export const SalesImage = ({
   /** Overlay meta from PostEditor (`generalDetails` with post_text_overlays). */
   salesImageEditorMeta = null,
   onRemoveSalesImage,
+  subscriptionType = null,
 }) => {
+  const hintText = uploadProjectWording(
+    'מומלץ להוסיף תמונה מכירתית על מנת להגביר את החשיפה של הפרויקט שלכם.',
+    subscriptionType,
+  );
   const uploading = !!(uploadProgress && uploadProgress.salesImage);
   const createOrEditLabel = isEditing
     ? 'ערוך תמונה מכירתית'
@@ -44,7 +50,7 @@ export const SalesImage = ({
     <FormContainer>
       <Title text={'תמונה מכירתית'} />
       <Text style={[styles.subTitle, {textAlign: 'left'}]}>
-        מומלץ להוסיף תמונה מכירתית על מנת להגביר את החשיפה של הפרוייקט שלכם.
+        {hintText}
       </Text>
       <TouchableOpacity
         style={[
