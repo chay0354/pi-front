@@ -296,7 +296,8 @@ const Home = ({
   const featureListingRef = useRef(null);
   const featureAdVisitRef = useRef(0);
   const prevScreenActiveRef = useRef(false);
-  const [featureMuted, setFeatureMuted] = useState(true);
+  // The ads start with sound; muting one keeps the next ones muted too.
+  const [featureMuted, setFeatureMuted] = useState(false);
   const [featureProgress, setFeatureProgress] = useState(0);
   const logoTapCountRef = useRef(0);
   const logoTapResetTimerRef = useRef(null);
@@ -471,7 +472,6 @@ const Home = ({
   }, [featureMedia?.uri, featureMedia?.posterUri]);
 
   useEffect(() => {
-    setFeatureMuted(true);
     setFeatureProgress(0);
   }, [featureMedia?.uri]);
 
@@ -714,7 +714,7 @@ const Home = ({
               <FeatureHeroMedia
                 media={featureMedia}
                 loading={featureMediaLoading}
-                paused={flipped || !isScreenActive}
+                paused={flipped || !isScreenActive || viewerVisible}
                 hidden={!isScreenActive}
                 fallbackSource={FALLBACK_PROJECT_IMAGE}
                 isMuted={featureMuted}
