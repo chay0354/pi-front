@@ -314,8 +314,12 @@ const Home = ({
   const featureListingRef = useRef(null);
   const featureAdVisitRef = useRef(0);
   const prevScreenActiveRef = useRef(false);
-  // The ads start with sound; muting one keeps the next ones muted too.
-  const [featureMuted, setFeatureMuted] = useState(false);
+  // Only the "pi" promo starts with sound. The speaker changes the current video only.
+  const [featureSound, setFeatureSound] = useState(null);
+  const featureMuted =
+    featureSound && featureSound.id === featureListing?.id
+      ? featureSound.muted
+      : !isPiPromoListing(featureListing);
   const soundBlocked = useWebSoundBlocked();
   const [featureProgress, setFeatureProgress] = useState(0);
   const logoTapCountRef = useRef(0);
@@ -491,6 +495,7 @@ const Home = ({
   }, [featureMedia?.uri, featureMedia?.posterUri]);
 
   useEffect(() => {
+    setFeatureSound(null);
     setFeatureProgress(0);
   }, [featureMedia?.uri]);
 
@@ -821,7 +826,7 @@ const Home = ({
                         onPress={() => {
                           // Web: this tap already gave the ad its sound.
                           if (Platform.OS === 'web' && wasSoundTap()) return;
-                          setFeatureMuted(m => !m);
+                          setFeatureSound({id: featureListing?.id, muted: !featureMuted});
                         }}
                         activeOpacity={0.7}
                         hitSlop={{top: 8, bottom: 8, left: 8, right: 8}}
