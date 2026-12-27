@@ -612,7 +612,7 @@
   padding: 13px 16px;
   border: 0;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.08);
   gap: 13px;
   cursor: pointer;
 }
@@ -625,7 +625,7 @@
   width: 47px;
   height: 47px;
   border-radius: 13px;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.1);
 }
 
 .fileAttachmentTextCol {
@@ -640,13 +640,14 @@
 
 .fileAttachmentLabel {
   margin-bottom: 3px;
-  color: rgba(255, 255, 255, 0.65);
+  color: #1e1d27;
+  opacity: 0.7;
   font-size: 14px;
   text-align: start;
 }
 
 .fileAttachmentName {
-  color: #fff;
+  color: #1e1d27;
   font-size: 18px;
   font-weight: 600;
   line-height: 23px;

@@ -2507,7 +2507,7 @@ export default function ChatScreen({
                         onClick={() => openChatFile(nmsg.mediaUrl)}
                         aria-label={`פתח קובץ ${fileDisplayName}`}>
                         <span className={styles.fileAttachmentIconWrap}>
-                          <MdiIcon path={mdiFileDocumentOutline} size={26} color="#fff" />
+                          <MdiIcon path={mdiFileDocumentOutline} size={26} color="#1e1d27" />
                         </span>
                         <span className={styles.fileAttachmentTextCol}>
                           <span className={styles.fileAttachmentLabel}>קובץ</span>
