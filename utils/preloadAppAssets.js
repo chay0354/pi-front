@@ -25,12 +25,7 @@ const FEED_ICON_MODULES = [
   require('../assets/tiktok/comments.png'),
   require('../assets/tiktok/shere.png'),
   require('../assets/tiktok/views.png'),
-  require('../assets/tiktok/new.png'),
-  require('../assets/tiktok/new-2.png'),
   require('../assets/tiktok/company-home.png'),
-  require('../assets/tiktok/on-pre-sell.png'),
-  require('../assets/tiktok/ready.png'),
-  require('../assets/tiktok/under-constraction.png'),
   require('../assets/tiktok/comment-like.png'),
   require('../assets/tiktok/comment-like-active.png'),
   require('../assets/tiktok/comments-card-reply.png'),
@@ -43,15 +38,8 @@ const FEED_ICON_MODULES = [
   require('../assets/new-stars/4-star.png'),
   require('../assets/pi-badge-ring.png'),
   require('../assets/pre-sale.png'),
-  require('../assets/side-filters/posts.png'),
-  require('../assets/side-filters/services.png'),
   require('../assets/side-filters/private.png'),
   require('../assets/side-filters/broker.png'),
-  require('../assets/partners-filters/posts.png'),
-  require('../assets/partners-filters/profetional.png'),
-  require('../assets/partners-filters/looking-to-get-in.png'),
-  require('../assets/partners-filters/looking-for-somone-for-my-apaprtment.png'),
-  require('../assets/partners-filters/looking-for-patner.png'),
 ];
 
 let preloadPromise = null;

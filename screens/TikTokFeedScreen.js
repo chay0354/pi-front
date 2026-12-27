@@ -102,6 +102,7 @@ import {SvgXml} from '../utils/svgXml';
 import {getCachedSvgXml} from '../utils/svgIconCache';
 import {Colors} from '../constants/styles';
 import {officeSidebarSvgs} from '../assets/office-filters/svgIcons';
+import {feedSidebarSvgs} from '../assets/side-filters/svgIcons';
 import {bnbSidebarSvgs} from '../assets/bnb-filters/svgIcons';
 import {getCollageCellLayouts} from '../utils/collageLayouts';
 import {
@@ -1114,11 +1115,6 @@ const TIKTOK_OVERLAY_ICONS = {
 const COMMENT_REACTIONS = ['😂', '🙏', '😀', '👍', '😉', '👌'];
 const COMMENTS_COMPOSER_SCROLL_PADDING = 210;
 
-/** Shared asset for sidebar rows with `id: 'new'` (חדשות / חדשים). */
-const NEW_SIDEBAR_FILTER_ICON = require('../assets/tiktok/new.png');
-/** משרדים (category 2) only — `new-2` for the “חדשים” chip; other categories keep `new.png`. */
-const OFFICE_NEW_SIDEBAR_FILTER_ICON = require('../assets/tiktok/new-2.png');
-
 /**
  * חדש מקבלן (category 1) only — הדמיות first (company video ads), then company “סטטוס” chips (פריסייל / בנוי / בבנייה), + פוסטים / שירות.
  * Do not use as the default for דירות / גלובל / other feeds.
@@ -1137,34 +1133,34 @@ const NEW_FROM_DEVELOPER_SIDEBAR_FILTERS = [
     label: 'פריסייל',
     subscription_type: 'company',
     ads_only: true,
-    icon: require('../assets/tiktok/on-pre-sell.png'),
+    svg: feedSidebarSvgs.presale,
   },
   {
     id: 'built',
     label: 'בנוי',
     subscription_type: 'company',
     ads_only: true,
-    icon: require('../assets/tiktok/ready.png'),
+    svg: feedSidebarSvgs.built,
   },
   {
     id: 'under_construction',
     label: 'בבנייה',
     subscription_type: 'company',
     ads_only: true,
-    icon: require('../assets/tiktok/under-constraction.png'),
+    svg: feedSidebarSvgs.construction,
   },
   {
     id: 'posts',
     label: 'פוסטים',
     feed_post: true,
-    icon: require('../assets/side-filters/posts.png'),
+    svg: feedSidebarSvgs.feedPosts,
   },
   {
     id: 'service',
     label: 'נותני שירות',
     subscription_type: 'professional',
     feed_post: true,
-    icon: require('../assets/side-filters/services.png'),
+    svg: feedSidebarSvgs.handshake,
   },
 ];
 
@@ -1200,7 +1196,7 @@ const APARTMENTS_SIDEBAR_FILTERS = [
     label: 'חדשות',
     condition: 'new',
     ads_only: true,
-    icon: NEW_SIDEBAR_FILTER_ICON,
+    svg: officeSidebarSvgs.news,
   },
   {
     id: 'posts',
@@ -1239,7 +1235,7 @@ const OFFICE_SIDEBAR_FILTERS = [
     label: 'חדשים',
     condition: 'new',
     ads_only: true,
-    icon: NEW_SIDEBAR_FILTER_ICON,
+    svg: officeSidebarSvgs.news,
   },
   {
     id: 'renderings',
@@ -1337,7 +1333,7 @@ const COMMERCIAL_SIDEBAR_FILTERS = [
     label: 'חדשות',
     condition: 'new',
     ads_only: true,
-    icon: NEW_SIDEBAR_FILTER_ICON,
+    svg: officeSidebarSvgs.news,
   },
   {
     id: 'posts',
@@ -1361,32 +1357,32 @@ const PARTNERS_SIDEBAR_FILTERS = [
     id: 'partners_enter',
     label: 'מחפש להיכנס',
     search_purpose: 'enter',
-    icon: require('../assets/partners-filters/looking-to-get-in.png'),
+    svg: feedSidebarSvgs.partnersEnter,
   },
   {
     id: 'partners_bring_in',
     label: 'מחפש להכניס',
     search_purpose: 'bring_in',
-    icon: require('../assets/partners-filters/looking-for-somone-for-my-apaprtment.png'),
+    svg: feedSidebarSvgs.partnersBringIn,
   },
   {
     id: 'partners_partner',
     label: 'מחפש שותף',
     search_purpose: 'partner',
-    icon: require('../assets/partners-filters/looking-for-patner.png'),
+    svg: feedSidebarSvgs.partnersPartner,
   },
   {
     id: 'partners_posts',
     label: 'פוסטים',
     feed_post: true,
-    icon: require('../assets/partners-filters/posts.png'),
+    svg: feedSidebarSvgs.feedPosts,
   },
   {
     id: 'partners_professional',
     label: 'נותני שירות',
     subscription_type: 'professional',
     feed_post: true,
-    icon: require('../assets/partners-filters/profetional.png'),
+    svg: feedSidebarSvgs.handshake,
   },
 ];
 /** שותפים chips are taller (2-line labels) and the פוסטים/נותני שירות pair uses a tighter gap. */
@@ -2234,6 +2230,12 @@ const TikTokFeedScreen = ({
   onOpenPostInFeed = null,
   /** Profile grid → feed limited to one user's posts; chrome-only top/bottom bars. */
   profilePostsScope = null,
+  /**
+   * Hashtag search → feed limited to that tag's posts:
+   * {tag, query, postIds (in feed order, tapped post first), searchListings}.
+   */
+  hashtagScope = null,
+  onExitHashtagScope = null,
   /** False while profile (or related) covers the feed — pause playback but keep scroll state. */
   isScreenActive = true,
 }) => {
@@ -2243,6 +2245,9 @@ const TikTokFeedScreen = ({
     ? String(profilePostsScope.subscriptionId).trim()
     : '';
   const isProfilePostsFeed = profilePostsSubId.length > 0;
+  const isHashtagFeed = !isProfilePostsFeed && !!hashtagScope?.postIds?.length;
+  /** A fixed set of posts: category, sidebar and bottom filters don't apply. */
+  const isFixedPostsFeed = isProfilePostsFeed || isHashtagFeed;
   /** Actual container frame (full screen edge-to-edge); reliable on Android unlike Dimensions. */
   const safeAreaFrame = useSafeAreaFrame();
   const topBarHeight = TOP_BAR_HEIGHT + insets.top;
@@ -2377,7 +2382,9 @@ const TikTokFeedScreen = ({
   /** `targetId` -> true when viewer and target follow each other (for user-search row gold). */
   /** Avoid duplicate getReviews for the same profile id in one session. */
   const userRatingPreloadedIdsRef = useRef(new Set());
-  const [allUsersSearchListings, setAllUsersSearchListings] = useState([]);
+  const [allUsersSearchListings, setAllUsersSearchListings] = useState(
+    () => hashtagScope?.searchListings || [],
+  );
   const [showCommentsSheet, setShowCommentsSheet] = useState(false);
   const [activeCommentsPostId, setActiveCommentsPostId] = useState(null);
   const [activeCommentsPostItem, setActiveCommentsPostItem] = useState(null);
@@ -2467,7 +2474,7 @@ const TikTokFeedScreen = ({
     if (isBnbCategory) return BNB_SIDEBAR_FILTERS;
     if (isOfficeCategory) {
       return OFFICE_SIDEBAR_FILTERS.map(f =>
-        f.id === 'new' ? {...f, icon: OFFICE_NEW_SIDEBAR_FILTER_ICON} : f,
+        f.id === 'new' ? {...f, svg: officeSidebarSvgs.new} : f,
       );
     }
     if (isLandCategory) return LAND_SIDEBAR_FILTERS;
@@ -2700,7 +2707,7 @@ const TikTokFeedScreen = ({
         likedPostIdsRef.current = likedState.likedPostIds;
         setUnseenLikedCount(uid ? likedState.unseenLikedCount : 0);
         // Opened on one post: the saved list / video / liked view would hide it.
-        let topBar = pinnedListingIdRef.current
+        let topBar = pinnedListingIdRef.current || isHashtagFeed
           ? DEFAULT_TOP_BAR_FILTER
           : rawTopBar;
         if (!uid && topBar === 'liked') {
@@ -3078,13 +3085,22 @@ const TikTokFeedScreen = ({
     if (!focusedId) setPinnedListingId(null);
   }, [feedScopeKey, focusedId]);
 
+  // Picking another top bar view (list / video / liked) leaves the hashtag feed.
+  useEffect(() => {
+    if (isHashtagFeed && selectedTopBarFilter !== DEFAULT_TOP_BAR_FILTER) {
+      onExitHashtagScope?.();
+    }
+  }, [isHashtagFeed, selectedTopBarFilter]);
+
   // Fetch listings from database (all users can see all published listings)
   // Filter by selectedCategory and selectedSidebarFilter if provided
   useEffect(() => {
     const fetchListings = async () => {
       const cacheKey = isProfilePostsFeed
         ? `profile-posts|${profilePostsSubId}|${currentUser?.id ?? ''}`
-        : buildListingsFetchCacheKey(
+        : isHashtagFeed
+          ? `hashtag-posts|${hashtagScope.postIds.join(',')}|${currentUser?.id ?? ''}`
+          : buildListingsFetchCacheKey(
             selectedCategory,
             selectedSidebarFilter,
             selectedTopBarFilter,
@@ -3133,6 +3149,21 @@ const TikTokFeedScreen = ({
               new Date(b?.created_at || b?.createdAt || 0).getTime() -
               new Date(a?.created_at || a?.createdAt || 0).getTime(),
           );
+        } else if (isHashtagFeed) {
+          // Same request as the search panel: a tag's posts cross categories.
+          result = await getListings({
+            status: 'published',
+            ...(currentUser?.id != null && {user_id: String(currentUser.id)}),
+          });
+          const byId = new Map(
+            (Array.isArray(result?.listings) ? result.listings : []).map(l => [
+              String(l?.id ?? '').trim(),
+              l,
+            ]),
+          );
+          mergedListings = hashtagScope.postIds
+            .map(id => byId.get(id))
+            .filter(Boolean);
         } else {
         const parsedCategory = selectedCategory
           ? parseInt(String(selectedCategory), 10)
@@ -3312,7 +3343,7 @@ const TikTokFeedScreen = ({
         }
         }
 
-        if (!isProfilePostsFeed) {
+        if (!isFixedPostsFeed) {
           mergedListings = pinActiveBoostsFirst(mergedListings);
         }
 
@@ -3697,7 +3728,7 @@ const TikTokFeedScreen = ({
           const selectedCatNum = selectedCategory
             ? parseInt(String(selectedCategory), 10)
             : NaN;
-          const filteredListings = isProfilePostsFeed
+          const filteredListings = isFixedPostsFeed
             ? afterTopBar
             : Number.isFinite(selectedCatNum)
               ? afterTopBar.filter(listing => {
@@ -3711,7 +3742,7 @@ const TikTokFeedScreen = ({
                 })
               : afterTopBar;
 
-          const finalListings = isProfilePostsFeed
+          const finalListings = isFixedPostsFeed
             ? filteredListings
             : selectedTopBarFilter === 'video'
               ? filteredListings.filter(isVideoAdListing)
@@ -3758,7 +3789,7 @@ const TikTokFeedScreen = ({
           let displayListings = isProfilePostsFeed
             ? finalListings.filter(l => isFeedPost(l))
             : finalListings;
-          if (!isProfilePostsFeed) {
+          if (!isFixedPostsFeed) {
           if (sidebarWantsFeedPostsOnly) {
             displayListings = displayListings.filter(l => isFeedPost(l));
           } else if (sidebarWantsAdsOnly) {
@@ -3980,6 +4011,7 @@ const TikTokFeedScreen = ({
     currentUser?.id,
     isProfilePostsFeed,
     profilePostsSubId,
+    hashtagScope,
     pinnedListingId,
   ]);
 
@@ -4673,7 +4705,7 @@ const TikTokFeedScreen = ({
 
   const cityDistanceKm = feedFilters?.city?.distanceKm;
   const distanceFilterActive =
-    !isProfilePostsFeed &&
+    !isFixedPostsFeed &&
     Number.isFinite(Number(cityDistanceKm)) &&
     Number(cityDistanceKm) > 0 &&
     selectedCategory !== 5 &&
@@ -5345,9 +5377,9 @@ const TikTokFeedScreen = ({
     void listingDistanceVersion;
     void userCoordsReady;
     void distanceCalcReady;
-    // Profile post browsing: show that user's posts only — never apply TikTok
+    // Profile / hashtag browsing: show that set of posts only — never apply TikTok
     // bottom/top filters (price, city, rooms, liked, etc.).
-    if (isProfilePostsFeed) return baseList;
+    if (isFixedPostsFeed) return baseList;
     const filtered = applyFeedFilters(baseList);
     const pinned =
       pinnedListingId && selectedTopBarFilter === DEFAULT_TOP_BAR_FILTER
@@ -5360,7 +5392,7 @@ const TikTokFeedScreen = ({
     baseList,
     pinnedListingId,
     selectedTopBarFilter,
-    isProfilePostsFeed,
+    isFixedPostsFeed,
     feedFilters,
     selectedCategory,
     userCoords,
@@ -5500,7 +5532,7 @@ const TikTokFeedScreen = ({
   // Video mode: do not mix in image-only mock cards when browsng all categories.
   const includeMockWhenNoCategory =
     !selectedCategory && selectedTopBarFilter !== 'video';
-  const videos = isProfilePostsFeed
+  const videos = isFixedPostsFeed
     ? uploadedVideos
     : selectedCategory
       ? uploadedVideos
@@ -6945,7 +6977,7 @@ const TikTokFeedScreen = ({
     }
 
     const filtersActive =
-      !isProfilePostsFeed &&
+      !isFixedPostsFeed &&
       (hasActiveFeedFilters(feedFilters) ||
         (dbListings.length > 0 && uploadedVideos.length === 0));
 
@@ -8229,11 +8261,23 @@ const TikTokFeedScreen = ({
   /** Open a hashtag-result post inside the feed. */
   const openHashtagPost = listing => {
     if (!listing?.id) return;
+    // Swiping goes through this search's posts only. The tapped one comes first,
+    // then the ones after it, then around to the start of the grid.
+    const ids = hashtagPosts
+      .map(l => String(l?.id ?? '').trim())
+      .filter(Boolean);
+    const start = Math.max(0, ids.indexOf(String(listing.id).trim()));
+    const scope = {
+      tag: selectedHashtag,
+      query: userSearchQuery,
+      postIds: [...ids.slice(start), ...ids.slice(0, start)],
+      searchListings: allUsersSearchListings,
+    };
     setShowUserSearchPanel(false);
     setUserSearchQuery('');
     setSelectedHashtag(null);
     if (typeof onOpenPostInFeed === 'function') {
-      onOpenPostInFeed(listing);
+      onOpenPostInFeed(listing, scope);
       return;
     }
     // Fallback: try to scroll to it if it's already in the current feed.
@@ -8241,6 +8285,15 @@ const TikTokFeedScreen = ({
       v => String(v?.id ?? '').trim() === String(listing.id).trim(),
     );
     if (idx >= 0) scrollToIndex(idx, false);
+  };
+
+  /** Back from a hashtag's feed → the grid the post was opened from. */
+  const reopenHashtagGrid = () => {
+    setUserSearchQuery(hashtagScope?.query || '');
+    setSelectedHashtag(hashtagScope?.tag || null);
+    setShowUserSearchPanel(true);
+    loadAllUsersForSearch();
+    loadRecentUserSearches();
   };
 
   /** Caption text for an explore card (post text, else its hashtags). */
@@ -8311,15 +8364,11 @@ const TikTokFeedScreen = ({
                       posterUri={posterUri}
                       style={StyleSheet.absoluteFill}
                       showVideoPlayIcon={false}
+                      cornerRadius={14}
                     />
                     {isVideo ? (
                       <View
-                        style={[
-                          styles.exploreCellVideoPlayOverlay,
-                          posterUri
-                            ? styles.exploreCellVideoPlayOverlayDim
-                            : null,
-                        ]}
+                        style={styles.exploreCellVideoPlayOverlay}
                         pointerEvents="none">
                         <MaterialCommunityIcons
                           name="play-circle"
@@ -8393,8 +8442,13 @@ const TikTokFeedScreen = ({
     if (typeof onUserSearchBackToDefaultFeed === 'function') {
       onUserSearchBackToDefaultFeed();
     }
+    onExitHashtagScope?.();
   };
 
+  useAndroidBack(
+    isScreenActive && isHashtagFeed && !showUserSearchPanel,
+    reopenHashtagGrid,
+  );
   useAndroidBack(isScreenActive && showUserSearchPanel, closeUserSearchStep);
   useAndroidBack(isScreenActive && showBottomSheet, () =>
     setShowBottomSheet(false),
@@ -8415,6 +8469,10 @@ const TikTokFeedScreen = ({
           onPress={() => {
             if (showUserSearchPanel) {
               closeUserSearchStep();
+              return;
+            }
+            if (isHashtagFeed) {
+              reopenHashtagGrid();
               return;
             }
             onClose?.();
@@ -9696,7 +9754,6 @@ const styles = StyleSheet.create({
     width: '100%',
     aspectRatio: 0.78,
     overflow: 'hidden',
-    backgroundColor: '#1E1D27',
   },
   exploreThumb: {
     width: '100%',
@@ -9711,9 +9768,6 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  exploreCellVideoPlayOverlayDim: {
-    backgroundColor: 'rgba(0,0,0,0.22)',
   },
   exploreCellVideoBadge: {
     position: 'absolute',
