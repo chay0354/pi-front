@@ -388,6 +388,7 @@
   width: 100%;
   aspect-ratio: 0.78;
   overflow: hidden;
+  border-radius: 14px;
   background: #1e1d27;
 }
 
@@ -484,4 +485,21 @@
 
 .sheetResults .list {
   overflow: visible;
+}
+
+/* The sheet clips its results at 28px on both sides. */
+.sheetResults .explore {
+  padding: 0 20px;
+}
+
+.sheetResults .back {
+  margin: 0 8px 8px;
+}
+
+.sheetResults .exploreHead {
+  padding: 8px 8px 16px;
+}
+
+.sheetResults .grid {
+  padding: 0 0 40px;
 }

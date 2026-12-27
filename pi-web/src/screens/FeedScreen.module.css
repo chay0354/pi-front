@@ -96,3 +96,32 @@
   top: 294px;
   left: calc(100% - 317px);
 }
+
+/* Beside the feed, across from the arrows. */
+.tagBack {
+  position: absolute;
+  top: 268px;
+  left: calc(50% + 477px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 140px;
+  padding: 12px 14px;
+  border: 1px solid #ffc40a;
+  border-radius: 14px;
+  background: #2b2a39;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  direction: rtl;
+}
+
+.tagBack strong {
+  max-width: 100%;
+  overflow: hidden;
+  color: #ffc40a;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -2,6 +2,7 @@ import {useEffect, useMemo, useState} from 'react';
 import {mdiChevronLeft, mdiClose, mdiHeartOutline, mdiPlayCircle} from '@mdi/js';
 import {clearRecentUserSearches, getListings, getRecentUserSearches, getReviews, recordUserSearch} from '../api/client';
 import {getListingHashtags, toFeedItem} from '../feed/listingRules';
+import {muxThumbnailUri} from '../profile/lib/videoPlayback';
 import {feedListingProfilePayload, useProfileNav} from '../profile/navigation';
 import {isBrokerLikeSubscriptionType, subscriptionTypes} from '../profile/lib/constant';
 import {
@@ -66,12 +67,12 @@ function RatingMark({value}) {
   return <img className={styles.stars} src={getPiRatingCompositeSource(n)} alt="" />;
 }
 
-export default function UserSearchPanel({query, onQueryChange, onClose, currentUser, onOpenPost, embedded = false}) {
+export default function UserSearchPanel({query, onQueryChange, onClose, currentUser, onOpenPost, initialTag = null, embedded = false}) {
   const nav = useProfileNav();
   const [listings, setListings] = useState([]);
   const [recent, setRecent] = useState([]);
   const [hidden, setHidden] = useState(() => new Set());
-  const [tag, setTag] = useState(null);
+  const [tag, setTag] = useState(initialTag);
   const [ratings, setRatings] = useState({});
   const [loading, setLoading] = useState(true);
 
@@ -271,17 +272,17 @@ export default function UserSearchPanel({query, onQueryChange, onClose, currentU
               <p className={styles.exploreTitle} dir="auto">
                 #{tag}
               </p>
-              <p className={styles.exploreCount}>{tagPosts.length} פוסטים</p>
+              {loading && tagPosts.length === 0 ? null : <p className={styles.exploreCount}>{tagPosts.length} פוסטים</p>}
             </div>
             {tagPosts.length === 0 ? (
-              <p className={styles.empty}>אין פוסטים עם ההאשטאג הזה</p>
+              <p className={styles.empty}>{loading ? 'טוען...' : 'אין פוסטים עם ההאשטאג הזה'}</p>
             ) : (
               <div className={styles.grid}>
                 {tagPosts.map(listing => {
                   const item = toFeedItem(listing);
-                  const image = item.images[0] || '';
+                  const image = item.images[0] || muxThumbnailUri(item.videoUrl, {time: 0, width: 480}) || '';
                   return (
-                    <button key={item.id} type="button" className={styles.cell} onClick={() => onOpenPost?.(listing)}>
+                    <button key={item.id} type="button" className={styles.cell} onClick={() => onOpenPost?.(listing, {tag, posts: tagPosts})}>
                       <span className={styles.thumb}>
                         {image ? <img src={image} alt="" /> : <span className={styles.thumbEmpty} />}
                         {item.preferVideo || item.videoUrl ? (

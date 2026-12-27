@@ -60,12 +60,16 @@ export default function FeedScreen({
   const [purposes, setPurposes] = useState({rent: true, sale: true});
   const [query, setQuery] = useState('');
   const [piSearchOpen, setPiSearchOpen] = useState(false);
+  /** Hashtag search → only that tag's posts: {tag, query, items}, the clicked post first. */
+  const [tagFeed, setTagFeed] = useState(null);
+  /** Tag whose results the search panel opens on (back from its posts). */
+  const [searchTag, setSearchTag] = useState(null);
   const [feedFilters, setFeedFilters] = useState(EMPTY_FEED_FILTERS);
   const [searchQuery, setSearchQuery] = useState(null);
   const [openPanel, setOpenPanel] = useState(initialPanel);
   const [viewMode, setViewMode] = useState('feed');
   const likedView = viewMode === 'liked';
-  const gridView = viewMode === 'grid' || likedView;
+  const gridView = !tagFeed && (viewMode === 'grid' || likedView);
   const liked = useLikedListings();
   const [showCreateSheet, setShowCreateSheet] = useState(false);
   const [pendingUnlike, setPendingUnlike] = useState(null);
@@ -88,7 +92,7 @@ export default function FeedScreen({
     [search.rows, videoOnly],
   );
   const searching = search.status !== 'idle';
-  const items = searching ? searchItems : feed.items;
+  const items = tagFeed ? tagFeed.items : searching ? searchItems : feed.items;
 
   const slots = filterSlotsForCategory(category, feedFilters);
   const panelSheets = {
@@ -126,7 +130,7 @@ export default function FeedScreen({
     let slot = 0;
     items.forEach((item, i) => {
       out.push({key: item.id, item});
-      if (searching || videoOnly || (i + 1) % RECOMMENDED_PROS_EVERY !== 0) return;
+      if (tagFeed || searching || videoOnly || (i + 1) % RECOMMENDED_PROS_EVERY !== 0) return;
       const rotation = [
         pros.length ? {key: `pros-${i}`, pros, title: 'בעלי מקצוע מומלצים'} : null,
         projects.length ? {key: `projects-${i}`, projects} : null,
@@ -136,9 +140,10 @@ export default function FeedScreen({
       slot += 1;
     });
     return out;
-  }, [items, pros, brokers, projects, searching, videoOnly]);
+  }, [items, pros, brokers, projects, searching, videoOnly, tagFeed]);
 
   const selectCategory = useCallback(id => {
+    setTagFeed(null);
     setCategory(id);
     setSidebarFilterId(null);
     setFeedFilters(EMPTY_FEED_FILTERS);
@@ -155,10 +160,15 @@ export default function FeedScreen({
     });
   }, []);
 
+  // Any other choice of what to see leaves the hashtag's posts.
+  useEffect(() => {
+    setTagFeed(null);
+  }, [category, sidebarFilterId, purposes, feedFilters, searchQuery]);
+
   useEffect(() => {
     listRef.current?.scrollTo({top: 0});
     setActiveIndex(0);
-  }, [category, sidebarFilterId, purposes, feedFilters, searchQuery, videoOnly]);
+  }, [category, sidebarFilterId, purposes, feedFilters, searchQuery, videoOnly, tagFeed]);
 
   const scrollToIndex = useCallback(
     index => {
@@ -173,10 +183,10 @@ export default function FeedScreen({
   );
 
   useEffect(() => {
-    if (initialListingId == null || feed.status !== 'ready' || gridView) return;
+    if (initialListingId == null || feed.status !== 'ready' || gridView || tagFeed) return;
     const index = entries.findIndex(entry => entry.item && String(entry.item.id) === String(initialListingId));
     if (index >= 0) scrollToIndex(index);
-  }, [initialListingId, feed.status, gridView, entries, scrollToIndex]);
+  }, [initialListingId, feed.status, gridView, tagFeed, entries, scrollToIndex]);
 
   const gridItems = useMemo(
     () => items.filter(item => !item.isPost && (!likedView || liked.ids.has(String(item.id)))),
@@ -289,6 +299,7 @@ export default function FeedScreen({
   };
 
   const selectViewMode = mode => {
+    setTagFeed(null);
     if (mode === 'liked') {
       setViewMode(prev => (prev === 'liked' ? 'feed' : 'liked'));
       return;
@@ -296,7 +307,22 @@ export default function FeedScreen({
     setViewMode(mode);
   };
 
+  const openTagPost = (listing, {tag, posts}) => {
+    const start = Math.max(0, posts.findIndex(p => String(p.id) === String(listing?.id)));
+    setTagFeed({tag, query, items: [...posts.slice(start), ...posts.slice(0, start)].map(toFeedItem)});
+    setPiSearchOpen(false);
+    setSearchTag(null);
+    setQuery('');
+  };
+
+  const backToTagResults = () => {
+    setQuery(tagFeed.query);
+    setSearchTag(tagFeed.tag);
+    setPiSearchOpen(true);
+  };
+
   const statusMessage = count => {
+    if (tagFeed) return null;
     if (searching) return search.message && <p className={styles.message}>{search.message}</p>;
     if (feed.status === 'loading' && count === 0) return <p className={styles.message}>טוען מודעות...</p>;
     if (feed.status === 'error') return <p className={styles.message}>{feed.error}</p>;
@@ -307,7 +333,7 @@ export default function FeedScreen({
     <div className={styles.screen}>
       <TopBar selectedCategory={category} onSelectCategory={selectCategory} onHome={onHome} onMenu={onMenu} />
 
-      {!searching && feed.status === 'ready' && (gridView ? gridItems : items).length === 0 && (
+      {!tagFeed && !searching && feed.status === 'ready' && (gridView ? gridItems : items).length === 0 && (
         <div className={styles.emptyState}>
           <EmptyState mode={viewMode} />
         </div>
@@ -350,6 +376,13 @@ export default function FeedScreen({
               onNext={() => scrollToIndex(activeIndex + 1)}
             />
           </div>
+
+          {tagFeed ? (
+            <button type="button" className={styles.tagBack} onClick={backToTagResults}>
+              <span>חזרה לתוצאות</span>
+              <strong dir="auto">#{tagFeed.tag}</strong>
+            </button>
+          ) : null}
         </>
       )}
 
@@ -491,17 +524,14 @@ export default function FeedScreen({
           embedded
           query={query}
           onQueryChange={setQuery}
+          initialTag={searchTag}
           onClose={() => {
             setPiSearchOpen(false);
+            setSearchTag(null);
             setQuery('');
           }}
           currentUser={currentUser}
-          onOpenPost={listing => {
-            setPiSearchOpen(false);
-            setQuery('');
-            const index = entries.findIndex(entry => entry.item && String(entry.item.id) === String(listing?.id));
-            if (index >= 0) scrollToIndex(index);
-          }}
+          onOpenPost={openTagPost}
         />
       ) : null}
     </div>
