@@ -459,6 +459,20 @@
   border-radius: 16px 0 0 16px;
 }
 
+/* Runs to the sheet's edges, so the full-width rows never scroll sideways.
+   ltr puts the scrollbar on the right; the content itself stays rtl. */
+.sheetBody {
+  direction: ltr;
+  margin: 0 -28px;
+  padding: 0 28px;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+
+.sheetBody > * {
+  direction: rtl;
+}
+
 .sheetResults {
   display: flex;
   flex-direction: column;
@@ -483,11 +497,12 @@
   padding: 0 28px;
 }
 
-.sheetResults .list {
+/* Only the sheet body scrolls. */
+.sheetResults .list,
+.sheetResults .explore {
   overflow: visible;
 }
 
-/* The sheet clips its results at 28px on both sides. */
 .sheetResults .explore {
   padding: 0 20px;
 }

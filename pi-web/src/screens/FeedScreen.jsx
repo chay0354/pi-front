@@ -315,6 +315,18 @@ export default function FeedScreen({
     setQuery('');
   };
 
+  const closePiSearch = () => {
+    setPiSearchOpen(false);
+    setSearchTag(null);
+    setQuery('');
+  };
+
+  /** "נקה": drops the search and also the hashtag feed that was opened from it. */
+  const clearPiSearch = () => {
+    closePiSearch();
+    setTagFeed(null);
+  };
+
   const backToTagResults = () => {
     setQuery(tagFeed.query);
     setSearchTag(tagFeed.tag);
@@ -525,11 +537,8 @@ export default function FeedScreen({
           query={query}
           onQueryChange={setQuery}
           initialTag={searchTag}
-          onClose={() => {
-            setPiSearchOpen(false);
-            setSearchTag(null);
-            setQuery('');
-          }}
+          onClose={closePiSearch}
+          onClear={clearPiSearch}
           currentUser={currentUser}
           onOpenPost={openTagPost}
         />

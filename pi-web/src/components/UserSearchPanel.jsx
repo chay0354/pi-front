@@ -67,7 +67,7 @@ function RatingMark({value}) {
   return <img className={styles.stars} src={getPiRatingCompositeSource(n)} alt="" />;
 }
 
-export default function UserSearchPanel({query, onQueryChange, onClose, currentUser, onOpenPost, initialTag = null, embedded = false}) {
+export default function UserSearchPanel({query, onQueryChange, onClose, onClear, currentUser, onOpenPost, initialTag = null, embedded = false}) {
   const nav = useProfileNav();
   const [listings, setListings] = useState([]);
   const [recent, setRecent] = useState([]);
@@ -414,7 +414,7 @@ export default function UserSearchPanel({query, onQueryChange, onClose, currentU
             <div className={sheet.topDivider} aria-hidden>
               <img src={divider} alt="" />
             </div>
-            <div className={sheet.body}>
+            <div className={`${sheet.body} ${styles.sheetBody}`}>
               <label className={sheet.field}>
                 <span className={sheet.label}>מה לחפש?</span>
                 <input
@@ -423,7 +423,11 @@ export default function UserSearchPanel({query, onQueryChange, onClose, currentU
                   placeholder="חיפוש משתמשים או האשטאגים"
                   dir="rtl"
                   autoFocus
-                  onChange={e => onQueryChange(e.target.value)}
+                  onChange={e => {
+                    // A new search replaces the hashtag that was open.
+                    setTag(null);
+                    onQueryChange(e.target.value);
+                  }}
                 />
               </label>
               <div className={styles.sheetResults}>{results}</div>
@@ -433,7 +437,7 @@ export default function UserSearchPanel({query, onQueryChange, onClose, currentU
             <button type="button" className={sheet.save} onClick={save}>
               שמור
             </button>
-            <button type="button" className={sheet.clear} onClick={onClose}>
+            <button type="button" className={sheet.clear} onClick={onClear || onClose}>
               נקה
             </button>
           </footer>
