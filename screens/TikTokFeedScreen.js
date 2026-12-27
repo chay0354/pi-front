@@ -104,6 +104,7 @@ import {SvgXml} from '../utils/svgXml';
 import {getCachedSvgXml} from '../utils/svgIconCache';
 import {Colors} from '../constants/styles';
 import {officeSidebarSvgs} from '../assets/office-filters/svgIcons';
+import {feedSidebarSvgs} from '../assets/side-filters/svgIcons';
 import {bnbSidebarSvgs} from '../assets/bnb-filters/svgIcons';
 import {getCollageCellLayouts} from '../utils/collageLayouts';
 import {
@@ -1122,34 +1123,34 @@ const NEW_FROM_DEVELOPER_SIDEBAR_FILTERS = [
     label: 'פריסייל',
     subscription_type: 'company',
     ads_only: true,
-    icon: require('../assets/tiktok/on-pre-sell.png'),
+    svg: feedSidebarSvgs.presale,
   },
   {
     id: 'built',
     label: 'בנוי',
     subscription_type: 'company',
     ads_only: true,
-    icon: require('../assets/tiktok/ready.png'),
+    svg: feedSidebarSvgs.built,
   },
   {
     id: 'under_construction',
     label: 'בבנייה',
     subscription_type: 'company',
     ads_only: true,
-    icon: require('../assets/tiktok/under-constraction.png'),
+    svg: feedSidebarSvgs.construction,
   },
   {
     id: 'posts',
     label: 'פוסטים',
     feed_post: true,
-    icon: require('../assets/side-filters/posts.png'),
+    svg: feedSidebarSvgs.feedPosts,
   },
   {
     id: 'service',
     label: 'נותני שירות',
     subscription_type: 'professional',
     feed_post: true,
-    icon: require('../assets/side-filters/services.png'),
+    svg: feedSidebarSvgs.handshake,
   },
 ];
 
@@ -1346,32 +1347,32 @@ const PARTNERS_SIDEBAR_FILTERS = [
     id: 'partners_enter',
     label: 'מחפש להיכנס',
     search_purpose: 'enter',
-    icon: require('../assets/partners-filters/looking-to-get-in.png'),
+    svg: feedSidebarSvgs.partnersEnter,
   },
   {
     id: 'partners_bring_in',
     label: 'מחפש להכניס',
     search_purpose: 'bring_in',
-    icon: require('../assets/partners-filters/looking-for-somone-for-my-apaprtment.png'),
+    svg: feedSidebarSvgs.partnersBringIn,
   },
   {
     id: 'partners_partner',
     label: 'מחפש שותף',
     search_purpose: 'partner',
-    icon: require('../assets/partners-filters/looking-for-patner.png'),
+    svg: feedSidebarSvgs.partnersPartner,
   },
   {
     id: 'partners_posts',
     label: 'פוסטים',
     feed_post: true,
-    icon: require('../assets/partners-filters/posts.png'),
+    svg: feedSidebarSvgs.feedPosts,
   },
   {
     id: 'partners_professional',
     label: 'נותני שירות',
     subscription_type: 'professional',
     feed_post: true,
-    icon: require('../assets/partners-filters/profetional.png'),
+    svg: feedSidebarSvgs.handshake,
   },
 ];
 /** שותפים chips are taller (2-line labels) and the פוסטים/נותני שירות pair uses a tighter gap. */
