@@ -57,8 +57,7 @@ function toFeaturedProjects(listings) {
         raw: item.raw,
         isPi: isPiPromoListing(item.raw),
       };
-    })
-    .sort((a, b) => Number(b.isPi) - Number(a.isPi)); // the "pi" promo always leads
+    });
 }
 
 function toPro(row) {

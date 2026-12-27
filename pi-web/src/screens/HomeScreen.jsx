@@ -20,6 +20,7 @@ import StoryScreen from '../home/StoryScreen';
 import {directoryProfilePayload, featuredProjectProfilePayload, useProfileNav} from '../profile/navigation';
 import {AppDownloadQr} from '../promo/AppDownloadQr';
 import {FEATURED_AD_MS, FEATURED_APP_ADS} from '../promo/appDownload';
+import {hasSeenPiPromo, markPiPromoSeen} from '../promo/piPromo';
 import {attachPlayback} from '../profile/lib/attachPlayback';
 import {isReduceMotion} from '../a11y/prefs';
 import ElevateVisionCard from '../partners/ElevateVisionCard';
@@ -214,7 +215,7 @@ function ProfilePic({src, size, ring, ringOutset = 0, video = '', animation = ''
   );
 }
 
-function FeaturedProject({projects, onOpen, onOpenProject, active, qrOpen, onQrOpen, onQrClose}) {
+function FeaturedProject({projects: featured, onOpen, onOpenProject, active, qrOpen, onQrOpen, onQrClose}) {
   const cardRef = useRef(null);
   const videoRef = useRef(null);
   const [index, setIndex] = useState(0);
@@ -222,21 +223,24 @@ function FeaturedProject({projects, onOpen, onOpenProject, active, qrOpen, onQrO
   const [progress, setProgress] = useState(0);
   const [beat, setBeat] = useState('ad');
   const [adIndex, setAdIndex] = useState(0);
-  const project = projects.length ? projects[index % projects.length] : null;
+  const [promoTurn, setPromoTurn] = useState(false);
+  const promo = useMemo(() => featured.find(p => p.isPi) || null, [featured]);
+  const projects = useMemo(() => featured.filter(p => !p.isPi), [featured]);
+  const project = promoTurn && promo ? promo : projects.length ? projects[index % projects.length] : null;
   const seeded = useRef(false);
   const showingProject = beat === 'project' && !!project;
 
   useEffect(() => {
-    if (seeded.current || projects.length === 0) return;
+    if (seeded.current || !active || featured.length === 0) return;
     seeded.current = true;
-    // The "pi" promo opens Home; without it, start with the app line and a random project.
-    if (projects[0].isPi) {
-      setIndex(0);
-      setBeat('project');
-      return;
-    }
     setIndex(Math.floor(Math.random() * projects.length));
-  }, [projects]);
+    // The "pi" promo opens Home on the first visit only; later visits start with the app line.
+    if (promo && !hasSeenPiPromo()) {
+      markPiPromoSeen();
+      setPromoTurn(true);
+      setBeat('project');
+    }
+  }, [active, featured, projects, promo]);
 
   useEffect(() => {
     setMuted(true);
@@ -301,6 +305,7 @@ function FeaturedProject({projects, onOpen, onOpenProject, active, qrOpen, onQrO
   }, [active, showingProject, project?.id]);
 
   const advance = useCallback(() => {
+    setPromoTurn(false);
     setIndex(prev => {
       if (projects.length < 2) return prev;
       const next = Math.floor(Math.random() * (projects.length - 1));
@@ -338,7 +343,15 @@ function FeaturedProject({projects, onOpen, onOpenProject, active, qrOpen, onQrO
             />
           )}
           {showingProject && <div className={styles.projectShade} />}
-          {showingProject && (
+          {showingProject && project.isPi && (
+            <button
+              type="button"
+              className={styles.projectOpen}
+              aria-label="הכירו את פאי"
+              onClick={() => onOpenProject(project)}
+            />
+          )}
+          {showingProject && !project.isPi && (
             <div className={styles.projectText}>
               {project?.name && (
                 <p className={styles.projectName} dir="rtl">
@@ -350,7 +363,7 @@ function FeaturedProject({projects, onOpen, onOpenProject, active, qrOpen, onQrO
                 className={styles.projectLink}
                 onClick={() => (project ? onOpenProject(project) : onOpen())}
                 dir="rtl">
-                {project?.isPi ? 'הכירו את פאי' : 'צפו בפרויקט'}
+                צפו בפרויקט
               </button>
             </div>
           )}

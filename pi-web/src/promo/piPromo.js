@@ -1,8 +1,8 @@
 import {isAdsListingRecord} from '../profile/lib/listingShape';
 
 /**
- * The "pi" account: PI 2701's own promo. Its video always opens Home's featured
- * card, and its ad opens an info screen about PI instead of a project page.
+ * The "pi" account: PI 2701's own promo. Its video opens Home's featured
+ * card once, on a person's first visit, and its ad opens an info screen about PI instead of a project page.
  */
 export const PI_ACCOUNT_ID = '31415926-2701-4000-8000-000000000001';
 
@@ -13,6 +13,24 @@ export function isPiPromoListing(listing) {
 /** The promo ad itself, not the account's profile. */
 export function isPiPromoAd(payload) {
   return isPiPromoListing(payload) && String(payload.id) !== PI_ACCOUNT_ID && isAdsListingRecord(payload);
+}
+
+const PI_PROMO_SEEN_KEY = 'piPromoSeen';
+
+export function hasSeenPiPromo() {
+  try {
+    return localStorage.getItem(PI_PROMO_SEEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function markPiPromoSeen() {
+  try {
+    localStorage.setItem(PI_PROMO_SEEN_KEY, '1');
+  } catch {
+    /* storage is blocked */
+  }
 }
 
 export const PI_SUPPORT_EMAIL = 'info@pi2701.co.il';
