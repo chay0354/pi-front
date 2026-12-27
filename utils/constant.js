@@ -93,9 +93,9 @@ export const COMPANY_PLAN_LISTING_LIMIT = {
 };
 
 export const COMPANY_PLAN_LABELS = {
-  [COMPANY_PLANS.projects5]: 'חשבון ל-5 פרוייקטים',
-  [COMPANY_PLANS.projects10]: 'חשבון ל-10 פרוייקטים',
-  [COMPANY_PLANS.multi]: 'חשבון-ללא הגבלה פאי מולטי',
+  [COMPANY_PLANS.projects5]: 'מנוי ל-5 פרוייקטים',
+  [COMPANY_PLANS.projects10]: 'מנוי ל-10 פרוייקטים',
+  [COMPANY_PLANS.multi]: 'מנוי-ללא הגבלה פאי מולטי',
 };
 
 /** Listing cap for a company account, or null when unlimited / not a company. */
@@ -989,16 +989,16 @@ export const companyCategories = userCategories;
 export const getHeaderTitle = subscriptionType => {
   switch (subscriptionType) {
     case subscriptionTypes.company:
-      return 'חשבון לחברות';
+      return 'מנוי לחברות';
     case subscriptionTypes.business:
-      return 'חשבון לעסקים';
+      return 'מנוי לעסקים';
     case subscriptionTypes.professional:
-      return 'חשבון לבעלי מקצוע';
+      return 'מנוי לבעלי מקצוע';
     case subscriptionTypes.projectMarketer:
-      return 'חשבון למשווקי פרויקטים';
+      return 'מנוי למשווקי פרויקטים';
     case subscriptionTypes.broker:
     default:
-      return 'חשבון למתווכים';
+      return 'מנוי למתווכים';
   }
 };
 

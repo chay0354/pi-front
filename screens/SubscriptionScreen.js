@@ -109,30 +109,30 @@ function subscriptionCopy(type, isAgreed, user) {
     case subscriptionTypes.company:
       return {
         headline: 'אתם חברת נדל״ן?',
-        subLead: 'בואו לפתוח חשבון',
+        subLead: 'בואו לעשות מנוי',
         subMid: ' ולקבל ',
-        featuresTitle: 'מה כלול בחשבון לחברות?',
+        featuresTitle: 'מה כלול במנוי לחברות?',
       };
     case subscriptionTypes.business:
       return {
-        headline: 'חשבון לעסקים',
+        headline: 'מנוי לעסקים',
         subLead:
           'מתאים לחברות נדל"ן מניב, חללי עבודה משותפים, מתחמי משרדים וחברות לשיווק קרקעות.',
         subMid: '',
-        featuresTitle: 'מה כולל בחשבון לעסקים',
+        featuresTitle: 'מה כולל במנוי לעסקים',
         hideAccessLine: true,
       };
     case subscriptionTypes.projectMarketer:
       return {
         headline: 'אתם משווקי פרויקטים?',
-        subLead: 'בואו לפתוח חשבון',
+        subLead: 'בואו לעשות מנוי',
         subMid: ' ולקבל ',
-        featuresTitle: 'מה כלול בחשבון למשווקי פרויקטים?',
+        featuresTitle: 'מה כלול במנוי למשווקי פרויקטים?',
       };
     case subscriptionTypes.professional: {
       return {
         headline: 'בעלי מקצוע?',
-        subLead: 'פתחו חשבון וקבלו',
+        subLead: 'הירשמו למנוי וקבלו',
         subMid: ' ',
         featuresTitle: 'מה כלול בגישה המלאה?',
       };
@@ -141,7 +141,7 @@ function subscriptionCopy(type, isAgreed, user) {
     default: {
       return {
         headline: 'אתם מתווכים?',
-        subLead: isAgreed ? 'אמת את חשבונך וקבל' : 'פתחו חשבון וקבלו',
+        subLead: isAgreed ? 'אמת את חשבונך וקבל' : 'הירשמו למנוי וקבלו',
         subMid: ' ',
         featuresTitle: 'מה כלול בגישה המלאה?',
       };
