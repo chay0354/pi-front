@@ -250,7 +250,7 @@
   background: linear-gradient(180deg, var(--ribbon-gold));
   color: var(--blue-100);
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
