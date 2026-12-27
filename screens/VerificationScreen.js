@@ -245,7 +245,7 @@ const VerificationScreen = ({
       Alert.alert(
         'קופון הופעל',
         bonusMonths > 0
-          ? `החשבון שלך הוארך ב-${bonusMonths} חודשים נוספים — סה"כ ${totalMonths} חודשי שימוש`
+          ? `המנוי שלך הוארך ב-${bonusMonths} חודשים נוספים — סה"כ ${totalMonths} חודשי שימוש`
           : 'הקופון הופעל בהצלחה',
       );
     } catch (error) {
@@ -260,7 +260,7 @@ const VerificationScreen = ({
     setIsVerifyingCode(true);
     try {
       if (!subscriptionId) {
-        Alert.alert('שגיאה', 'חסר מזהה חשבון. שלחו קוד אימות קודם.');
+        Alert.alert('שגיאה', 'חסר מזהה מנוי. שלחו קוד אימות קודם.');
         return;
       }
       const response = await verifyEmail(
@@ -340,7 +340,7 @@ const VerificationScreen = ({
         setSubscriptionId(subId);
       }
       if (!subId) {
-        throw new Error('חסר מזהה חשבון');
+        throw new Error('חסר מזהה מנוי');
       }
       await setSubscriptionPassword(subId, password);
       const response = await verifyEmailSkipTest(
