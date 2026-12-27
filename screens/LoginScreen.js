@@ -20,7 +20,12 @@ import {loginWithPassword} from '../utils/api';
  * LoginScreen Component
  * Login page for registered users to sign in
  */
-const LoginScreen = ({onClose, onLoginSuccess, onForgotPassword}) => {
+const LoginScreen = ({
+  onClose,
+  onLoginSuccess,
+  onForgotPassword,
+  onCompletionRequired,
+}) => {
   const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -68,6 +73,10 @@ const LoginScreen = ({onClose, onLoginSuccess, onForgotPassword}) => {
         setErrorMessage('מייל או סיסמה שגויים. אנא נסה שוב.');
       }
     } catch (error) {
+      if (error.hold && onCompletionRequired) {
+        onCompletionRequired(error.hold);
+        return;
+      }
       console.error('Login error:', error);
       if (error.code === 'NO_PASSWORD_SET') {
         setErrorMessage(
