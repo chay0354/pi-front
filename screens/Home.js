@@ -38,7 +38,12 @@ import {
   withDefaultStoryRings,
 } from '../utils/defaultStories';
 import {firstVideoUrl} from '../utils/listingGridCardFigma';
-import {findPiPromoListing, isPiPromoListing} from '../utils/piPromo';
+import {
+  findPiPromoListing,
+  hasSeenPiPromo,
+  isPiPromoListing,
+  markPiPromoSeen,
+} from '../utils/piPromo';
 import {
   cappedMuxUri,
   muxThumbnailUri,
@@ -341,7 +346,13 @@ const Home = ({
       });
       if (visitId !== featureAdVisitRef.current) return;
 
-      const candidates = filterCompanyVideoListings(res?.listings);
+      const videoListings = filterCompanyVideoListings(res?.listings);
+      const candidates = videoListings.filter(item => !isPiPromoListing(item));
+      // The "pi" promo opens Home once, on the first entry to the app.
+      const promo =
+        forceRotate || (await hasSeenPiPromo())
+          ? null
+          : findPiPromoListing(videoListings);
       const stored = await readFeatureAdRotationState();
       if (visitId !== featureAdVisitRef.current) return;
 
@@ -351,8 +362,7 @@ const Home = ({
         !candidates.some(item => String(item.id) === String(listingId));
       const shouldRotate = forceRotate || currentMissing;
 
-      // Every visit to Home opens with the "pi" promo; the projects rotate after it.
-      let picked = forceRotate ? null : findPiPromoListing(candidates);
+      let picked = promo;
       if (picked) {
         listingId = String(picked.id);
       } else if (!shouldRotate && listingId) {
@@ -370,6 +380,7 @@ const Home = ({
 
       await writeFeatureAdRotationState({listingId, playCount: 0});
       if (visitId !== featureAdVisitRef.current) return;
+      if (promo) markPiPromoSeen();
 
       featureListingRef.current = picked;
       setFeatureListing(picked);
@@ -694,7 +705,11 @@ const Home = ({
             onPress={handleOpenFeatureListing}
             style={styles.projectCardWrap}
             accessibilityRole="button"
-            accessibilityLabel="פתח מודעת פרויקט">
+            accessibilityLabel={
+              isPiPromoListing(featureListing)
+                ? 'הכירו את פאי'
+                : 'פתח מודעת פרויקט'
+            }>
             <View style={styles.videoContainer}>
               <FeatureHeroMedia
                 media={featureMedia}
@@ -715,19 +730,19 @@ const Home = ({
                     style={styles.projectCardGradient}
                     pointerEvents="none"
                   />
-                  <View style={styles.projectCardOverlay} pointerEvents="none">
-                    <Text
-                      style={styles.projectCardTitle}
-                      numberOfLines={2}
-                      accessibilityRole="header">
-                      {getFeatureProjectName(featureListing) || 'פרויקט נבחר'}
-                    </Text>
-                    <Text style={styles.projectCardCta}>
-                      {isPiPromoListing(featureListing)
-                        ? 'הכירו את פאי'
-                        : 'צפו בפרויקט'}
-                    </Text>
-                  </View>
+                  {!isPiPromoListing(featureListing) ? (
+                    <View
+                      style={styles.projectCardOverlay}
+                      pointerEvents="none">
+                      <Text
+                        style={styles.projectCardTitle}
+                        numberOfLines={2}
+                        accessibilityRole="header">
+                        {getFeatureProjectName(featureListing) || 'פרויקט נבחר'}
+                      </Text>
+                      <Text style={styles.projectCardCta}>צפו בפרויקט</Text>
+                    </View>
+                  ) : null}
                   {featureListing ? (
                     <View
                       style={styles.featureAvatarLayer}
