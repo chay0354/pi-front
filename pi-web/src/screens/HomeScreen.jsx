@@ -301,18 +301,21 @@ function FeaturedProject({projects: featured, onOpen, onOpenProject, active, qrO
     return () => window.removeEventListener('keydown', onKey, true);
   }, [qrOpen, onQrClose]);
 
-  useEffect(() => {
+  const shouldPlay = active && showingProject && !tabHidden;
+
+  const playAd = useCallback(() => {
     const video = videoRef.current;
     if (!video) return;
-    if (!active || !showingProject || tabHidden) {
-      video.pause();
-      return;
-    }
     video.muted = silent;
     video.play().catch(error => {
       if (error?.name === 'NotAllowedError' && !video.muted) setSoundBlocked(true);
     });
-  }, [active, showingProject, tabHidden, silent, project?.id]);
+  }, [silent]);
+
+  useEffect(() => {
+    if (shouldPlay) playAd();
+    else videoRef.current?.pause();
+  }, [shouldPlay, playAd, project?.id]);
 
   useEffect(() => {
     const onVisibility = () => setTabHidden(document.hidden);
@@ -367,6 +370,10 @@ function FeaturedProject({projects: featured, onOpen, onOpenProject, active, qrO
               playsInline
               preload="auto"
               onEnded={advance}
+              onCanPlay={e => {
+                // Loading the source pauses a video that was already told to play.
+                if (shouldPlay && e.currentTarget.paused && !e.currentTarget.ended) playAd();
+              }}
               onTimeUpdate={e => {
                 const v = e.currentTarget;
                 if (!showingProject) return;
@@ -400,6 +407,17 @@ function FeaturedProject({projects: featured, onOpen, onOpenProject, active, qrO
             </div>
           )}
           {showingProject && project?.logo && <FeaturedLogo src={project.logo} />}
+          {showingProject && soundBlocked && !muted && (
+            <button
+              type="button"
+              className={styles.projectSoundCta}
+              data-ad-sound=""
+              onClick={() => setSoundBlocked(false)}
+              dir="rtl">
+              <VolumeIcon muted={false} />
+              לחצו להפעלת קול
+            </button>
+          )}
           {showingProject && (
             <button
               type="button"

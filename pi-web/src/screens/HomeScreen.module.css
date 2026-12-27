@@ -401,6 +401,24 @@
   height: 24px;
 }
 
+.projectSoundCta {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #ffe073, #ffba30);
+  color: #1e1d27;
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
 .projectTimeline {
   position: absolute;
   bottom: 0;
