@@ -99,6 +99,42 @@ export function resolveProfileDisplayName(user, {fallback = 'משתמש'} = {}) 
   return trimmed;
 }
 
+/**
+ * The person behind a professional account (שם הסוכן / איש קשר), shown next to
+ * the סוג tag. Empty when it would only repeat the headline above it.
+ */
+export function resolveProfilePersonName(user, headline = '') {
+  if (!user || typeof user !== 'object') return '';
+  const type = String(
+    user.subscription_type || user.subscriptionType || '',
+  ).toLowerCase();
+  let candidates = [];
+  if (type === subscriptionTypes.broker) {
+    candidates = [user.name, user.contact_person_name];
+  } else if (
+    type === subscriptionTypes.professional ||
+    isProjectMarketerType(type)
+  ) {
+    candidates = [user.contact_person_name, user.name];
+  }
+  const norm = v =>
+    String(v || '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const title = norm(headline).toLowerCase();
+  return (
+    candidates
+      .map(norm)
+      .find(
+        n =>
+          n &&
+          n.toLowerCase() !== title &&
+          !isProfileEmailString(n) &&
+          !isPlaceholderProfileEmail(n),
+      ) || ''
+  );
+}
+
 /** Field key for the business / office name on the edit-profile form. */
 export function getProfileBusinessNameFieldKey(subscriptionType, user = null) {
   const t = String(subscriptionType || '').toLowerCase();
@@ -305,6 +341,12 @@ export function getProfileEditFields(subscriptionType, user = null) {
       },
       {key: 'name', label: 'שם העסק', placeholder: 'הזן שם'},
       {
+        key: 'contact_person_name',
+        label: 'שם בעל המקצוע',
+        placeholder: 'הזן שם מלא (אופציונאלי)',
+        noFallback: true,
+      },
+      {
         key: 'business_address',
         label: 'כתובת בית העסק',
         placeholder: 'הזן כתובת',
@@ -401,7 +443,7 @@ export function hydrateProfileEditForm(user, fields) {
         val = String(u.business_name);
       }
     }
-    if (f.key === 'contact_person_name' && !val.trim() && u.name) {
+    if (f.key === 'contact_person_name' && !f.noFallback && !val.trim() && u.name) {
       val = String(u.name);
     }
     if (f.key === 'mobile_phone' && !val.trim() && u.phone) {

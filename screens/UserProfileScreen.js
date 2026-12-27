@@ -125,6 +125,7 @@ import {
 } from '../utils/constant';
 import {
   resolveProfileDisplayName,
+  resolveProfilePersonName,
   resolveProfileEmail,
   hasSeparateProfileAndCompanyLogo,
 } from '../utils/profileFields';
@@ -783,6 +784,7 @@ const UserProfileScreen = ({
           demo_star_rating: s.demo_star_rating ?? null,
           id: creatorId,
           name: name || null,
+          person_name: resolveProfilePersonName(s, name),
           email: s.email || null,
           business_address:
             s.business_address && String(s.business_address).trim()
@@ -2908,6 +2910,20 @@ const UserProfileScreen = ({
       })()
     : [];
 
+  /** שם הסוכן / בעל המקצוע, to the left of the סוג tag. */
+  const profilePersonName = resolveProfilePersonName(
+    {
+      subscription_type: profileSubscriptionType,
+      name: resolvedCreator
+        ? resolvedCreator.person_name
+        : isListingFromFeed
+          ? ''
+          : user?.name,
+      contact_person_name: resolvedCreator ? '' : user?.contact_person_name,
+    },
+    displayName,
+  );
+
   const renderProfessionalTypeTags = (labels, extraStyle) => {
     const list = Array.isArray(labels) ? labels : [];
     if (list.length === 0) return null;
@@ -2925,6 +2941,11 @@ const UserProfileScreen = ({
             <Text style={styles.brokerCardBottomTagText}>{typeLabel}</Text>
           </View>
         ))}
+        {profilePersonName ? (
+          <Text style={styles.profilePersonName} numberOfLines={1}>
+            {profilePersonName}
+          </Text>
+        ) : null}
       </View>
     );
   };
@@ -4964,6 +4985,14 @@ const styles = StyleSheet.create({
     width: '100%',
     marginTop: 8,
     marginBottom: 4,
+  },
+  profilePersonName: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    lineHeight: 24,
+    fontFamily: 'Rubik-Regular',
+    flexShrink: 1,
+    alignSelf: 'center',
   },
   professionalHeaderTypeTags: {
     marginTop: 4,
