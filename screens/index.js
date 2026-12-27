@@ -53,3 +53,4 @@ export {default as JoinAgencyScreen} from './JoinAgencyScreen';
 export {default as AgencyJoinCodeScreen} from './AgencyJoinCodeScreen';
 export {default as AgencyMembersScreen} from './AgencyMembersScreen';
 export {default as AgencyMemberListingsScreen} from './AgencyMemberListingsScreen';
+export {default as SignupHoldScreen} from './SignupHoldScreen';

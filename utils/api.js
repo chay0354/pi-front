@@ -909,6 +909,48 @@ export const uploadProfilePicture = async (file) => {
   return data;
 };
 
+/** COMPLETION_REQUIRED replies carry what the waiting screen needs (SignupHoldScreen). */
+const withCompletionHold = (err, data) => {
+  err.code = data.code;
+  if (data.code === 'COMPLETION_REQUIRED' && data.holdToken) {
+    err.hold = {
+      holdToken: data.holdToken,
+      subscriptionId: data.subscriptionId,
+      email: data.email,
+      emailSent: data.emailSent !== false,
+    };
+  }
+  return err;
+};
+
+/**
+ * Whether the link in the second sign-up email was opened.
+ * Returns {completed, subscription}, or {ended: true} when there is nothing to wait for.
+ */
+export const getSignupCompletionStatus = async holdToken => {
+  const response = await apiFetch(
+    `${apiBase()}/api/subscription/completion-status`,
+    {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({holdToken}),
+    },
+  );
+  const data = await response.json();
+  if (data.code === 'HOLD_ENDED') return {ended: true, message: data.error};
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || 'משהו השתבש. נסו שוב.');
+  }
+  if (data.completed) {
+    track('signup_completed', {
+      flow: 'business',
+      account_type: data.subscription?.subscription_type,
+      method: 'password',
+    });
+  }
+  return data;
+};
+
 /**
  * Verify email with verification code
  * @param {string} email - User email
@@ -923,7 +965,8 @@ export const verifyEmail = async (
   password = null,
 ) => {
   try {
-    const body = {email, verificationCode, subscriptionId};
+    // completionStep: the account opens only from the link in a second email.
+    const body = {email, verificationCode, subscriptionId, completionStep: true};
     if (password) body.password = password;
     const response = await apiFetch(`${apiBase()}/api/subscription/verify`, {
       method: 'POST',
@@ -938,9 +981,7 @@ export const verifyEmail = async (
     // console.log('Verify API response data:', data);
 
     if (!response.ok || !data.success) {
-      const err = new Error(data.error || 'Verification failed');
-      err.code = data.code;
-      throw err;
+      throw withCompletionHold(new Error(data.error || 'Verification failed'), data);
     }
 
     return data;
@@ -1039,9 +1080,7 @@ export const loginWithPassword = async (email, password) => {
   });
   const data = await parseApiJsonResponse(response);
   if (!response.ok || !data.success) {
-    const err = new Error(data.error || 'מייל או סיסמה שגויים');
-    err.code = data.code;
-    throw err;
+    throw withCompletionHold(new Error(data.error || 'מייל או סיסמה שגויים'), data);
   }
   return data;
 };
