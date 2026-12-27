@@ -5,7 +5,7 @@ import {CountUpdate} from './CountUpdate';
 import {RadioWithText} from './RadioWithText';
 import {Divider} from './Divider';
 import {CardPriceField} from './CardPriceField';
-import {isListingOffersSectionTitle} from '../lib/publishRules';
+import {isListingOffersSectionTitle, uploadProjectWording} from '../lib/publishRules';
 import styles from './fields.module.css';
 
 const companyOfficeFigmaCard = {padding: 24};
@@ -27,6 +27,7 @@ export const GeneralDetailsWithRadio = ({
   onAddRepeatableRow,
   /** Company office listing form — flat פרטים כלליים card per Figma */
   companyOfficeGeneralDetailsFigma = false,
+  subscriptionType = null,
 }) => {
   const radioOptions = groups;
   const useFigmaStyleForSection =
@@ -109,7 +110,7 @@ export const GeneralDetailsWithRadio = ({
 
   return (
     <FormContainer>
-      <Title text={radioOptions?.title} required={radioOptions?.titleRequired} />
+      <Title text={uploadProjectWording(radioOptions?.title, subscriptionType)} required={radioOptions?.titleRequired} />
       {toggleableOfferGroups && !accordionGroups ? (
         <p className={styles.gdrToggleHint}>לחצו על השורה כדי להסיר או להחזיר סוג דירה מהמודעה</p>
       ) : null}

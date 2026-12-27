@@ -269,7 +269,7 @@ export function isListingOffersSectionTitle(title) {
 /** Swap פרויקט → נכס in upload UI copy for non-company users. */
 export function uploadProjectWording(text, subscriptionType) {
   if (text == null || isCompanySubscriptionType(subscriptionType)) return text;
-  return String(text).replace(/פרויקט/g, 'נכס');
+  return String(text).replace(/פרויי?קט/g, 'נכס');
 }
 
 function localizeUploadFormField(field, subscriptionType) {
@@ -302,11 +302,12 @@ export function getCreateSheetListingAssetSubtitle(subscriptionType) {
 export function getListingSheetCopy(selectedCategory, subscriptionType) {
   const cat = parseInt(String(selectedCategory ?? '').trim(), 10);
   const assetLabel = getCreateSheetListingAssetLabel(subscriptionType);
-  if (cat === 10) return {title: assetLabel, subtitle: 'פרסם נכס למכירה או השכרה'};
+  const assetSubtitle = isCompanySubscriptionType(subscriptionType) ? 'פרסמו פרויקט' : 'פרסם נכס למכירה או השכרה';
+  if (cat === 10) return {title: assetLabel, subtitle: assetSubtitle};
   if (cat === 3) return {title: 'פרסם מודעה', subtitle: 'צור מודעה כדי להיכנס, להכניס או למצוא שותף'};
   if (cat === 7) return {title: 'קרקע', subtitle: 'פרסם קרקע למכירה או השכרה'};
   if (cat === 8) return {title: 'נכס מסחרי', subtitle: 'פרסם נכס מסחרי למכירה או השכרה'};
-  if (cat === 4 || cat === 6 || cat === 12) return {title: 'נכס', subtitle: 'פרסם נכס למכירה או השכרה'};
+  if (cat === 4 || cat === 6 || cat === 12) return {title: assetLabel, subtitle: assetSubtitle};
   if (cat === 2) {
     const isCompany = isCompanySubscriptionType(subscriptionType);
     return {
