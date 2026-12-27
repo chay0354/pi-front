@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   Linking,
+  Platform,
   useWindowDimensions,
 } from 'react-native';
 import {LinearGradient} from 'expo-linear-gradient';
@@ -72,7 +73,19 @@ const PromoVideo = ({uri, posterUri, width}) => {
     const sub = player.addListener('playingChange', ({isPlaying}) => {
       if (isPlaying) setShowPoster(false);
     });
-    return () => sub.remove();
+    if (Platform.OS !== 'web') return () => sub.remove();
+    // Browsers: play() before the <video> is on the page does nothing, and
+    // sound may be refused. Try with sound, then muted.
+    player.play();
+    const timer = setTimeout(() => {
+      if (player.playing) return;
+      player.muted = true;
+      player.play();
+    }, 1500);
+    return () => {
+      clearTimeout(timer);
+      sub.remove();
+    };
   }, [player]);
   return (
     <View style={[styles.videoFrame, {width, height: (width * 9) / 16}]}>
