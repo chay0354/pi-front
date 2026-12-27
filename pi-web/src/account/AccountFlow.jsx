@@ -2,6 +2,7 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import {trackScreen} from '../analytics/analytics';
 import {useSession} from '../auth/session';
 import {subscriptionTypes} from './constants';
+import {clearSignupHold, saveSignupHold} from './signupHold';
 import LoginScreen from './screens/LoginScreen';
 import UserRegistrationScreen from './screens/UserRegistrationScreen';
 import {SecretCodeRecoveryScreen, SecretCodeRecoverySentScreen} from './screens/SecretCodeRecoveryScreen';
@@ -9,6 +10,7 @@ import PlanScreen from './screens/PlanScreen';
 import SubscriptionScreen from './screens/SubscriptionScreen';
 import SubscriptionFormScreen from './screens/SubscriptionFormScreen';
 import VerificationScreen from './screens/VerificationScreen';
+import SignupHoldScreen from './screens/SignupHoldScreen';
 import RatingIntroScreen from './screens/RatingIntroScreen';
 import SuccessScreen from './screens/SuccessScreen';
 import JoinAgencyScreen from './screens/JoinAgencyScreen';
@@ -56,6 +58,12 @@ export default function AccountFlow({start, onExit}) {
     [setCurrentUser],
   );
 
+  /** Replaces the whole stack: there is nothing to go back to from the waiting screen. */
+  const startHold = useCallback((hold, localProfileImage = null) => {
+    saveSignupHold(hold);
+    setStack([entry('hold', {hold, localProfileImage})]);
+  }, []);
+
   const topScreen = stack[stack.length - 1]?.screen;
   useEffect(() => {
     if (topScreen) trackScreen(`account_${topScreen}`);
@@ -67,7 +75,7 @@ export default function AccountFlow({start, onExit}) {
       if (e.key !== 'Escape' || document.querySelector('[data-account-modal]')) return;
       e.stopPropagation();
       const top = stackRef.current[stackRef.current.length - 1];
-      if (top?.screen === 'terms') return;
+      if (top?.screen === 'terms' || top?.screen === 'hold') return;
       pop();
     };
     window.addEventListener('keydown', onKey, true);
@@ -80,6 +88,7 @@ export default function AccountFlow({start, onExit}) {
         return (
           <LoginScreen
             onClose={() => pop()}
+            onCompletionRequired={startHold}
             onForgotPassword={email => push('recovery', {userEmail: email, fromLogin: true})}
             onLoginSuccess={sub => {
               signIn(sub);
@@ -160,11 +169,33 @@ export default function AccountFlow({start, onExit}) {
             subscriptionId={props.subscriptionId}
             pendingSubmit={props.pendingSubmit}
             onClose={() => pop()}
+            onCompletionRequired={hold => startHold(hold, props.localProfileImage)}
             onVerified={toRating}
             onSkipVerifiedTest={toRating}
           />
         );
       }
+      case 'hold':
+        return (
+          <SignupHoldScreen
+            hold={props.hold}
+            onCompleted={subscription => {
+              clearSignupHold();
+              signIn(subscription);
+              setStack([
+                entry('rating', {
+                  subscriptionType: subscription.subscription_type,
+                  subscription,
+                  localProfileImage: props.localProfileImage,
+                }),
+              ]);
+            }}
+            onEnded={() => {
+              clearSignupHold();
+              setStack([entry('login')]);
+            }}
+          />
+        );
       case 'rating':
         return (
           <RatingIntroScreen

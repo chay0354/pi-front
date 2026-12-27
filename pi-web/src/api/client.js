@@ -827,7 +827,8 @@ export async function resendVerificationCode(email, subscriptionId = null, passw
 }
 
 export async function verifyEmail(email, verificationCode, subscriptionId = null, password = null) {
-  const body = {email, verificationCode, subscriptionId};
+  // completionStep: the account opens only from the link in a second email.
+  const body = {email, verificationCode, subscriptionId, completionStep: true};
   if (password) body.password = password;
   const response = await apiFetch(`${apiBase()}/api/subscription/verify`, {
     method: 'POST',
@@ -835,7 +836,46 @@ export async function verifyEmail(email, verificationCode, subscriptionId = null
     body: JSON.stringify(body),
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok || !data.success) throw new Error(data.error || 'Verification failed');
+  if (!response.ok || !data.success) {
+    throw withCompletionHold(new Error(data.error || 'Verification failed'), data);
+  }
+  return data;
+}
+
+/** COMPLETION_REQUIRED replies carry what the waiting screen needs (SignupHoldScreen). */
+function withCompletionHold(err, data) {
+  err.code = data.code;
+  if (data.code === 'COMPLETION_REQUIRED' && data.holdToken) {
+    err.hold = {
+      holdToken: data.holdToken,
+      subscriptionId: data.subscriptionId,
+      email: data.email,
+      emailSent: data.emailSent !== false,
+    };
+  }
+  return err;
+}
+
+/**
+ * Whether the link in the second sign-up email was opened.
+ * Returns {completed, subscription}, or {ended: true} when there is nothing to wait for.
+ */
+export async function getSignupCompletionStatus(holdToken) {
+  const response = await apiFetch(`${apiBase()}/api/subscription/completion-status`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({holdToken}),
+  });
+  const data = await response.json();
+  if (data.code === 'HOLD_ENDED') return {ended: true, message: data.error};
+  if (!response.ok || !data.success) throw new Error(data.error || 'משהו השתבש. נסו שוב.');
+  if (data.completed) {
+    track('signup_completed', {
+      flow: 'business',
+      account_type: data.subscription?.subscription_type,
+      method: 'password',
+    });
+  }
   return data;
 }
 
@@ -885,9 +925,7 @@ export async function loginWithPassword(email, password) {
   });
   const data = await parseApiJsonResponse(response);
   if (!response.ok || !data.success) {
-    const err = new Error(data.error || 'מייל או סיסמה שגויים');
-    err.code = data.code;
-    throw err;
+    throw withCompletionHold(new Error(data.error || 'מייל או סיסמה שגויים'), data);
   }
   return data;
 }
