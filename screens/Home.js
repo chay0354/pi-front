@@ -38,6 +38,7 @@ import {
   withDefaultStoryRings,
 } from '../utils/defaultStories';
 import {firstVideoUrl} from '../utils/listingGridCardFigma';
+import {findPiPromoListing, isPiPromoListing} from '../utils/piPromo';
 import {
   cappedMuxUri,
   muxThumbnailUri,
@@ -350,8 +351,11 @@ const Home = ({
         !candidates.some(item => String(item.id) === String(listingId));
       const shouldRotate = forceRotate || currentMissing;
 
-      let picked = null;
-      if (!shouldRotate && listingId) {
+      // Every visit to Home opens with the "pi" promo; the projects rotate after it.
+      let picked = forceRotate ? null : findPiPromoListing(candidates);
+      if (picked) {
+        listingId = String(picked.id);
+      } else if (!shouldRotate && listingId) {
         picked =
           candidates.find(item => String(item.id) === String(listingId)) ||
           null;
@@ -718,7 +722,11 @@ const Home = ({
                       accessibilityRole="header">
                       {getFeatureProjectName(featureListing) || 'פרויקט נבחר'}
                     </Text>
-                    <Text style={styles.projectCardCta}>צפו בפרויקט</Text>
+                    <Text style={styles.projectCardCta}>
+                      {isPiPromoListing(featureListing)
+                        ? 'הכירו את פאי'
+                        : 'צפו בפרויקט'}
+                    </Text>
                   </View>
                   {featureListing ? (
                     <View

@@ -19,6 +19,7 @@ import {
   Animated,
 } from 'react-native';
 import {closeTopAndroidPanel} from './utils/androidBack';
+import {isPiPromoListing} from './utils/piPromo';
 import './utils/hebrewAlert';
 import {forceRtlStyle} from './utils/rtlLayout';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -87,6 +88,7 @@ import {
   PropertyAlertsScreen,
   FeedbackSuggestionScreen,
   ElevateVisionScreen,
+  PiInfoScreen,
   SupportChatScreen,
   TermsOfUseScreen,
   PrivacyPolicyScreen,
@@ -239,6 +241,7 @@ const screenName = {
   propertyAlerts: 'propertyAlerts',
   feedbackSuggestion: 'feedbackSuggestion',
   elevateVision: 'elevateVision',
+  piInfo: 'piInfo',
   supportChat: 'supportChat',
   termsOfUse: 'termsOfUse',
   privacyPolicy: 'privacyPolicy',
@@ -1364,6 +1367,9 @@ function App() {
     [],
   );
 
+  /** The "pi" promo ad opens an info screen about the app, not a project page. */
+  const [piInfo, setPiInfo] = useState(null);
+
   const openListingAdProfile = useCallback(
     (listing, options = {}) => {
       const listingId = listing?.id != null ? String(listing.id).trim() : '';
@@ -1374,6 +1380,12 @@ function App() {
         saveOverviewSnapshot = false,
         profileExtras = {},
       } = options;
+
+      if (isPiPromoListing(listing)) {
+        setPiInfo({listing, returnScreen});
+        setCurrentScreen(screenName.piInfo);
+        return;
+      }
 
       const base = profileUser;
       if (saveOverviewSnapshot && base && !isAdsListingRecord(base)) {
@@ -3078,6 +3090,17 @@ function App() {
             {currentScreen === screenName.elevateVision && (
               <ElevateVisionScreen
                 onClose={() => setCurrentScreen(screenName.settings)}
+              />
+            )}
+            {currentScreen === screenName.piInfo && (
+              <PiInfoScreen
+                listing={piInfo?.listing}
+                onClose={() =>
+                  setCurrentScreen(piInfo?.returnScreen || screenName.home)
+                }
+                onOpenProjects={() =>
+                  setCurrentScreen(screenName.selectedProjects)
+                }
               />
             )}
             {currentScreen === screenName.feedbackSuggestion && (
