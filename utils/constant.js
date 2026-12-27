@@ -475,7 +475,7 @@ export function uploadProjectWording(text, subscriptionType) {
   if (text == null || isCompanySubscriptionType(subscriptionType)) {
     return text;
   }
-  return String(text).replace(/פרויקט/g, 'נכס');
+  return String(text).replace(/פרויי?קט/g, 'נכס');
 }
 
 function localizeUploadFormField(field, subscriptionType) {
@@ -516,7 +516,9 @@ export function getListingSheetCopy(selectedCategory, subscriptionType) {
   if (cat === 10) {
     return {
       title: assetLabel,
-      subtitle: 'פרסם נכס למכירה או השכרה',
+      subtitle: isCompanySubscriptionType(subscriptionType)
+        ? 'פרסמו פרויקט'
+        : 'פרסם נכס למכירה או השכרה',
     };
   }
   if (cat === 3) {
@@ -535,7 +537,12 @@ export function getListingSheetCopy(selectedCategory, subscriptionType) {
     };
   }
   if (cat === 4 || cat === 6 || cat === 12) {
-    return {title: 'נכס', subtitle: 'פרסם נכס למכירה או השכרה'};
+    return {
+      title: assetLabel,
+      subtitle: isCompanySubscriptionType(subscriptionType)
+        ? 'פרסמו פרויקט'
+        : 'פרסם נכס למכירה או השכרה',
+    };
   }
   if (cat === 2) {
     const isCompany = isCompanySubscriptionType(subscriptionType);

@@ -9,7 +9,10 @@ import {Divider} from './Divider';
 import {CardPriceField} from './CardPriceField';
 import {Colors} from '../../constants/styles';
 import {formHeadingStyle, textAlign} from '../../utils/rtlLayout';
-import {isListingOffersSectionTitle} from '../../utils/constant';
+import {
+  isListingOffersSectionTitle,
+  uploadProjectWording,
+} from '../../utils/constant';
 
 export const GeneralDetailsWithRadio = ({
   groups,
@@ -24,6 +27,7 @@ export const GeneralDetailsWithRadio = ({
   onAddRepeatableRow,
   /** Company office listing form — flat פרטים כלליים card per Figma */
   companyOfficeGeneralDetailsFigma = false,
+  subscriptionType = null,
 }) => {
   const sideMargin16 = {marginLeft: 16};
   const optionSpacing = {marginRight: 20};
@@ -123,7 +127,10 @@ export const GeneralDetailsWithRadio = ({
 
   return (
     <FormContainer>
-      <Title text={radioOptions.title} required={radioOptions.titleRequired} />
+      <Title
+        text={uploadProjectWording(radioOptions.title, subscriptionType)}
+        required={radioOptions.titleRequired}
+      />
       {toggleableOfferGroups && !accordionGroups ? (
         <Text style={[styles.toggleHint, {textAlign}]}>
           לחצו על השורה כדי להסיר או להחזיר סוג דירה מהמודעה
