@@ -162,6 +162,7 @@ function toResolvedCreator(creatorId, s) {
   };
   const descVal = s.description ?? s.bio ?? s.desc ?? s.about ?? null;
   return {
+    demo_star_rating: s.demo_star_rating ?? null,
     id: creatorId,
     name: resolveProfileDisplayName(s, {fallback: ''}) || null,
     email: s.email || null,
