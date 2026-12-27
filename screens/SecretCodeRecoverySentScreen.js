@@ -31,7 +31,7 @@ const SecretCodeRecoverySentScreen = ({email, onBack}) => {
             onPress={onBack}
             style={styles.backBtn}
             hitSlop={12}>
-            <Text style={styles.backChevron}>{'‹'}</Text>
+            <Text style={styles.backChevron}>{'\u200E‹'}</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle}>שכחתי סיסמה</Text>
           <View style={styles.headerSpacer} />

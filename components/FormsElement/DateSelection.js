@@ -7,7 +7,7 @@ import {CalendarModal} from './CalendarModal';
 
 export const DateSelection = ({
   isDivider,
-  date = '20.12.25',
+  date = 'בחרו תאריך',
   onPress,
   title,
   style,

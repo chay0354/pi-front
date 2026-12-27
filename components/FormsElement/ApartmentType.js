@@ -12,7 +12,7 @@ export const ApartmentType = ({
     {name: 'studio', title: 'דירת סטודיו'},
     {name: 'garden', title: 'דירת גן'},
     {name: 'duplex', title: 'דופלקס'},
-    {name: 'penthouse', title: 'נטהאוז'},
+    {name: 'penthouse', title: 'פנטהאוז'},
     {name: 'private', title: 'בית פרטי'},
   ];
   return (

@@ -27,6 +27,7 @@ import {
   loadTikTokLikedState,
   persistLikedListingIds,
 } from '../utils/tikTokLikedStorage';
+import {track} from '../utils/analytics';
 import {ContextHook} from '../hooks/ContextHook';
 import {
   rankListingsByQuery,
@@ -175,6 +176,12 @@ const PiAiSearchModal = ({
   const insets = useSafeAreaInsets();
   const {currentUser} = useContext(ContextHook);
   const [query, setQuery] = useState(initialSnapshot?.query || '');
+  // Android measures an auto-height multiline field taller than its text.
+  const [inputHeight, setInputHeight] = useState(32);
+  const handleInputSize = useCallback(event => {
+    const h = Math.ceil(event.nativeEvent.contentSize?.height || 0);
+    setInputHeight(Math.max(32, Math.min(120, h)));
+  }, []);
   /** Full catalog; used for browse (no filter) and as the pool for search ranking. */
   const [allListings, setAllListings] = useState([]);
   const [results, setResults] = useState(
@@ -381,6 +388,7 @@ const PiAiSearchModal = ({
 
       const filteredPool = filterListingsByParsedQuery(listings, parsed, q);
       if (filteredPool.length === 0) {
+        track('property_search', {method: 'ai', results: 0});
         setResults([]);
         setEmptyMessage(
           buildPiAiFilterEmptyMessage(parsed, listings.length, q) ||
@@ -442,6 +450,7 @@ const PiAiSearchModal = ({
         }
       }
 
+      track('property_search', {method: 'ai', results: rows?.length || 0});
       if (!rows || rows.length === 0) {
         setResults([]);
         setEmptyMessage(
@@ -772,6 +781,7 @@ const PiAiSearchModal = ({
           </View>
         ) : showPiRating ? (
           <View style={[styles.listResultActions, listRtlDirection]}>
+            {/* On iOS PiRatingBadge gives the 5 badge the same box as 1-4. */}
             <PiRatingBadge
               rating={displayPi}
               variant="list"
@@ -836,7 +846,13 @@ const PiAiSearchModal = ({
                 )}
               </TouchableOpacity>
               <TextInput
-                style={styles.searchFieldInput}
+                style={[
+                  styles.searchFieldInput,
+                  Platform.OS === 'android' ? {height: inputHeight} : null,
+                ]}
+                onContentSizeChange={
+                  Platform.OS === 'android' ? handleInputSize : undefined
+                }
                 placeholder="תמצא לי דירה,משרד,צימר,שותף"
                 placeholderTextColor="rgba(255,255,255,0.45)"
                 value={query}
@@ -855,6 +871,9 @@ const PiAiSearchModal = ({
                 resizeMode="contain"
               />
             </View>
+            <Text style={styles.aiNoticeText} maxFontSizeMultiplier={1.2}>
+              הטקסט שכותבים כאן נשלח לעיבוד ב-Google Gemini. לא כדאי לכתוב פרטים אישיים.
+            </Text>
             {hasSearchedWithQuery ? (
               <View
                 style={[styles.layoutToggleRow, {justifyContent: flexStart}]}>
@@ -942,7 +961,10 @@ const PiAiSearchModal = ({
                 <Text
                   style={styles.welcomePromptExample}
                   maxFontSizeMultiplier={1.35}>
-                  דירת 3 חדרים בתל אביב להשכרה עם נוף לים…
+                  {/* Android cuts the slanted edge letters without a space beside them. */}
+                  {Platform.OS === 'android'
+                    ? '\u00A0דירת 3 חדרים בתל אביב להשכרה עם נוף לים…\u00A0'
+                    : 'דירת 3 חדרים בתל אביב להשכרה עם נוף לים…'}
                 </Text>
                 {emptyMessage ? (
                   <Text
@@ -1009,9 +1031,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   topBarLogoWrap: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
-    left: 0,
     right: 0,
+    left: 0,
     top: 0,
     bottom: 0,
     alignItems: 'center',
@@ -1110,8 +1133,8 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
     textAlign: 'right',
     marginLeft: 10,
-    paddingTop: Platform.OS === 'ios' ? 6 : 4,
-    paddingBottom: Platform.OS === 'ios' ? 6 : 4,
+    paddingTop: 6,
+    paddingBottom: 6,
   },
   searchFieldLeftArtImage: {
     height: 22,
@@ -1420,6 +1443,11 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     ...forceRtlStyle,
   },
+  listResultFiveStarBox: {
+    width: 30,
+    alignSelf: 'center',
+    alignItems: 'flex-start',
+  },
   listResultPiRow: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
@@ -1502,6 +1530,14 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: 'Rubik-Medium',
     fontWeight: '500',
+  },
+  aiNoticeText: {
+    marginTop: 6,
+    color: 'rgba(255,255,255,0.6)',
+    fontSize: 11,
+    lineHeight: 15,
+    textAlign: 'center',
+    writingDirection: 'rtl',
   },
   hintText: {
     color: Colors.grey200,

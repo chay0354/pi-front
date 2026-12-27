@@ -93,9 +93,9 @@ export const COMPANY_PLAN_LISTING_LIMIT = {
 };
 
 export const COMPANY_PLAN_LABELS = {
-  [COMPANY_PLANS.projects5]: 'מנוי ל-5 פרוייקטים',
-  [COMPANY_PLANS.projects10]: 'מנוי ל-10 פרוייקטים',
-  [COMPANY_PLANS.multi]: 'מנוי-ללא הגבלה פאי מולטי',
+  [COMPANY_PLANS.projects5]: 'חשבון ל-5 פרוייקטים',
+  [COMPANY_PLANS.projects10]: 'חשבון ל-10 פרוייקטים',
+  [COMPANY_PLANS.multi]: 'חשבון-ללא הגבלה פאי מולטי',
 };
 
 /** Listing cap for a company account, or null when unlimited / not a company. */
@@ -475,7 +475,7 @@ export function uploadProjectWording(text, subscriptionType) {
   if (text == null || isCompanySubscriptionType(subscriptionType)) {
     return text;
   }
-  return String(text).replace(/פרויקט/g, 'נכס');
+  return String(text).replace(/פרויי?קט/g, 'נכס');
 }
 
 function localizeUploadFormField(field, subscriptionType) {
@@ -516,7 +516,9 @@ export function getListingSheetCopy(selectedCategory, subscriptionType) {
   if (cat === 10) {
     return {
       title: assetLabel,
-      subtitle: 'פרסם נכס למכירה או השכרה',
+      subtitle: isCompanySubscriptionType(subscriptionType)
+        ? 'פרסמו פרויקט'
+        : 'פרסם נכס למכירה או השכרה',
     };
   }
   if (cat === 3) {
@@ -535,7 +537,12 @@ export function getListingSheetCopy(selectedCategory, subscriptionType) {
     };
   }
   if (cat === 4 || cat === 6 || cat === 12) {
-    return {title: 'נכס', subtitle: 'פרסם נכס למכירה או השכרה'};
+    return {
+      title: assetLabel,
+      subtitle: isCompanySubscriptionType(subscriptionType)
+        ? 'פרסמו פרויקט'
+        : 'פרסם נכס למכירה או השכרה',
+    };
   }
   if (cat === 2) {
     const isCompany = isCompanySubscriptionType(subscriptionType);
@@ -765,7 +772,7 @@ export function getCreateSheetListingIcon(
 /**
  * "דלג על אימות מייל (בדיקה)" — backend POST /api/subscription/verify-skip-test.
  */
-export const showSkipEmailVerificationTest = true;
+export const showSkipEmailVerificationTest = false;
 
 /** Monthly ad publish limit without a promo code (coupons add bonus on top). */
 export const DEFAULT_MONTHLY_LISTING_QUOTA = 65;
@@ -982,16 +989,16 @@ export const companyCategories = userCategories;
 export const getHeaderTitle = subscriptionType => {
   switch (subscriptionType) {
     case subscriptionTypes.company:
-      return 'מנוי לחברות';
+      return 'חשבון לחברות';
     case subscriptionTypes.business:
-      return 'מנוי לעסקים';
+      return 'חשבון לעסקים';
     case subscriptionTypes.professional:
-      return 'מנוי לבעלי מקצוע';
+      return 'חשבון לבעלי מקצוע';
     case subscriptionTypes.projectMarketer:
-      return 'מנוי למשווקי פרויקטים';
+      return 'חשבון למשווקי פרויקטים';
     case subscriptionTypes.broker:
     default:
-      return 'מנוי למתווכים';
+      return 'חשבון למתווכים';
   }
 };
 

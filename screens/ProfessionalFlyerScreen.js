@@ -17,7 +17,7 @@ import {getReviews, submitReview} from '../utils/api';
 import {displayPiRatingFromReviews} from '../utils/listingGridCardFigma';
 import RatingImprovePicker from '../components/RatingImprovePicker';
 import ProfileAvatar from '../components/ProfileAvatar';
-import {flexStart} from '../utils/rtlLayout';
+import {flexStart, physicalRightInputStyle} from '../utils/rtlLayout';
 import {directContactPhones} from '../utils/phoneLabels';
 
 const imgBack =
@@ -474,7 +474,6 @@ const ProfessionalFlyerScreen = ({
             onChangeText={setReviewComment}
             placeholder="הוסף ביקורת"
             placeholderTextColor="rgba(255,255,255,0.35)"
-            textAlign={'left'}
           />
 
           {reviewsLoading ? (
@@ -747,6 +746,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     letterSpacing: 0.2,
     fontFamily: 'Rubik-Regular',
+    ...physicalRightInputStyle,
     marginBottom: 31,
   },
   reviewCard: {

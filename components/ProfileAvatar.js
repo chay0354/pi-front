@@ -60,6 +60,8 @@ export const ProfileAvatar = ({
   forceGoldRing = false,
   showRing = true,
   ringGap,
+  /** Fills the gap between ring and photo (e.g. '#000' for Instagram-style story rings). */
+  gapColor = null,
   style,
   imageStyle,
   placeholderLabel,
@@ -192,6 +194,20 @@ export const ProfileAvatar = ({
           fill="none"
         />
       </Svg>
+      {gapColor ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: ringWidth,
+            left: ringWidth,
+            right: ringWidth,
+            bottom: ringWidth,
+            borderRadius: 999,
+            backgroundColor: gapColor,
+          }}
+        />
+      ) : null}
       <View
         style={{
           position: 'absolute',

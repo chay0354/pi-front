@@ -136,7 +136,9 @@ function withMainActivityNavBar(config) {
 /** Expo default AppTheme is Light — that paints a white system nav bar. */
 function withDarkNavBarStyles(config) {
   return withAndroidStyles(config, cfg => {
-    const parent = AndroidConfig.Styles.getAppThemeLightNoActionBarGroup();
+    // SDK 54's AppTheme parent is DayNight, not Light: match on the name only,
+    // or a second AppTheme is added and the Android build fails.
+    const parent = AndroidConfig.Styles.getAppThemeGroup();
     const items = [
       {name: 'android:navigationBarColor', value: '@color/navigationBar'},
       {name: 'android:windowBackground', value: '@color/navigationBar'},

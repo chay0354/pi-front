@@ -14,6 +14,7 @@ import {
   Dimensions,
   I18nManager,
 } from 'react-native';
+import {NoBackSwipeZone} from '../components/NoBackSwipeZone';
 import * as ImagePicker from 'expo-image-picker';
 import {
   AD_VIDEO_PICKER_OPTIONS,
@@ -155,6 +156,7 @@ const AgeRangeSlider = ({minValue, maxValue, onMinChange, onMaxChange}) => {
                 }
               : undefined
           }>
+          <NoBackSwipeZone />
           <View style={styles.ageRangeSliderTrack}>
             <View
               style={[
@@ -245,31 +247,6 @@ const OfficeListingScreen = ({onClose, onPublish, initialCategory = null}) => {
   const mainImageInputRef = useRef(null);
   const additionalImageInputRefs = useRef([null, null, null, null]);
   const videoInputRef = useRef(null);
-
-  // Request camera and media library permissions on mount (native)
-  useEffect(() => {
-    const requestPermissions = async () => {
-      if (Platform.OS !== 'web') {
-        try {
-          const cameraStatus =
-            await ImagePicker.requestCameraPermissionsAsync();
-          const mediaLibraryStatus =
-            await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-          if (
-            cameraStatus.status !== 'granted' ||
-            mediaLibraryStatus.status !== 'granted'
-          ) {
-            alert('נדרשת הרשאה לגישה לספריית המדיה כדי להעלות תמונות וסרטונים');
-          }
-        } catch (error) {
-          console.error('Permission request error:', error);
-        }
-      }
-    };
-
-    requestPermissions();
-  }, []);
 
   const amenitiesWithQuantity = ['חנייה', 'מרפסת'];
 
@@ -727,7 +704,7 @@ const OfficeListingScreen = ({onClose, onPublish, initialCategory = null}) => {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={onClose} style={styles.backButton}>
-          <Text style={styles.backArrow}>‹</Text>
+          <Text style={styles.backArrow}>{'\u200E‹'}</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>יצירת מודעה</Text>
       </View>
@@ -1079,7 +1056,7 @@ const OfficeListingScreen = ({onClose, onPublish, initialCategory = null}) => {
                   {value: 'studio', label: 'דירת סטודיו'},
                   {value: 'garden', label: 'דירת גן'},
                   {value: 'duplex', label: 'דופלקס'},
-                  {value: 'penthouse', label: 'נטהאוז'},
+                  {value: 'penthouse', label: 'פנטהאוז'},
                   {value: 'private', label: 'בית פרטי'},
                 ].map((option, index) => (
                   <React.Fragment key={option.value}>

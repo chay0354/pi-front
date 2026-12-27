@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.55)',
     justifyContent: 'flex-end',
     paddingHorizontal: 16,
-    paddingBottom: Platform.OS === 'ios' ? 36 : 20,
+    paddingBottom: 36,
   },
   card: {
     backgroundColor: '#1E1D27',

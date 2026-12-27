@@ -47,7 +47,11 @@ LocaleConfig.defaultLocale = 'he';
 
 export const CalendarModal = ({visible, onClose, onSelect}) => {
   return (
-    <Modal visible={visible} transparent animationType="slide">
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}>
       <TouchableOpacity
         style={styles.backdrop}
         activeOpacity={1}
@@ -80,7 +84,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     overflow: 'hidden',
-    paddingBottom: Platform.OS === 'ios' ? 30 : 10,
+    paddingBottom: 30,
     paddingTop: Spacing.m2,
   },
 });

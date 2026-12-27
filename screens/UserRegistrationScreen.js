@@ -11,6 +11,7 @@ import {
   ActivityIndicator,
   Alert,
   Dimensions,
+  Modal,
 } from 'react-native';
 import {LinearGradient} from 'expo-linear-gradient';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
@@ -18,7 +19,12 @@ import * as ImagePicker from 'expo-image-picker';
 import {ensureMediaLibraryPermission} from '../utils/mediaLibraryPermission';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {subscriptionTypes} from '../utils/constant';
-import {uploadProfilePicture, registerRegularUser, checkEmailAvailable} from '../utils/api';
+import {
+  uploadProfilePicture,
+  registerRegularUser,
+  checkEmailAvailable,
+  sendRegularEmailCode,
+} from '../utils/api';
 import {useKeyboardInset} from '../utils/formKeyboardScroll';
 import {flexStart} from '../utils/rtlLayout';
 import {ProfileAvatar} from '../components';
@@ -55,6 +61,11 @@ const UserRegistrationScreen = ({
   const [AppleAuthComponent, setAppleAuthComponent] = useState(null);
   const [errorMessage, setErrorMessage] = useState(null);
   const [socialError, setSocialError] = useState(null);
+  // Email sign-up: 6-digit code emailed before the account is created (not for Apple/Google).
+  const [emailCodeToken, setEmailCodeToken] = useState(null);
+  const [emailCode, setEmailCode] = useState('');
+  const [emailCodeError, setEmailCodeError] = useState(null);
+  const [emailCodeSending, setEmailCodeSending] = useState(false);
   const scrollRef = React.useRef(null);
   const scrollYRef = React.useRef(0);
   const focusedTargetRef = React.useRef(null);
@@ -154,28 +165,6 @@ const UserRegistrationScreen = ({
     [onSuccess],
   );
 
-  const requestMediaPermission = async () => {
-    if (Platform.OS !== 'web') {
-      try {
-        await ImagePicker.requestCameraPermissionsAsync();
-        const {status} =
-          await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (status !== 'granted') {
-          Alert.alert(
-            'נדרשת הרשאה',
-            'נדרשת הרשאה לספריית התמונות להעלאת תמונת פרופיל.',
-          );
-        }
-      } catch (error) {
-        console.error('Permission request error:', error);
-      }
-    }
-  };
-
-  useEffect(() => {
-    requestMediaPermission();
-  }, []);
-
   const openProfileCropper = uri => {
     if (!uri) return;
     setCropUri(uri);
@@ -260,15 +249,58 @@ const UserRegistrationScreen = ({
       return;
     }
 
-    const emailCheck = await checkEmailAvailable(emailTrim);
-    if (!emailCheck?.available) {
-      setErrorMessage(
-        emailCheck?.error ||
-          'כתובת המייל כבר רשומה במערכת. התחבר עם המייל הקיים או השתמש במייל אחר.',
-      );
+    setSubmitting(true);
+    try {
+      const emailCheck = await checkEmailAvailable(emailTrim);
+      if (!emailCheck?.available) {
+        setErrorMessage(
+          emailCheck?.error ||
+            'כתובת המייל כבר רשומה במערכת. התחבר עם המייל הקיים או השתמש במייל אחר.',
+        );
+        return;
+      }
+      const sent = await sendRegularEmailCode(emailTrim);
+      if (!sent.success) {
+        setErrorMessage(sent.error);
+        return;
+      }
+      setEmailCode('');
+      setEmailCodeError(null);
+      setEmailCodeToken(sent.token);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const resendEmailCode = async () => {
+    if (emailCodeSending) return;
+    setEmailCodeSending(true);
+    setEmailCodeError(null);
+    try {
+      const sent = await sendRegularEmailCode(email.trim());
+      if (!sent.success) {
+        setEmailCodeError(sent.error);
+        return;
+      }
+      setEmailCode('');
+      setEmailCodeToken(sent.token);
+      setEmailCodeError('שלחנו קוד חדש למייל');
+    } finally {
+      setEmailCodeSending(false);
+    }
+  };
+
+  const handleConfirmEmailCode = async () => {
+    const code = emailCode.replace(/\D/g, '');
+    if (code.length !== 6) {
+      setEmailCodeError('אנא הזן את 6 הספרות שקיבלת במייל');
       return;
     }
-
+    const name = fullName.trim();
+    const emailTrim = email.trim();
+    const phoneTrim = phone.trim();
+    const addressTrim = address.trim();
+    setEmailCodeError(null);
     setSubmitting(true);
     try {
       let profilePictureUrl = null;
@@ -301,19 +333,23 @@ const UserRegistrationScreen = ({
             bnbHostLock === 'business' || bnbHostLock === 'private'
               ? bnbHostLock
               : null,
+          emailCode: code,
+          emailCodeToken,
         });
       } catch (regErr) {
         console.error('registerRegularUser threw:', regErr);
-        setErrorMessage(regErr?.message || 'שגיאה בשמירת המשתמש. נסה שוב.');
+        setEmailCodeError(regErr?.message || 'שגיאה בשמירת המשתמש. נסה שוב.');
         return;
       }
 
       if (!reg || !reg.success || !reg.subscription || !reg.subscription.id) {
-        setErrorMessage(
+        setEmailCodeError(
           (reg && reg.error) || 'לא הצלחנו ליצור את המשתמש. נסה שוב.',
         );
         return;
       }
+
+      setEmailCodeToken(null);
 
       finishAuthWithSubscription(reg, {
         fallbackEmail: emailTrim,
@@ -323,7 +359,7 @@ const UserRegistrationScreen = ({
         fallbackProfilePictureUrl: profilePictureUrl,
       });
     } catch (err) {
-      setErrorMessage(err.message || 'אירעה שגיאה. נסה שוב.');
+      setEmailCodeError(err.message || 'אירעה שגיאה. נסה שוב.');
     } finally {
       setSubmitting(false);
     }
@@ -389,7 +425,7 @@ const UserRegistrationScreen = ({
   const handleAppleSignIn = async () => {
     setErrorMessage(null);
     setSocialError(null);
-    if (!validateSocialFields('Apple')) return;
+    // Apple supplies the name and e-mail; nothing else may be required first.
 
     setAppleLoading(true);
     try {
@@ -637,8 +673,8 @@ const UserRegistrationScreen = ({
                 <View style={styles.labelRow}>
                   <Text style={styles.label}>
                     {isBnbBusinessSignup
-                      ? 'שם העסק להרשמה עם Google / Apple'
-                      : 'שם מלא להרשמה עם Google / Apple'}
+                      ? 'שם העסק להרשמה עם Google'
+                      : 'שם מלא להרשמה עם Google'}
                   </Text>
                   <Text style={styles.requiredMark}>*</Text>
                 </View>
@@ -658,7 +694,7 @@ const UserRegistrationScreen = ({
 
               <View style={styles.inputWrap}>
                 <View style={styles.labelRow}>
-                  <Text style={styles.label}>טלפון להרשמה עם Google / Apple</Text>
+                  <Text style={styles.label}>טלפון להרשמה עם Google</Text>
                   <Text style={styles.requiredMark}>*</Text>
                 </View>
                 <View style={styles.phoneRow}>
@@ -781,6 +817,75 @@ const UserRegistrationScreen = ({
           }
         />
       ) : null}
+      <Modal
+        visible={!!emailCodeToken}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setEmailCodeToken(null)}>
+        <View style={[styles.codeBackdrop, {paddingTop: insets.top + 72}]}>
+          <View style={styles.codeCard}>
+            <Text style={styles.codeTitle}>אימות מייל</Text>
+            <Text style={styles.codeText}>
+              שלחנו קוד בן 6 ספרות אל{'\n'}
+              {email.trim()}
+            </Text>
+            <TextInput
+              style={styles.codeInput}
+              value={emailCode}
+              onChangeText={t => {
+                setEmailCode(t.replace(/\D/g, '').slice(0, 6));
+                if (emailCodeError) setEmailCodeError(null);
+              }}
+              keyboardType="number-pad"
+              textContentType="oneTimeCode"
+              autoComplete="one-time-code"
+              maxLength={6}
+              autoFocus
+              placeholder="000000"
+              placeholderTextColor="rgba(255,255,255,0.3)"
+              textAlign="center"
+              accessibilityLabel="קוד אימות"
+            />
+            {emailCodeError ? (
+              <Text style={styles.codeError}>{emailCodeError}</Text>
+            ) : null}
+            <TouchableOpacity
+              onPress={handleConfirmEmailCode}
+              disabled={submitting}
+              style={styles.registerButtonWrap}
+              activeOpacity={0.9}>
+              <LinearGradient
+                colors={['#FFE56A', '#F7C63A', '#E5A80F']}
+                locations={[0.045575, 0.50763, 0.88314]}
+                start={{x: 0.5, y: 0}}
+                end={{x: 0.5, y: 1}}
+                style={styles.registerButton}>
+                {submitting ? (
+                  <ActivityIndicator color="#1E1D27" />
+                ) : (
+                  <Text style={styles.registerButtonText}>אישור והרשמה</Text>
+                )}
+              </LinearGradient>
+            </TouchableOpacity>
+            <View style={styles.codeLinksRow}>
+              <TouchableOpacity
+                onPress={resendEmailCode}
+                disabled={emailCodeSending || submitting}
+                hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+                <Text style={styles.codeLink}>
+                  {emailCodeSending ? 'שולח...' : 'שלח קוד שוב'}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => setEmailCodeToken(null)}
+                disabled={submitting}
+                hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+                <Text style={styles.codeLink}>תיקון פרטים</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
       <CircleImageCropModal
         visible={cropVisible}
         imageUri={cropUri}
@@ -793,6 +898,62 @@ const UserRegistrationScreen = ({
 };
 
 const styles = StyleSheet.create({
+  codeBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.75)',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  codeCard: {
+    width: '100%',
+    maxWidth: 366,
+    backgroundColor: '#2B2A39',
+    borderRadius: 16,
+    paddingHorizontal: 20,
+    paddingTop: 24,
+    paddingBottom: 20,
+    gap: 16,
+  },
+  codeTitle: {
+    fontSize: 24,
+    fontFamily: 'Rubik-SemiBold',
+    color: '#F7F3E6',
+    textAlign: 'center',
+  },
+  codeText: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontFamily: 'Rubik-Regular',
+    color: 'rgba(255,255,255,0.8)',
+    textAlign: 'center',
+  },
+  codeInput: {
+    borderWidth: 1,
+    borderColor: '#8C85B3',
+    borderRadius: 1000,
+    height: 56,
+    fontSize: 28,
+    letterSpacing: 8,
+    fontFamily: 'Rubik-Medium',
+    color: '#FFFFFF',
+    textAlign: 'center',
+  },
+  codeError: {
+    color: '#ffcccc',
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  codeLinksRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 8,
+  },
+  codeLink: {
+    color: '#F7C63A',
+    fontSize: 15,
+    fontFamily: 'Rubik-Regular',
+    textDecorationLine: 'underline',
+  },
   container: {
     flex: 1,
     backgroundColor: '#2B2A39',
@@ -909,7 +1070,10 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    lineHeight: 14,
+    // Android cuts the tails of "g" and "p" at 14; same height either way.
+    ...(Platform.OS === 'android'
+      ? {lineHeight: 18, marginVertical: -2}
+      : {lineHeight: 14}),
     letterSpacing: 0.14,
     color: '#D2D0DC',
     textAlign: 'left',

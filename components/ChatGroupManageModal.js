@@ -17,7 +17,7 @@ import {
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {ProfileAvatar} from './ProfileAvatar';
 import {DEFAULT_PI_PROFILE_AVATAR} from '../utils/userProfileImage';
-import {flexEnd} from '../utils/rtlLayout';
+import {flexEnd, physicalRightInputStyle} from '../utils/rtlLayout';
 
 const BG = '#1e1d27';
 const GOLD = '#D4AF37';
@@ -279,14 +279,13 @@ const ChatGroupManageModal = ({
                   <TextInput
                     style={[
                       styles.titleInput,
-                      {direction: 'rtl', textAlign: 'left', writingDirection: 'rtl'},
+                      physicalRightInputStyle,
                     ]}
                     value={titleDraft}
                     onChangeText={setTitleDraft}
                     placeholder="שם הקבוצה"
                     placeholderTextColor="rgba(255,255,255,0.35)"
                     maxLength={120}
-                    writingDirection="rtl"
                   />
                   <View
                     style={[

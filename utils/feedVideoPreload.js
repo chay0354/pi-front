@@ -1,7 +1,9 @@
 import {Platform} from 'react-native';
 import {
   cappedMuxUri,
+  isHlsUri,
   muxThumbnailUri,
+  resolveAdVideoPlayback,
   resolveAdVideoUri,
 } from './videoPlayback';
 
@@ -45,6 +47,31 @@ export function resolveFeedVideoUri(item) {
         : item.video_url;
   const uri = raw != null ? String(raw).trim() : '';
   return isHttpUrl(uri) ? cappedMuxUri(uri) : '';
+}
+
+function directFileUri(raw) {
+  const uri = raw != null ? String(raw).trim() : '';
+  if (!isHttpUrl(uri) || isHlsUri(uri)) return '';
+  return uri;
+}
+
+/**
+ * App feed player (expo-video): Mux HLS first, raw uploaded file as fallback.
+ * Feed items carry the file in `video.uri` / `rawVideoUrl`, not `video_url`.
+ */
+export function resolveFeedVideoSources(item) {
+  if (!item || item.type !== 'video') return {uri: '', fallbackUri: null};
+  const playback = resolveAdVideoPlayback(item, '540p');
+  const itemFile =
+    directFileUri(
+      item.video && typeof item.video === 'object'
+        ? item.video.uri || item.video.url
+        : item.video,
+    ) || directFileUri(item.rawVideoUrl);
+  const uri = playback.uri || resolveFeedVideoUri(item);
+  let fallbackUri = playback.fallbackUri || itemFile || null;
+  if (fallbackUri && fallbackUri === uri) fallbackUri = null;
+  return {uri: uri || '', fallbackUri};
 }
 
 export function resolveFeedVideoPosterUri(item) {

@@ -33,6 +33,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import FreeImageCropModal from '../components/FreeImageCropModal';
+import {NoBackSwipeZone} from '../components/NoBackSwipeZone';
 import * as ImagePicker from 'expo-image-picker';
 import { Video, ResizeMode, Audio } from 'expo-av';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -51,7 +52,7 @@ import {
   resolveSubscriptionId,
 } from '../utils/api';
 import { resolvePublisherIdentityForSave } from '../utils/listingPublisherIdentity';
-import { forceLtrStyle } from '../utils/rtlLayout';
+import { androidPageIndex, forceLtrStyle } from '../utils/rtlLayout';
 import { ensureVideoWithinLimit } from '../utils/videoDurationLimit';
 import {
   DEFAULT_POST_DESCRIPTION,
@@ -445,9 +446,20 @@ const physicalTextAlign = align => {
   return 'center';
 };
 
-/** Physical flex placement for the align mode (containers are forced LTR). */
-const alignToFlexSelf = align =>
-  align === 'left' ? 'flex-start' : align === 'right' ? 'flex-end' : 'center';
+const ANDROID_RTL = Platform.OS === 'android' && I18nManager.isRTL;
+
+/** Android swaps textAlign for Text only: a TextInput keeps the literal side. */
+const physicalInputTextAlign = align =>
+  Platform.OS === 'android' ? align : physicalTextAlign(align);
+
+/**
+ * Physical flex placement for the align mode. The containers are forced LTR;
+ * Android ignores that, so its start is the right.
+ */
+const alignToFlexSelf = align => {
+  if (align !== 'left' && align !== 'right') return 'center';
+  return (align === 'left') !== ANDROID_RTL ? 'flex-start' : 'flex-end';
+};
 
 const getTextBlockBoxWidth = stageWidth =>
   Math.max(
@@ -699,7 +711,9 @@ const DraggableTextBlock = React.memo(
         hasMoved.current = true;
       }
       if (!hasMoved.current) return;
-      const dx = leftMirroredRef?.current ? -g.dx : g.dx;
+      // Android moves the block with a transform, which is never mirrored.
+      const dx =
+        Platform.OS === 'ios' && leftMirroredRef?.current ? -g.dx : g.dx;
       const next = clampFreePositionRef.current(
         touchStartRef.current.x + dx,
         touchStartRef.current.y + g.dy,
@@ -822,6 +836,7 @@ const DraggableTextBlock = React.memo(
               }),
           },
         ]}>
+        {isBeingEdited ? null : <NoBackSwipeZone />}
         {isBeingEdited ? null : (
           <View
             ref={contentRef}
@@ -1649,7 +1664,7 @@ const PostEditorScreen = ({
       if (!subId) {
         Alert.alert(
           'לא ניתן לפרסם',
-          'נדרש חשבון מנוי מאומת (עם מזהה מנוי) כדי לפרסם.',
+          'נדרש חשבון מאומת כדי לפרסם.',
         );
         return;
       }
@@ -2489,7 +2504,8 @@ const PostEditorScreen = ({
   };
 
   const requestMediaLibraryPermissions = async () => {
-    if (Platform.OS === 'web') return true;
+    // Android's photo picker needs no permission.
+    if (Platform.OS !== 'ios') return true;
     const existing = await ImagePicker.getMediaLibraryPermissionsAsync();
     let status = existing?.status;
     if (status !== 'granted') {
@@ -2658,7 +2674,7 @@ const PostEditorScreen = ({
 
   const pickBackgroundImageFromGallery = async () => {
     try {
-      if (Platform.OS !== 'web') {
+      if (Platform.OS === 'ios') {
         const existing = await ImagePicker.getMediaLibraryPermissionsAsync();
         let status = existing?.status;
         if (status !== 'granted') {
@@ -2698,7 +2714,7 @@ const PostEditorScreen = ({
           disabled={publishing}
           style={[styles.backBtn, publishing && styles.backBtnDisabled]}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Text style={styles.backArrow}>‹</Text>
+          <Text style={styles.backArrow}>{'\u200E‹'}</Text>
         </TouchableOpacity>
         <View style={styles.tabs}>
           <TouchableOpacity onPress={openCameraTabMediaPicker}>
@@ -3058,7 +3074,7 @@ const PostEditorScreen = ({
                               {
                                 color: visual.textColor,
                                 backgroundColor: visual.backgroundColor,
-                                textAlign: physicalTextAlign(textAlignMode),
+                                textAlign: physicalInputTextAlign(textAlignMode),
                                 writingDirection: 'rtl',
                                 fontSize: editingFontSize,
                                 lineHeight: Math.round(
@@ -3164,7 +3180,7 @@ const PostEditorScreen = ({
                           {
                             color: visual.textColor,
                             backgroundColor: visual.backgroundColor,
-                            textAlign: physicalTextAlign(textAlignMode),
+                            textAlign: physicalInputTextAlign(textAlignMode),
                             writingDirection: 'rtl',
                             ...(Platform.OS === 'ios'
                               ? { direction: 'rtl' }
@@ -3284,19 +3300,13 @@ const PostEditorScreen = ({
                       showsHorizontalScrollIndicator={false}
                       keyboardShouldPersistTaps="handled"
                       onMomentumScrollEnd={e => {
-                        const page =
-                          Math.round(
-                            e.nativeEvent.contentOffset.x /
-                            Math.max(
-                              e.nativeEvent.layoutMeasurement.width,
-                              1,
-                            ),
-                          ) || 0;
-                        const clampedPage = Math.min(
-                          Math.max(page, 0),
-                          COLOR_PAGES.length - 1,
+                        setColorPageIndex(
+                          androidPageIndex(
+                            e.nativeEvent.contentOffset.x,
+                            COLOR_PAGES.length,
+                            e.nativeEvent.layoutMeasurement.width,
+                          ),
                         );
-                        setColorPageIndex(clampedPage);
                       }}
                       style={styles.colorsPager}
                       contentContainerStyle={{ flexGrow: 1 }}>
@@ -3426,12 +3436,12 @@ const PostEditorScreen = ({
 
                   <TouchableOpacity
                     onPress={() => {
+                      // Android's order has always been center, left, right.
+                      const order = ANDROID_RTL
+                        ? ['center', 'left', 'right']
+                        : ['center', 'right', 'left'];
                       const next =
-                        textAlignMode === 'left'
-                          ? 'center'
-                          : textAlignMode === 'center'
-                            ? 'right'
-                            : 'left';
+                        order[(order.indexOf(textAlignMode) + 1) % 3];
                       setTextAlignMode(next);
                       // Snap the block box back to the stage span so the
                       // content lands at the true stage left/center/right
@@ -3449,6 +3459,9 @@ const PostEditorScreen = ({
                         textAlignMode === 'left' && styles.alignIconLeft,
                         textAlignMode === 'center' && styles.alignIconCenter,
                         textAlignMode === 'right' && styles.alignIconRight,
+                        ANDROID_RTL && {
+                          alignItems: alignToFlexSelf(textAlignMode),
+                        },
                       ]}>
                       <View style={[styles.alignLine, styles.alignLineLong]} />
                       <View
@@ -3695,9 +3708,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   uploadProgressWrap: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
-    left: 0,
     right: 0,
+    left: 0,
     bottom: 0,
     paddingHorizontal: 16,
     paddingBottom: 6,
@@ -4289,9 +4303,10 @@ const styles = StyleSheet.create({
     lineHeight: 26,
   },
   hashtagBadge: {
+    // Mirrored for Yoga 3 (RN 0.81): sides inside a row-reverse parent flipped.
     position: 'absolute',
     top: -2,
-    right: -2,
+    left: -2,
     minWidth: 18,
     height: 18,
     paddingHorizontal: 4,

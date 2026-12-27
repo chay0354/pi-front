@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState} from 'react';
 import {
   Modal,
   View,
@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {ProfileAvatar} from './ProfileAvatar';
+import ContentReportModal from './ContentReportModal';
 import {DEFAULT_PI_PROFILE_AVATAR} from '../utils/userProfileImage';
 
 /** Matches Figma main-deep-blue / blue-100 */
@@ -42,7 +43,13 @@ const ChatPeerContactDetailsModal = ({
   avatarUri,
   phone,
   subscriptionType,
+  /** {user, name, imageUrl} — shows "דווח" when set. */
+  reportTarget = null,
+  conversationId = null,
+  currentUser = null,
+  onBlocked,
 }) => {
+  const [reportOpen, setReportOpen] = useState(false);
   const name =
     displayName != null && String(displayName).trim()
       ? String(displayName).trim()
@@ -110,8 +117,26 @@ const ChatPeerContactDetailsModal = ({
             ) : (
               <Text style={styles.noPhone}>אין מספר טלפון זמין</Text>
             )}
+            {reportTarget ? (
+              <TouchableOpacity
+                style={styles.reportRow}
+                onPress={() => setReportOpen(true)}
+                activeOpacity={0.75}
+                accessibilityRole="button">
+                <MaterialCommunityIcons name="alert-outline" size={22} color={NAME_COLOR} />
+                <Text style={styles.reportText}>דווח</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
         </View>
+        <ContentReportModal
+          visible={reportOpen}
+          onClose={() => setReportOpen(false)}
+          target={reportTarget}
+          content={{type: 'chat', id: conversationId}}
+          currentUser={currentUser}
+          onBlocked={onBlocked}
+        />
       </SafeAreaView>
     </Modal>
   );
@@ -220,6 +245,18 @@ const styles = StyleSheet.create({
     color: WHITE,
     textDecorationLine: 'underline',
     textAlign: 'center',
+  },
+  reportRow: {
+    marginTop: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 8,
+  },
+  reportText: {
+    fontFamily: 'Rubik-Regular',
+    fontSize: 16,
+    color: NAME_COLOR,
   },
   noPhone: {
     marginTop: 32,

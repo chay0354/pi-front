@@ -22,7 +22,9 @@ export const PropertyAddress = ({
 
   return (
     <View style={styles.container}>
-      <Title text={'פרטי כתובת הנכס'} />
+      <Title
+        text={uploadProjectWording('פרטי כתובת הפרויקט', subscriptionType)}
+      />
       <InputBox
         value={projectName}
         setValue={setProjectName}

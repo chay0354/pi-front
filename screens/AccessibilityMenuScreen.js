@@ -112,7 +112,7 @@ const AccessibilityMenuScreen = ({onClose, onOpenStatement}) => {
             hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel="חזרה">
-            <Text style={styles.backChevron}>{'‹'}</Text>
+            <Text style={styles.backChevron}>{'\u200E‹'}</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle} accessibilityRole="header">
             נגישות

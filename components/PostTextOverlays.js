@@ -7,6 +7,8 @@ import {
   scalePostTextOverlayBlock,
 } from '../utils/postTextOverlay';
 
+const ANDROID_RTL = Platform.OS === 'android' && I18nManager.isRTL;
+
 /** Literal textAlign is swapped by Android under forceRTL — map physical side
  * to the literal value that lands there (same logic as the post editor). */
 const physicalTextAlign = align => {
@@ -103,11 +105,12 @@ const PostTextOverlays = ({
                 {
                   alignSelf: isNormalized
                     ? 'stretch'
-                    : align === 'left'
-                      ? 'flex-start'
-                      : align === 'right'
-                        ? 'flex-end'
-                        : 'center',
+                    : align === 'center'
+                      ? 'center'
+                      : // Android ignores forceLtrStyle: its start is the right.
+                        (align === 'left') !== ANDROID_RTL
+                        ? 'flex-start'
+                        : 'flex-end',
                   maxWidth: '100%',
                 },
                 hasBackground && {

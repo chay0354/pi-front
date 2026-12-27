@@ -1,6 +1,7 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   ActivityIndicator,
+  I18nManager,
   Image,
   Modal,
   PanResponder,
@@ -14,7 +15,9 @@ import {captureRef} from 'react-native-view-shot';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Colors} from '../constants/styles';
+import {NoBackSwipeZone} from './NoBackSwipeZone';
 
+const ANDROID_RTL = Platform.OS === 'android' && I18nManager.isRTL;
 const MIN_CROP = 72;
 const HANDLE = 44;
 const MAX_ZOOM = 5;
@@ -212,7 +215,8 @@ const FreeImageCropModal = ({
   const cropRef = useRef(null);
   const cropState = useRef(null);
   const initialCropRef = useRef(null);
-  const seededRef = useRef(false);
+  /** Set once the user moves something; until then the frame follows the stage's size. */
+  const touchedRef = useRef(false);
   const boundsRef = useRef(null);
   const baseBoxRef = useRef(null);
   const viewRef = useRef(null);
@@ -229,7 +233,7 @@ const FreeImageCropModal = ({
   }, [crop]);
 
   useEffect(() => {
-    seededRef.current = false;
+    touchedRef.current = false;
     initialCropRef.current = normalizeCropFractions(initialCrop);
     setCrop(null);
     viewRef.current = null;
@@ -275,8 +279,8 @@ const FreeImageCropModal = ({
   baseBoxRef.current = baseBox;
 
   useEffect(() => {
-    if (!visible || !sourceReady || !baseBox || seededRef.current) return;
-    seededRef.current = true;
+    // Android can report a small stage first, before the window is laid out.
+    if (!visible || !sourceReady || !baseBox || touchedRef.current) return;
     const nextView = {zoom: 1, left: baseBox.left, top: baseBox.top};
     viewRef.current = nextView;
     setView(nextView);
@@ -323,6 +327,7 @@ const FreeImageCropModal = ({
         onMoveShouldSetPanResponder: () => true,
         onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: () => {
+          touchedRef.current = true;
           cropState.grant = cropState.current;
         },
         onPanResponderMove: (_, gesture) => {
@@ -357,11 +362,14 @@ const FreeImageCropModal = ({
         onMoveShouldSetPanResponder: () => true,
         onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: evt => {
+          touchedRef.current = true;
           const current = cropState.current;
           cropState.grant = current;
           pinchRef.current = {active: false, startDist: 0, startView: null, startMid: null};
           const touch = evt.nativeEvent;
-          const x = touch.locationX ?? 0;
+          // crop.x counts from the right on Android under forceRTL, touches from the left.
+          const touchX = touch.locationX ?? 0;
+          const x = ANDROID_RTL ? stage.width - touchX : touchX;
           const y = touch.locationY ?? 0;
           cropState.drag =
             current &&
@@ -426,7 +434,7 @@ const FreeImageCropModal = ({
           pinchRef.current.active = false;
         },
       }),
-    [updateCrop, updateView],
+    [updateCrop, updateView, stage.width],
   );
 
   const sourceRect = useMemo(() => {
@@ -585,6 +593,7 @@ const FreeImageCropModal = ({
                   key={corner}
                   style={[styles.handleHit, {left: handleLeft, top: handleTop}]}
                   {...cornerResponders[corner].panHandlers}>
+                  <NoBackSwipeZone />
                   <CornerBracket corner={corner} />
                 </View>
               );

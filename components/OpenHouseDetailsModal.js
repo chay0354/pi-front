@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#8C85B3',
     paddingHorizontal: 14,
-    paddingVertical: Platform.OS === 'ios' ? 12 : 10,
+    paddingVertical: 12,
     color: '#FFFFFF',
     fontSize: 16,
     fontFamily: 'Rubik-Regular',

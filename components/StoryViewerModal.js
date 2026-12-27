@@ -1,4 +1,11 @@
-import React, {useState, useEffect, useCallback, useRef, useMemo} from 'react';
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useContext,
+  useRef,
+  useMemo,
+} from 'react';
 import {
   Modal,
   View,
@@ -13,9 +20,10 @@ import {
   Animated,
   PanResponder,
   Easing,
+  useWindowDimensions,
 } from 'react-native';
 import {useSafeAreaFrame, useSafeAreaInsets} from 'react-native-safe-area-context';
-import {Video, ResizeMode} from 'expo-av';
+import NativeStreamVideo from './NativeStreamVideo';
 import {LinearGradient} from 'expo-linear-gradient';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {
@@ -24,10 +32,12 @@ import {
   PROFILE_RING_LOCATIONS,
 } from './index';
 import PostTextOverlays from './PostTextOverlays';
+import ContentReportModal from './ContentReportModal';
+import {ContextHook} from '../hooks/ContextHook';
 import {
   cappedMuxUri,
   muxThumbnailUri,
-  resolveStorySlideFallbackUri,
+  resolveStorySlidePlayback,
   resolveStorySlideUri,
 } from '../utils/videoPlayback';
 import {
@@ -54,6 +64,8 @@ const SWIPE_COMMIT_FRACTION = 0.25;
 const SWIPE_COMMIT_VELOCITY = 0.35;
 const STORY_TAP_MOVE_SLOP = 14;
 const USER_SWITCH_MS = 280;
+/** Poster stays over the native video this long after its first frame. */
+const VIDEO_REVEAL_DELAY_MS = 220;
 const PAGER_RUBBER_BAND = 0.32;
 /** Same top bar as TikTokFeedScreen — overlay coords match the feed cell. */
 const FEED_TOP_BAR_HEIGHT = 52;
@@ -163,16 +175,22 @@ function StorySlideMedia({
   const rawUri = resolveStorySlideUri(slide);
   const hlsOrRawUri =
     slide?.media_type === 'video' ? cappedMuxUri(rawUri) || rawUri : rawUri;
-  // App: play the uploaded file directly, like before Mux. Mux HLS inside the
-  // story viewer stayed frozen / zoomed / black on iPhone (TestFlight 1.0.11),
-  // with both the story's own player and the feed player. Web keeps HLS.
-  const fileUri =
+  // App: expo-video plays Mux HLS (720p cap) with the uploaded file as
+  // fallback when HLS errors or stalls. Web keeps its <video> path.
+  const nativePlayback =
     Platform.OS !== 'web' && slide?.media_type === 'video'
-      ? resolveStorySlideFallbackUri(slide)
+      ? resolveStorySlidePlayback(slide)
       : null;
-  const uri = fileUri || hlsOrRawUri;
+  const uri = nativePlayback?.uri || hlsOrRawUri;
+  const fallbackUri = nativePlayback?.fallbackUri || null;
   const posterUri =
-    slide?.media_type === 'video' ? storyPosterUri(hlsOrRawUri) : '';
+    slide?.media_type === 'video' ? storyPosterUri(uri) : '';
+  const [hasFrame, setHasFrame] = useState(false);
+  // Shown a moment after the first frame: iOS can paint the first frame of a
+  // stream in a smaller rect while it settles, so the poster stays on top.
+  const [videoShown, setVideoShown] = useState(false);
+  const revealTimerRef = useRef(null);
+  const {width: winW, height: winH} = useWindowDimensions();
   const [videoLayout, setVideoLayout] = useState(null);
   const [imageLayout, setImageLayout] = useState(null);
   const sizedRef = useRef(false);
@@ -183,10 +201,23 @@ function StorySlideMedia({
 
   useEffect(() => {
     sizedRef.current = false;
+    setHasFrame(false);
+    setVideoShown(false);
+    if (revealTimerRef.current) {
+      clearTimeout(revealTimerRef.current);
+      revealTimerRef.current = null;
+    }
     setVideoLayout(null);
     setImageLayout(null);
     onMediaLayoutRef.current?.(null);
   }, [uri]);
+
+  useEffect(
+    () => () => {
+      if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
+    },
+    [],
+  );
 
   // Off-screen neighbor already sized — tell the panel as soon as it becomes active.
   useEffect(() => {
@@ -316,65 +347,51 @@ function StorySlideMedia({
       );
     }
 
+    // Sized from the window, not from the pager's percentages, so the first
+    // frames can't land in a half-laid-out box.
+    const fullFrame = {position: 'absolute', top: 0, left: 0, width: winW, height: winH};
+    // Full-screen view with contentFit contain: the picture is never cropped
+    // or shown half-size while the HLS size is still unknown. The size, when
+    // known, only tells the text overlay where the picture is.
     return (
       <View style={styles.mediaVideoClip}>
-        {posterUri && !sized ? (
+        <NativeStreamVideo
+          uri={String(uri)}
+          fallbackUri={fallbackUri}
+          playing={!isPaused}
+          muted={isMuted}
+          loop={!onVideoEnd}
+          contentFit="contain"
+          style={[fullFrame, {opacity: videoShown ? 1 : 0}]}
+          progressIntervalSec={0.1}
+          onVideoSize={size => applyNaturalSize(size.width, size.height)}
+          onFirstFrame={() => {
+            if (!hasFrame) setHasFrame(true);
+            if (!sizedRef.current) {
+              applyNaturalSize(winW, winH);
+            }
+            onReadyRef.current?.();
+            if (!revealTimerRef.current && !videoShown) {
+              revealTimerRef.current = setTimeout(() => {
+                revealTimerRef.current = null;
+                setVideoShown(true);
+              }, VIDEO_REVEAL_DELAY_MS);
+            }
+          }}
+          onProgress={p => onVideoProgress?.(p)}
+          onEnd={() => onVideoEnd?.()}
+          onFailed={() => onVideoEnd?.()}
+        />
+        {posterUri && !videoShown ? (
           <Image
             source={{uri: posterUri}}
-            style={styles.mediaFullScreen}
+            style={fullFrame}
             resizeMode="contain"
             onLoad={() => {
               if (!sizedRef.current) onReadyRef.current?.();
             }}
           />
         ) : null}
-        <Video
-          key={String(uri)}
-          source={{uri: String(uri)}}
-          style={[
-            sized ? videoLayout : styles.mediaFullScreen,
-            {opacity: sized ? 1 : 0},
-          ]}
-          resizeMode={ResizeMode.CONTAIN}
-          shouldPlay={!isPaused}
-          isMuted={isMuted}
-          useNativeControls={false}
-          isLooping={!onVideoEnd}
-          progressUpdateIntervalMillis={100}
-          onPlaybackStatusUpdate={status => {
-            if (!status?.isLoaded) return;
-            if (status.durationMillis > 0) {
-              onVideoProgress?.(
-                Math.min(1, status.positionMillis / status.durationMillis),
-              );
-            }
-            if (status.didJustFinish) onVideoEnd?.();
-          }}
-          posterSource={posterUri ? {uri: posterUri} : undefined}
-          usePoster={Boolean(posterUri)}
-          onLoad={status => {
-            const ns = status?.naturalSize;
-            if (ns?.width && ns?.height) {
-              let nw = ns.width;
-              let nh = ns.height;
-              if (ns.orientation === 'portrait' && nw > nh) {
-                nw = ns.height;
-                nh = ns.width;
-              }
-              applyNaturalSize(nw, nh);
-            } else {
-              onReadyRef.current?.();
-            }
-          }}
-          onReadyForDisplay={event => {
-            const ns = event?.naturalSize;
-            if (ns?.width && ns?.height) {
-              applyNaturalSize(ns.width, ns.height);
-            } else {
-              onReadyRef.current?.();
-            }
-          }}
-        />
       </View>
     );
   }
@@ -614,6 +631,9 @@ function StoryRingSlidePanel({
   );
 }
 
+/** Built-in PI rings have no real account behind them. */
+const STORY_OWNER_ID_RE = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
 const StoryViewerModal = ({
   visible,
   ring,
@@ -624,6 +644,7 @@ const StoryViewerModal = ({
   onAdvanceToPrevUser,
   onOpenProfile,
 }) => {
+  const currentUser = useContext(ContextHook)?.currentUser || null;
   const insets = useSafeAreaInsets();
   /** Same container height the TikTok feed measures with, so a post and its
    *  companion story lay their text out over an identical band. */
@@ -643,6 +664,8 @@ const StoryViewerModal = ({
   const [isMuted, setIsMuted] = useState(false);
   const [isUserPanning, setIsUserPanning] = useState(false);
   const [isUserSwitching, setIsUserSwitching] = useState(false);
+  /** Report form; the story waits while it is open. */
+  const [reportOpen, setReportOpen] = useState(false);
   const timerRef = useRef(null);
   const startRef = useRef(0);
   const rafRef = useRef(null);
@@ -944,7 +967,7 @@ const StoryViewerModal = ({
   );
 
   useEffect(() => {
-    if (!visible || !ring || !total || isUserPanning || isUserSwitching) return;
+    if (!visible || !ring || !total || isUserPanning || isUserSwitching || reportOpen) return;
     clearTimers();
     const slide = ring.slides[slideIndex];
     if (slide?.media_type === 'video') {
@@ -976,6 +999,7 @@ const StoryViewerModal = ({
     ring,
     isUserPanning,
     isUserSwitching,
+    reportOpen,
   ]);
 
   const onPressProfile = useCallback(() => {
@@ -988,6 +1012,10 @@ const StoryViewerModal = ({
 
   const overlayPadTop = Math.max(insets.top, Platform.OS === 'ios' ? 8 : 4);
   const blockTapZones = isUserPanning || isUserSwitching;
+  const ringOwnerId = String(ring.subscription_id || '').trim();
+  const canReport =
+    STORY_OWNER_ID_RE.test(ringOwnerId) &&
+    ringOwnerId !== String(currentUser?.id || '').trim();
 
   return (
     <Modal
@@ -1018,7 +1046,9 @@ const StoryViewerModal = ({
                     ring={panel.ring}
                     slideIndex={isCurrent ? slideIndex : 0}
               isMuted={isMuted}
-                    isPaused={!isCurrent || isUserPanning || isUserSwitching}
+                    isPaused={
+                      !isCurrent || isUserPanning || isUserSwitching || reportOpen
+                    }
                     isActive={isCurrent}
                     overlayBand={overlayBand}
                     onVideoProgress={isCurrent ? setProgress : undefined}
@@ -1037,11 +1067,19 @@ const StoryViewerModal = ({
           {...panResponder.panHandlers}
         />
 
-        <LinearGradient
-          colors={['rgba(0,0,0,0.4)', 'rgba(0,0,0,0)']}
-          locations={[0, 1]}
+        {/* Plain View owns the touches (box-none); the gradient is only a
+            background. On iOS the name/avatar tap fell through the gradient
+            to the gesture layer below: the story paused and never opened the
+            profile. */}
+        <View
           style={[styles.overlayTop, {paddingTop: overlayPadTop}]}
           pointerEvents="box-none">
+          <LinearGradient
+            colors={['rgba(0,0,0,0.4)', 'rgba(0,0,0,0)']}
+            locations={[0, 1]}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          />
           <View style={[styles.progressRow, {flexDirection: storyLtrRow}]}>
             {slides.map((s, i) => {
               let fillWidth = '0%';
@@ -1088,6 +1126,24 @@ const StoryViewerModal = ({
               </Text>
             </TouchableOpacity>
             <View style={[styles.actionsRow, {flexDirection: storyLtrRow}]}>
+              {canReport ? (
+                <TouchableOpacity
+                  onPress={() => {
+                    clearTimers();
+                    setReportOpen(true);
+                  }}
+                  style={styles.actionBtn}
+                  hitSlop={8}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel="דווח">
+                  <MaterialCommunityIcons
+                    name="dots-vertical"
+                    size={24}
+                    color="#FFFFFF"
+                  />
+                </TouchableOpacity>
+              ) : null}
               <TouchableOpacity
                 onPress={() => setIsMuted(m => !m)}
                 style={styles.actionBtn}
@@ -1112,7 +1168,19 @@ const StoryViewerModal = ({
               </TouchableOpacity>
             </View>
           </View>
-        </LinearGradient>
+        </View>
+        <ContentReportModal
+          visible={reportOpen}
+          onClose={() => setReportOpen(false)}
+          target={{
+            user: ringOwnerId,
+            name: ring.display_name,
+            imageUrl: ring.profile_image_url,
+          }}
+          content={{type: 'story', id: slides[slideIndex]?.id || ringOwnerId}}
+          currentUser={currentUser}
+          onBlocked={onClose}
+        />
       </View>
     </Modal>
   );

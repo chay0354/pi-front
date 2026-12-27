@@ -7,6 +7,7 @@ import {
   StyleSheet,
   I18nManager,
 } from 'react-native';
+import {AndroidDarkStatusIcons} from '../components/AndroidDarkStatusIcons';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {ACCESSIBILITY_STATEMENT_HEBREW} from './accessibilityStatementContent';
 
@@ -17,6 +18,7 @@ const AccessibilityStatementScreen = ({onClose}) => {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.root, {writingDirection: 'rtl'}]}>
+      <AndroidDarkStatusIcons />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[
@@ -32,7 +34,7 @@ const AccessibilityStatementScreen = ({onClose}) => {
             hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel="חזרה">
-            <Text style={styles.backChevron}>{'‹'}</Text>
+            <Text style={styles.backChevron}>{'\u200E‹'}</Text>
           </TouchableOpacity>
           <Text
             style={styles.headerTitle}

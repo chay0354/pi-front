@@ -7,9 +7,7 @@ import {
   goldGradientEnd,
   goldGradientStart,
 } from '../utils/goldGradient';
-
-/** Pill inner row is always LTR: circle left, number right (matches Figma / filter screens). */
-const pillInnerDirection = {direction: 'ltr'};
+import {forceLtrRowStyle, ltrMarginRight} from '../utils/rtlLayout';
 
 /**
  * Selected quantity pill (56×40) — parking count, rooms, amenity qty, etc.
@@ -40,8 +38,6 @@ export default function AmenityQuantityPill({
     />
   );
 
-  const pillRowStyle = [styles.pillRow, pillInnerDirection];
-
   return (
     <TouchableOpacity onPress={onPress} style={style} activeOpacity={0.85}>
       {selected ? (
@@ -50,7 +46,7 @@ export default function AmenityQuantityPill({
           locations={GOLD_GRADIENT_LOCATIONS}
           start={goldGradientStart}
           end={goldGradientEnd}
-          style={[styles.amenityQuantityButtonSelected, ...pillRowStyle]}>
+          style={[styles.amenityQuantityButtonSelected, styles.pillRow]}>
           {dot}
           <Text
             style={[
@@ -66,7 +62,7 @@ export default function AmenityQuantityPill({
         <View
           style={[
             styles.amenityQuantityButton,
-            ...pillRowStyle,
+            styles.pillRow,
             {borderColor: inactiveBorderColor},
           ]}>
           {dot}
@@ -81,8 +77,9 @@ export default function AmenityQuantityPill({
 }
 
 const styles = StyleSheet.create({
+  /** Always LTR: circle left, number right (matches Figma / filter screens). */
   pillRow: {
-    flexDirection: 'row',
+    ...forceLtrRowStyle,
     alignItems: 'center',
     justifyContent: 'flex-start',
   },
@@ -113,14 +110,14 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: 'transparent',
     borderWidth: 1.5,
-    marginRight: 6,
+    ...ltrMarginRight(6),
   },
   amenityQuantityDotSelected: {
     width: 20,
     height: 20,
     borderRadius: 10,
     backgroundColor: '#27262F',
-    marginRight: 6,
+    ...ltrMarginRight(6),
     alignItems: 'center',
     justifyContent: 'center',
   },

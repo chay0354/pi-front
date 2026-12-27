@@ -25,6 +25,7 @@ import {
 } from '../utils/constant';
 import {ProfileAvatar} from '../components';
 import FilterSaveButton from '../components/FilterSaveButton';
+import {useAndroidBack} from '../utils/androidBack';
 import {flexEnd, flexStart, forceLtrStyle, forceRtlStyle} from '../utils/rtlLayout';
 import {
   DIRECTORY_CARD_MEDIA_HEIGHT,
@@ -540,6 +541,7 @@ const ProfessionalsDirectoryScreen = ({
     );
   }).current;
   const [showSearchSettings, setShowSearchSettings] = useState(false);
+  useAndroidBack(showSearchSettings, () => setShowSearchSettings(false));
   const [draftLocation, setDraftLocation] = useState('');
   const [appliedLocation, setAppliedLocation] = useState('');
   const [draftTypeFilters, setDraftTypeFilters] = useState([]);

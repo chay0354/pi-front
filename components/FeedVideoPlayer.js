@@ -14,6 +14,7 @@ import {
   normalizeNaturalSize,
 } from '../utils/fitWidthMedia';
 import {forceLtrStyle} from '../utils/rtlLayout';
+import NativeStreamVideo from './NativeStreamVideo';
 
 /** After a load error, wait before allowing another attempt for this uri. */
 const ERROR_RETRY_MS = 15000;
@@ -41,7 +42,7 @@ function uriRecentlyFailed(uri) {
  * so the neighbor never loses its decoded state while the user is scrolling —
  * only 3 real players ever exist at once (A07-safe decoder budget).
  */
-const FeedVideoPlayerInner = React.forwardRef(function FeedVideoPlayerInner(
+const FeedVideoPlayerWeb = React.forwardRef(function FeedVideoPlayerWeb(
   {
     uri,
     isActive = false,
@@ -678,6 +679,189 @@ const FeedVideoPlayerInner = React.forwardRef(function FeedVideoPlayerInner(
     </View>
   );
 });
+
+/**
+ * iOS/Android feed player on expo-video: Mux HLS with the raw uploaded file as
+ * `fallbackUri` (used when HLS errors or shows no frame). Same props and
+ * imperative handle as the web player (play, pause, stop, revive, togglePause,
+ * seekTo).
+ */
+const FeedVideoPlayerNative = React.forwardRef(function FeedVideoPlayerNative(
+  {
+    uri,
+    fallbackUri = null,
+    isActive = false,
+    prewarm = false,
+    style,
+    posterUri: _posterUri = '',
+    children = null,
+    fitWidth = false,
+    muted,
+    onProgressChange,
+    onPlaybackComplete,
+  },
+  ref,
+) {
+  const videoRef = useRef(null);
+  const isActiveRef = useRef(isActive);
+  const lastProgressRef = useRef(0);
+  const lastCompleteAtRef = useRef(0);
+  const onPlaybackCompleteRef = useRef(onPlaybackComplete);
+  onPlaybackCompleteRef.current = onPlaybackComplete;
+  const onProgressChangeRef = useRef(onProgressChange);
+  onProgressChangeRef.current = onProgressChange;
+  const [hasFrame, setHasFrame] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+  const [failed, setFailed] = useState(() => uriRecentlyFailed(uri));
+  const [containerSize, setContainerSize] = useState(null);
+  const [videoSize, setVideoSize] = useState(null);
+
+  isActiveRef.current = isActive;
+  const shouldPlay = isActive && !failed && !userPaused;
+  const shouldLoad = (isActive || prewarm) && !failed;
+  const isAudible = muted === undefined ? isActive : !muted;
+
+  useEffect(() => {
+    if (!isActive) setUserPaused(false);
+  }, [isActive]);
+
+  useEffect(() => {
+    setHasFrame(false);
+    setFailed(uriRecentlyFailed(uri));
+    setVideoSize(null);
+    lastProgressRef.current = 0;
+    lastCompleteAtRef.current = 0;
+    onProgressChangeRef.current?.(0, 0);
+  }, [uri]);
+
+  const emitPlaybackComplete = useCallback(() => {
+    const now = Date.now();
+    if (now - lastCompleteAtRef.current < 800) return;
+    lastCompleteAtRef.current = now;
+    onPlaybackCompleteRef.current?.();
+  }, []);
+
+  const handleProgress = useCallback(
+    (p, durationMs) => {
+      // Looping clips never fire playToEnd on some devices: detect the wrap.
+      if (lastProgressRef.current > 0.82 && p < 0.2) emitPlaybackComplete();
+      lastProgressRef.current = p;
+      onProgressChangeRef.current?.(p, durationMs);
+    },
+    [emitPlaybackComplete],
+  );
+
+  const handleFailed = useCallback(() => {
+    failedUris.set(uri, Date.now());
+    setFailed(true);
+  }, [uri]);
+
+  const toggleUserPause = useCallback(() => {
+    if (!isActiveRef.current || failed) return;
+    setUserPaused(prev => !prev);
+  }, [failed]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      play: () => {
+        if (shouldPlay) videoRef.current?.play();
+      },
+      pause: () => {
+        if (!shouldPlay) videoRef.current?.pause();
+      },
+      stop: () => {
+        if (!shouldPlay) videoRef.current?.pause();
+      },
+      revive: () => {
+        if (shouldPlay) videoRef.current?.nudge();
+      },
+      togglePause: toggleUserPause,
+      seekTo: fraction => {
+        lastProgressRef.current = Math.max(0, Math.min(1, Number(fraction) || 0));
+        videoRef.current?.seekTo(fraction);
+      },
+    }),
+    [shouldPlay, toggleUserPause],
+  );
+
+  const onContainerLayout = useCallback(e => {
+    const w = e?.nativeEvent?.layout?.width;
+    const h = e?.nativeEvent?.layout?.height;
+    if (!(w > 0 && h > 0)) return;
+    setContainerSize(prev =>
+      prev && Math.abs(prev.width - w) < 0.5 && Math.abs(prev.height - h) < 0.5
+        ? prev
+        : {width: w, height: h},
+    );
+  }, []);
+
+  // fitWidth (listing ads): always full width. A clip taller than the box
+  // fills the width and clips top/bottom (cover); a wider one letterboxes
+  // top/bottom (contain). Posts always contain.
+  let contentFit = 'contain';
+  if (fitWidth && videoSize && containerSize) {
+    const videoRatio = videoSize.height / videoSize.width;
+    const boxRatio = containerSize.height / containerSize.width;
+    contentFit = videoRatio > boxRatio ? 'cover' : 'contain';
+  }
+
+  const overlayLayer = children ? (
+    <View
+      style={[styles.overlaySlot, forceLtrStyle]}
+      pointerEvents="box-none"
+      collapsable={false}>
+      {children}
+    </View>
+  ) : null;
+
+  const playHintLayer =
+    userPaused && isActive ? (
+      <View style={styles.playHintOverlay} pointerEvents="none">
+        <MaterialCommunityIcons
+          name="play"
+          size={58}
+          color="rgba(255,255,255,0.38)"
+          style={styles.playHintIcon}
+        />
+      </View>
+    ) : null;
+
+  const showLoading = !failed && (!hasFrame || !uri || !shouldLoad);
+
+  return (
+    <View style={[styles.root, style]} onLayout={onContainerLayout}>
+      {showLoading ? (
+        <View style={styles.loadingOverlay} pointerEvents="none">
+          <ActivityIndicator size="large" color="#FFC40A" />
+        </View>
+      ) : null}
+      {uri && shouldLoad ? (
+        <NativeStreamVideo
+          ref={videoRef}
+          uri={uri}
+          fallbackUri={fallbackUri}
+          playing={shouldPlay}
+          muted={!isAudible}
+          loop
+          contentFit={contentFit}
+          style={[styles.videoFill, {opacity: hasFrame ? 1 : 0}]}
+          progressIntervalSec={onProgressChange ? 0.25 : 1}
+          onFirstFrame={() => setHasFrame(true)}
+          onVideoSize={setVideoSize}
+          onProgress={handleProgress}
+          onEnd={emitPlaybackComplete}
+          onFailed={handleFailed}
+        />
+      ) : null}
+      {overlayLayer}
+      {playHintLayer}
+    </View>
+  );
+});
+
+const FeedVideoPlayerInner =
+  Platform.OS === 'web' ? FeedVideoPlayerWeb : FeedVideoPlayerNative;
 
 export const FeedVideoPlayer = React.memo(FeedVideoPlayerInner);
 

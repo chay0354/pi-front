@@ -77,6 +77,12 @@ export async function signInWithGoogleIdToken() {
   }
 
   const result = await GoogleSignin.signIn();
+  // google-signin v13+ resolves {type: 'cancelled'} instead of throwing.
+  if (result?.type === 'cancelled') {
+    const err = new Error('SIGN_IN_CANCELLED');
+    err.code = 'SIGN_IN_CANCELLED';
+    throw err;
+  }
   let idToken =
     result?.idToken ||
     result?.data?.idToken ||

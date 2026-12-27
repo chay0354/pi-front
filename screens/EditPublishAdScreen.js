@@ -51,6 +51,7 @@ import {getListings, getBoostQuota, boostListing, deleteListing, resolveSubscrip
 import {listingImageUrls} from '../utils/listingGridCardFigma';
 import {resolveListingEditVideoSourceUrl} from '../utils/videoPlayback';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {useAndroidBack} from '../utils/androidBack';
 import {flexStart} from '../utils/rtlLayout';
 import {
   getUserBnbHostLock,
@@ -111,14 +112,18 @@ const STAT_ICON_STYLE = {
   ...(Platform.OS === 'web' ? {objectFit: 'contain'} : {}),
 };
 
-const renderStatIcon = source => (
-  <Image source={source} style={STAT_ICON_STYLE} resizeMode="contain" />
+const renderStatIcon = (source, size = 22) => (
+  <Image
+    source={source}
+    style={[STAT_ICON_STYLE, {width: size, height: size}]}
+    resizeMode="contain"
+  />
 );
 
-const renderLikeStatIcon = () => (
+const renderLikeStatIcon = (size = 22) => (
   <MaterialCommunityIcons
     name="heart-outline"
-    size={22}
+    size={size}
     color={STAT_ICON_COLOR}
     style={{opacity: STAT_ICON_OPACITY}}
   />
@@ -195,33 +200,39 @@ const getListingEngagementStats = (listing, postRecord) => {
   return {views, likes, comments, contacts};
 };
 
-const ListingStatsRow = ({listing, postRecord, textStyle}) => {
+const ListingStatsRow = ({listing, postRecord, textStyle, compact = false}) => {
   const {views, likes, comments, contacts} = getListingEngagementStats(
     listing,
     postRecord,
   );
+  // List mode has a narrow text column: at full size the row ran under the
+  // exposure meter and hid the phone count. Smaller icons and gaps there.
+  const iconSize = compact ? 18 : 22;
+  const itemStyle = compact
+    ? [styles.statItem, styles.statItemCompact]
+    : styles.statItem;
 
   return (
-    <View style={styles.statsRow}>
-      <View style={styles.statItem}>
+    <View style={[styles.statsRow, compact && styles.statsRowCompact]}>
+      <View style={itemStyle}>
         <MaterialCommunityIcons
           name="phone-outline"
-          size={22}
+          size={iconSize}
           color={STAT_ICON_COLOR}
           style={{opacity: STAT_ICON_OPACITY}}
         />
         <Text style={[styles.statText, textStyle]}>{contacts}</Text>
       </View>
-      <View style={styles.statItem}>
-        {renderStatIcon(LISTING_STAT_ICONS.views)}
+      <View style={itemStyle}>
+        {renderStatIcon(LISTING_STAT_ICONS.views, iconSize)}
         <Text style={[styles.statText, textStyle]}>{views}</Text>
       </View>
-      <View style={styles.statItem}>
-        {renderLikeStatIcon()}
+      <View style={itemStyle}>
+        {renderLikeStatIcon(iconSize)}
         <Text style={[styles.statText, textStyle]}>{likes}</Text>
       </View>
-      <View style={styles.statItem}>
-        {renderStatIcon(LISTING_STAT_ICONS.adComment)}
+      <View style={itemStyle}>
+        {renderStatIcon(LISTING_STAT_ICONS.adComment, iconSize)}
         <Text style={[styles.statText, textStyle]}>{comments}</Text>
       </View>
     </View>
@@ -414,6 +425,7 @@ const EditPublishAdScreen = ({
   const [freezeConfirmListing, setFreezeConfirmListing] = useState(null);
   const [unfreezeConfirmListing, setUnfreezeConfirmListing] = useState(null);
   const [showCreateSheet, setShowCreateSheet] = useState(false);
+  useAndroidBack(showCreateSheet, () => setShowCreateSheet(false));
   const [frozenListingIds, setFrozenListingIds] = useState([]);
   const [boostConfirmListing, setBoostConfirmListing] = useState(null);
   const [boostQuota, setBoostQuota] = useState({
@@ -1020,6 +1032,7 @@ const EditPublishAdScreen = ({
                 listing={listing}
                 postRecord={postRecord}
                 textStyle={styles.statTextList}
+                compact
               />
             </View>
           </View>
@@ -1991,6 +2004,8 @@ const styles = StyleSheet.create({
     left: 0,
   },
   statItem: {flexDirection: 'row', alignItems: 'center', gap: 6},
+  statsRowCompact: {gap: 8, marginRight: 4},
+  statItemCompact: {gap: 3},
   statText: {
     color: '#D2D0DC',
     fontSize: 14,

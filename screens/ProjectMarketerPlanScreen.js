@@ -82,7 +82,7 @@ const ProjectMarketerPlanScreen = ({onClose, onSelectPlan, onJoinAgency}) => {
             <View style={styles.headerSpacer} />
           </View>
 
-          <Text style={styles.lead}>בחרו את סוג המנוי שמתאים לכם</Text>
+          <Text style={styles.lead}>בחרו את סוג החשבון שמתאים לכם</Text>
 
           {PLAN_OPTIONS.map(plan => (
             <TouchableOpacity

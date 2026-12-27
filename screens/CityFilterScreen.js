@@ -12,6 +12,7 @@ import {
   Platform,
   I18nManager,
 } from 'react-native';
+import {NoBackSwipeZone} from '../components/NoBackSwipeZone';
 import {LinearGradient} from 'expo-linear-gradient';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import FilterSaveButton from '../components/FilterSaveButton';
@@ -534,6 +535,7 @@ const CityFilterScreen = ({
               style={styles.sliderRow}
               {...panResponder.panHandlers}
               collapsable={false}>
+              <NoBackSwipeZone />
               <View style={styles.sliderTrack} />
               <LinearGradient
                 colors={['#FFE56A', '#F7C63A', '#E5A80F']}

@@ -6,7 +6,7 @@ import {
   getPiRatingCompositeSource,
   normalizePiRating,
 } from '../utils/piRatingBadgeAssets';
-import {forceLtrStyle} from '../utils/rtlLayout';
+import {forceLtrStyle, ltrLeft, ltrMarginLeft} from '../utils/rtlLayout';
 
 const BADGE_TEXT_COLOR = '#FFD275';
 
@@ -24,10 +24,9 @@ const composite = width => ({
 
 /**
  * Rating 5 draws the digit next to the ring art. Transforms are not mirrored
- * by RTL. iPhone keeps the digit a little left of the star. Android uses the
- * last committed offset, which sits the digit against the star.
+ * by RTL. The phones keep the digit a little left of the star.
  */
-const DIGIT_SHIFT_X = Platform.OS === 'ios' ? -6 : 3;
+const DIGIT_SHIFT_X = -6;
 /** Professionals directory badges: iPhone draws the digit ~6pt below the star's center. */
 const LG_DIGIT_LIFT_IOS = Platform.OS === 'ios' ? 6 : 0;
 
@@ -38,7 +37,7 @@ const VARIANTS = {
       fontSize: 22,
       transform: [{translateX: DIGIT_SHIFT_X}, {translateY: -5}],
     },
-    ring: {width: 85, height: 85, marginLeft: -7, top: -35},
+    ring: {width: 85, height: 85, ...ltrMarginLeft(-7), top: -35},
     composite: composite(59),
   },
   listing: {
@@ -47,7 +46,7 @@ const VARIANTS = {
       fontSize: 18,
       transform: [{translateX: DIGIT_SHIFT_X}, {translateY: -2}],
     },
-    ring: {width: 85, height: 85, marginLeft: -7, top: -16},
+    ring: {width: 85, height: 85, ...ltrMarginLeft(-7), top: -16},
     composite: composite(56),
   },
   grid: {
@@ -58,7 +57,7 @@ const VARIANTS = {
       fontWeight: '500',
       transform: [{translateX: DIGIT_SHIFT_X}, {translateY: 1}],
     },
-    ring: {width: 60, height: 60, marginLeft: -6, top: -22},
+    ring: {width: 60, height: 60, ...ltrMarginLeft(-6), top: -22},
     composite: composite(39),
   },
   list: {
@@ -69,7 +68,7 @@ const VARIANTS = {
       fontWeight: '500',
       transform: [{translateX: DIGIT_SHIFT_X}, {translateY: -2}],
     },
-    ring: {width: 60, height: 60, marginLeft: -6, top: -22},
+    ring: {width: 60, height: 60, ...ltrMarginLeft(-6), top: -22},
     composite: composite(42),
   },
   listLg: {
@@ -84,7 +83,7 @@ const VARIANTS = {
         {translateY: -3 - LG_DIGIT_LIFT_IOS},
       ],
     },
-    ring: {width: 72, height: 72, marginLeft: -7, top: -20},
+    ring: {width: 72, height: 72, ...ltrMarginLeft(-7), top: -20},
     composite: composite(48),
   },
   cardLg: {
@@ -99,7 +98,7 @@ const VARIANTS = {
         {translateY: -4 - LG_DIGIT_LIFT_IOS},
       ],
     },
-    ring: {width: 72, height: 72, marginLeft: -7, top: -20},
+    ring: {width: 72, height: 72, ...ltrMarginLeft(-7), top: -20},
     composite: composite(50),
   },
 };
@@ -190,6 +189,68 @@ export function PiRatingBadge({
     );
   }
 
+  // Phone grid/list cards: give the 5 badge the exact box of the 1-4 composite
+  // art and draw the digit and ring inside it at the composite's own spots.
+  // Under Yoga 3 the old flow layout (digit + absolute ring) landed ~45pt
+  // further in than the 1-4 badges in the same card row.
+  if (isFive && (variant === 'grid' || variant === 'list')) {
+    const boxW = v.composite.width;
+    const boxH = v.composite.height;
+    const ringSize = v.ring.width;
+    const lineH = v.text.lineHeight || 20;
+    return (
+      <View
+        style={[
+          forceLtrStyle,
+          style,
+          {
+            width: boxW,
+            height: boxH,
+            position: 'relative',
+            overflow: 'visible',
+            flexShrink: 0,
+            flexDirection: 'row',
+            gap: 0,
+          },
+        ]}
+        pointerEvents="box-none">
+        <Image
+          source={PI_RATING_BADGE_RING}
+          style={[
+            styles.badgeRing,
+            {
+              width: ringSize,
+              height: ringSize,
+              // Star centre sits at ~62% of the composite art's width.
+              ...ltrLeft(Math.round(boxW * 0.62 - ringSize / 2)),
+              top: Math.round(boxH / 2 - ringSize / 2),
+            },
+            ringStyle,
+          ]}
+          resizeMode="cover"
+          accessibilityLabel={accessibilityLabel}
+        />
+        <Text
+          style={[
+            styles.badgeText,
+            {
+              fontSize: v.text.fontSize,
+              lineHeight: lineH,
+              fontWeight: v.text.fontWeight,
+              position: 'absolute',
+              ...ltrLeft(0),
+              width: Math.round(boxW * 0.32),
+              textAlign: 'center',
+              top: Math.round((boxH - lineH) / 2),
+            },
+            textStyle,
+          ]}>
+          {displayLabel}
+        </Text>
+      </View>
+    );
+  }
+
   if (isFive) {
     return (
       <View
@@ -207,7 +268,9 @@ export function PiRatingBadge({
                 position: 'relative',
                 flexDirection: 'row',
               }
-            : null,
+            : Platform.OS === 'android'
+              ? {alignSelf: 'flex-start', position: 'relative'}
+              : null,
         ]}
         pointerEvents="box-none">
         <Text style={[styles.badgeText, v.text, textStyle]}>{displayLabel}</Text>
@@ -256,7 +319,7 @@ const styles = StyleSheet.create({
   compactFollowWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Platform.OS === 'ios' ? 10 : 4,
+    gap: 10,
   },
   compactFollowText: {
     color: 'rgba(255,255,255,0.8)',
@@ -287,7 +350,7 @@ const styles = StyleSheet.create({
   compactSearchGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Platform.OS === 'ios' ? 8 : 2,
+    gap: 8,
   },
   compactSearchText: {
     color: 'rgba(255,255,255,0.8)',

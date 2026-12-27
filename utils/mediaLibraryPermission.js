@@ -3,7 +3,9 @@ import * as ImagePicker from 'expo-image-picker';
 import {MAX_VIDEO_DURATION_SEC} from './videoDurationLimit';
 
 export async function ensureMediaLibraryPermission() {
-  if (Platform.OS === 'web') return true;
+  // Android's own photo picker hands over only what was picked, so no permission
+  // is needed (Google Play allows READ_MEDIA_* only to apps that show the gallery).
+  if (Platform.OS !== 'ios') return true;
   const existing = await ImagePicker.getMediaLibraryPermissionsAsync();
   if (existing.status === 'granted') return true;
   const requested = await ImagePicker.requestMediaLibraryPermissionsAsync();
