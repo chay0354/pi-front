@@ -219,12 +219,11 @@ function FeaturedProject({projects: featured, onOpen, onOpenProject, active, qrO
   const cardRef = useRef(null);
   const videoRef = useRef(null);
   const [index, setIndex] = useState(0);
-  // The ads start with sound; muting one keeps the next ones muted too.
-  const [muted, setMuted] = useState(false);
+  // What the visitor chose with the speaker, for the current video only.
+  const [soundChoice, setSoundChoice] = useState(null);
   // The browser refused sound before the visitor's first click or key press.
   const [soundBlocked, setSoundBlocked] = useState(false);
   const [tabHidden, setTabHidden] = useState(() => document.hidden);
-  const silent = muted || soundBlocked;
   const [progress, setProgress] = useState(0);
   const [beat, setBeat] = useState('ad');
   const [adIndex, setAdIndex] = useState(0);
@@ -232,6 +231,9 @@ function FeaturedProject({projects: featured, onOpen, onOpenProject, active, qrO
   const promo = useMemo(() => featured.find(p => p.isPi) || null, [featured]);
   const projects = useMemo(() => featured.filter(p => !p.isPi), [featured]);
   const project = promoTurn && promo ? promo : projects.length ? projects[index % projects.length] : null;
+  // Only the "pi" promo starts with sound.
+  const muted = soundChoice && soundChoice.id === project?.id ? soundChoice.muted : !project?.isPi;
+  const silent = muted || soundBlocked;
   const seeded = useRef(false);
   const showingProject = beat === 'project' && !!project;
 
@@ -248,6 +250,7 @@ function FeaturedProject({projects: featured, onOpen, onOpenProject, active, qrO
   }, [active, featured, projects, promo]);
 
   useEffect(() => {
+    setSoundChoice(null);
     setProgress(0);
   }, [project?.id]);
 
@@ -407,17 +410,6 @@ function FeaturedProject({projects: featured, onOpen, onOpenProject, active, qrO
             </div>
           )}
           {showingProject && project?.logo && <FeaturedLogo src={project.logo} />}
-          {showingProject && soundBlocked && !muted && (
-            <button
-              type="button"
-              className={styles.projectSoundCta}
-              data-ad-sound=""
-              onClick={() => setSoundBlocked(false)}
-              dir="rtl">
-              <VolumeIcon muted={false} color="#1e1d27" />
-              לחצו להפעלת קול
-            </button>
-          )}
           {showingProject && (
             <button
               type="button"
@@ -426,7 +418,7 @@ function FeaturedProject({projects: featured, onOpen, onOpenProject, active, qrO
               aria-label={silent ? 'הפעל קול' : 'השתק'}
               aria-pressed={!silent}
               onClick={() => {
-                setMuted(!silent);
+                setSoundChoice({id: project.id, muted: !silent});
                 setSoundBlocked(false);
               }}>
               {silent ? <img src={imgMuted} alt="" width={24} height={24} /> : <VolumeIcon muted={false} />}
