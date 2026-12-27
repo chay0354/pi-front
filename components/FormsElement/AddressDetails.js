@@ -11,6 +11,7 @@ import {Colors} from '../../constants/styles';
 import {InputBox} from './InputBox';
 import {TextAreaBox} from './TextAreaBox';
 import {PhoneInput} from './PhoneInput';
+import {uploadProjectWording} from '../../utils/constant';
 
 export const AddressDetails = ({
   address,
@@ -19,16 +20,19 @@ export const AddressDetails = ({
   setPhone,
   description,
   setDescription,
+  subscriptionType = null,
 }) => {
   return (
     <View style={styles.container}>
       {/* Address Section */}
-      <Title text={'פרטי כתובת הנכס'} />
+      <Title
+        text={uploadProjectWording('פרטי כתובת הפרויקט', subscriptionType)}
+      />
 
       <InputBox
         value={address}
         setValue={setAddress}
-        title={'כתובת הנכס'}
+        title={uploadProjectWording('כתובת הפרויקט', subscriptionType)}
         required={true}
         placeholder={'הזן עיר, רחוב ומספר'}
       />
