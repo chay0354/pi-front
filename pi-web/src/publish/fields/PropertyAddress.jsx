@@ -22,7 +22,7 @@ export const PropertyAddress = ({
 
   return (
     <div dir="rtl" className={styles.plainSectionNoTop}>
-      <Title text="פרטי כתובת הנכס" />
+      <Title text={uploadProjectWording('פרטי כתובת הפרויקט', subscriptionType)} />
       <InputBox value={projectName} setValue={setProjectName} title={nameLabel} required placeholder="הזן שם" />
       <InputBox value={address} setValue={setAddress} title={addressLabel} required placeholder="הזן עיר, רחוב ומספר" />
 

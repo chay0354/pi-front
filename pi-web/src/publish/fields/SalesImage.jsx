@@ -3,6 +3,7 @@ import {Title} from './Title';
 import FeedPostPreviewMedia from '../components/FeedPostPreviewMedia';
 import cameraIcon from '../../assets/mobile/cameraIcon.png';
 import {cx, stopClick} from '../lib/rnStyle';
+import {uploadProjectWording} from '../lib/publishRules';
 import styles from './fields.module.css';
 
 export const SalesImage = ({
@@ -16,7 +17,12 @@ export const SalesImage = ({
   isEditing = false,
   /** Overlay meta from PostEditor (`generalDetails` with post_text_overlays). */
   salesImageEditorMeta = null,
+  subscriptionType = null,
 }) => {
+  const hintText = uploadProjectWording(
+    'מומלץ להוסיף תמונה מכירתית על מנת להגביר את החשיפה של הפרויקט שלכם.',
+    subscriptionType,
+  );
   const uploading = !!(uploadProgress && uploadProgress.salesImage);
   const createOrEditLabel = isEditing ? 'ערוך תמונה מכירתית' : 'צור תמונה מכירתית';
   const openSalesImageEditor =
@@ -27,7 +33,7 @@ export const SalesImage = ({
   return (
     <FormContainer>
       <Title text="תמונה מכירתית" />
-      <p className={styles.siSubTitle}>מומלץ להוסיף תמונה מכירתית על מנת להגביר את החשיפה של הפרוייקט שלכם.</p>
+      <p className={styles.siSubTitle}>{hintText}</p>
       <button
         type="button"
         className={cx(styles.siBox, salesImage && styles.siBoxFilled)}

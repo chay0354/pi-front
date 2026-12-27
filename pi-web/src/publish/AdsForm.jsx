@@ -2403,6 +2403,7 @@ export default function AdsForm({
         return (
           <AddressDetails
             key="address-phone-description"
+            subscriptionType={currentUser?.subscription_type}
             address={address}
             setAddress={setAddress}
             phone={phone}
@@ -2415,6 +2416,7 @@ export default function AdsForm({
         return (
           <SalesImage
             key="salesimage"
+            subscriptionType={currentUser?.subscription_type}
             salesImage={salesImage}
             handleSalesImageUpload={handleSalesImageUpload}
             handleSalesImageChange={handleSalesImageChange}
@@ -2474,6 +2476,7 @@ export default function AdsForm({
         return (
           <GeneralDetailsWithRadio
             key={`generaldetailswithradio-${index}`}
+            subscriptionType={currentUser?.subscription_type}
             groups={hydrateGeneralDetailsWithRadio(field.groups)}
             toggleableOfferGroups={toggleable}
             offerToggleKeyPrefix={toggleable ? String(index) : ''}
