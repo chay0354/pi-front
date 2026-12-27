@@ -3159,9 +3159,7 @@ function App() {
             {currentScreen === screenName.piInfo && (
               <PiInfoScreen
                 listing={piInfo?.listing}
-                onClose={() =>
-                  setCurrentScreen(piInfo?.returnScreen || screenName.home)
-                }
+                onClose={() => goBack(piInfo?.returnScreen || screenName.home)}
                 onOpenProjects={() =>
                   setCurrentScreen(screenName.selectedProjects)
                 }
