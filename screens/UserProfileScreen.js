@@ -1040,41 +1040,7 @@ const UserProfileScreen = ({
       showAlert('שגיאה', 'לא ניתן לשלוח דירוג עבור פרופיל זה.');
       return;
     }
-    if (!currentUser?.id && !currentUser?.email) {
-      const goToRegistration = onOpenUserRegistration || onOpenLogin;
-      if (goToRegistration) {
-        if (Platform.OS === 'web') {
-          if (
-            window.confirm(
-              isBnbCommentsOnly
-                ? 'כדי להוסיף ביקורת יש לפתוח חשבון או להתחבר. לעבור לדף הפתיחה?'
-                : 'כדי לדרג ולהוסיף ביקורת יש לפתוח חשבון או להתחבר. לעבור לדף הפתיחה?',
-            )
-          ) {
-            goToRegistration();
-          }
-        } else {
-          Alert.alert(
-            'נדרשת התחברות',
-            isBnbCommentsOnly
-              ? 'כדי להוסיף ביקורת יש לפתוח חשבון או להתחבר.'
-              : 'כדי לדרג ולהוסיף ביקורת יש לפתוח חשבון או להתחבר.',
-            [
-              {text: 'ביטול', style: 'cancel'},
-              {text: 'פתח חשבון / התחבר', onPress: goToRegistration},
-            ],
-          );
-        }
-      } else {
-        showAlert(
-          'נדרשת התחברות',
-          isBnbCommentsOnly
-            ? 'כדי להוסיף ביקורת יש לפתוח חשבון או להתחבר.'
-            : 'כדי לדרג ולהוסיף ביקורת יש לפתוח חשבון או להתחבר.',
-        );
-      }
-      return;
-    }
+    // No account needed: the server limits guests to one review per profile.
     const reviewerName = getReviewerDisplayName(currentUser);
     const reviewerImageUrl = getReviewerImageUrl(currentUser);
     const rawId =
