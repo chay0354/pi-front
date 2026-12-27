@@ -23,7 +23,7 @@ import {
 } from './lib/listingGridCardFigma';
 import {isAdsListingRecord} from './lib/listingShape';
 import {isPostListingRecord} from './lib/pickTopViewedListingForProfile';
-import {hasSeparateProfileAndCompanyLogo, resolveProfileDisplayName, resolveProfileEmail} from './lib/profileFields';
+import {hasSeparateProfileAndCompanyLogo, resolveProfileDisplayName, resolveProfilePersonName, resolveProfileEmail} from './lib/profileFields';
 import {directContactPhones} from './lib/phoneLabels';
 import {
   getListingFeedAvatarUrl,
@@ -165,6 +165,7 @@ function toResolvedCreator(creatorId, s) {
     demo_star_rating: s.demo_star_rating ?? null,
     id: creatorId,
     name: resolveProfileDisplayName(s, {fallback: ''}) || null,
+    person_name: resolveProfilePersonName(s, resolveProfileDisplayName(s, {fallback: ''})),
     email: s.email || null,
     business_address: trimOrNull(s.business_address),
     company_website: trimOrNull(s.company_website),
@@ -885,6 +886,15 @@ export function useUserProfile(user) {
           ? professionalTypesDisplay
           : ['בעל מקצוע']
         : [];
+  /** שם הסוכן / בעל המקצוע, to the left of the סוג tag. */
+  const profilePersonName = resolveProfilePersonName(
+    {
+      subscription_type: profileSubscriptionType,
+      name: resolvedCreator ? resolvedCreator.person_name : isListingFromFeed ? '' : user?.name,
+      contact_person_name: resolvedCreator ? '' : user?.contact_person_name,
+    },
+    displayName,
+  );
   const brokerRegionMode = isBroker && !isProjectMarketer;
   const profileSpecialtyTags = isProfessional
     ? professionalSpecializationsDisplay
@@ -1011,6 +1021,7 @@ export function useUserProfile(user) {
     listingReviews,
     displayPiRating,
     profileTypeLabelsUnderName,
+    profilePersonName,
     profileSpecialtyTags,
     profileSpecialtySectionTitle,
     profileSpecialtyEmptyText,

@@ -424,6 +424,13 @@
   font-size: 16px;
 }
 
+.personName {
+  align-self: center;
+  min-width: 0;
+  color: #fff;
+  font-size: 20px;
+}
+
 .tagEmpty {
   margin-bottom: 16px;
   font-size: 15px;

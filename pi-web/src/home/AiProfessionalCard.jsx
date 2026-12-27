@@ -53,7 +53,7 @@ const videoUriOf = item => {
 export default function AiProfessionalCard({item, onOpen, onMessage}) {
   const title = String(item?.display_name || (isBroker(item) ? 'תיווך' : 'בעל מקצוע')).trim();
   const types = typesOf(item);
-  const heading = types[0] && !title.includes(types[0]) ? `${types[0]} ${title}` : title;
+  const personName = String(item?.person_name || '').trim();
   const address = String(item?.address || '').trim();
   const tags = asList(item?.specializations).slice(0, 3);
   const videoUri = videoUriOf(item);
@@ -76,7 +76,7 @@ export default function AiProfessionalCard({item, onOpen, onMessage}) {
   }, [muted, videoUri]);
 
   return (
-    <article className={styles.card} aria-label={heading}>
+    <article className={styles.card} aria-label={title}>
       <div className={styles.media}>
         {videoUri ? (
           <video
@@ -111,12 +111,16 @@ export default function AiProfessionalCard({item, onOpen, onMessage}) {
         <div className={styles.identity}>
           <div className={styles.titleRow}>
             <p className={styles.name}>
-              <span>{heading}</span>
+              <span>{title}</span>
             </p>
             <span className={styles.rating}>
               <PiRatingBadge rating={rating} variant="listing" />
             </span>
           </div>
+          <p className={styles.person}>
+            {types[0] ? <span className={styles.tag}>{types[0]}</span> : null}
+            {personName ? <span className={styles.personName}>{personName}</span> : null}
+          </p>
           <p className={styles.address}>
             {address ? (
               <>

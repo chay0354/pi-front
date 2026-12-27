@@ -121,6 +121,42 @@ export function hasSeparateProfileAndCompanyLogo(userOrType) {
   return isB2BSubscriptionType(userOrType);
 }
 
+/**
+ * The person behind a professional account (שם הסוכן / איש קשר), shown next to
+ * the סוג tag. Empty when it would only repeat the headline above it.
+ */
+export function resolveProfilePersonName(user, headline = '') {
+  if (!user || typeof user !== 'object') return '';
+  const type = String(
+    user.subscription_type || user.subscriptionType || '',
+  ).toLowerCase();
+  let candidates = [];
+  if (type === subscriptionTypes.broker) {
+    candidates = [user.name, user.contact_person_name];
+  } else if (
+    type === subscriptionTypes.professional ||
+    isProjectMarketerType(type)
+  ) {
+    candidates = [user.contact_person_name, user.name];
+  }
+  const norm = v =>
+    String(v || '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const title = norm(headline).toLowerCase();
+  return (
+    candidates
+      .map(norm)
+      .find(
+        n =>
+          n &&
+          n.toLowerCase() !== title &&
+          !isProfileEmailString(n) &&
+          !isPlaceholderProfileEmail(n),
+      ) || ''
+  );
+}
+
 export function getProfileBusinessNameFieldKey(subscriptionType, user = null) {
   const t = String(subscriptionType || '').toLowerCase();
   if (t === subscriptionTypes.professional) return 'name';
@@ -222,6 +258,7 @@ export function getProfileEditFields(subscriptionType, user = null) {
       {key: 'types', label: 'סוג', type: 'chips', options: PROFESSIONAL_SIGNUP_TYPES},
       {key: 'specializations', label: 'התמחות', type: 'chips', optionsFrom: 'professionalTypes', emptyHint: 'בחר סוג כדי לראות התמחויות רלוונטיות'},
       {key: 'name', label: 'שם העסק', placeholder: 'הזן שם'},
+      {key: 'contact_person_name', label: 'שם בעל המקצוע', placeholder: 'הזן שם מלא (אופציונאלי)', noFallback: true},
       {key: 'business_address', label: 'כתובת בית העסק', placeholder: 'הזן כתובת'},
       {key: 'dealer_number', label: 'מספר- ח.פ/עוסק/פטור', placeholder: 'הזן מספר- ח.פ/עוסק/פטור (אופציונאלי)'},
       {...officePhone, placeholder: 'הזן מספר טלפון משרד'},
@@ -269,7 +306,7 @@ export function hydrateProfileEditForm(user, fields) {
       if (u.contact_person_name) val = String(u.contact_person_name);
       else if (!isTeamMarketerUnderManager(u) && u.business_name) val = String(u.business_name);
     }
-    if (f.key === 'contact_person_name' && !val.trim() && u.name) val = String(u.name);
+    if (f.key === 'contact_person_name' && !f.noFallback && !val.trim() && u.name) val = String(u.name);
     if (f.key === 'mobile_phone' && !val.trim() && u.phone) val = String(u.phone);
     if (f.key === 'phone' && !val.trim()) {
       if (u.mobile_phone) val = String(u.mobile_phone);

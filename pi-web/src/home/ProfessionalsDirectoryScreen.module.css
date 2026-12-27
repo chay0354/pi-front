@@ -256,8 +256,23 @@
 }
 
 .feedTypes {
-  color: rgba(255, 255, 255, 0.7);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 560px;
+}
+
+.feedTypes .chip {
+  flex-shrink: 0;
   font-size: 15px;
+}
+
+.feedPerson {
+  overflow: hidden;
+  color: #fff;
+  font-size: 17px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .feedMedia {

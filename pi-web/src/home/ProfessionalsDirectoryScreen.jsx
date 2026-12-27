@@ -133,6 +133,7 @@ function ProfessionalCard({item, active, muted, onToggleMute, onMutedChange, onO
   const videoUri = resolveVideoUri(item);
   const poster = proPoster(item, videoUri);
   const title = proTitle(item);
+  const personName = String(item?.person_name || '').trim();
   const address = String(item?.address || '').trim();
   const description = String(item?.bio || '').trim();
   const types = collectTypes(item);
@@ -170,7 +171,16 @@ function ProfessionalCard({item, active, muted, onToggleMute, onMutedChange, onO
         <button type="button" className={styles.feedIdentity} onClick={onOpen}>
           <span className={styles.feedIdentityText}>
             <span className={styles.feedName}>{title}</span>
-            {types.length ? <span className={styles.feedTypes}>{types.join(' · ')}</span> : null}
+            {types.length || personName ? (
+              <span className={styles.feedTypes}>
+                {types.map(type => (
+                  <span key={type} className={styles.chip}>
+                    {type}
+                  </span>
+                ))}
+                {personName ? <span className={styles.feedPerson}>{personName}</span> : null}
+              </span>
+            ) : null}
           </span>
           <ProfileAvatar uri={item.profile_image_url} name={title} size={52} subscriptionType={isBroker(item) ? 'broker' : 'professional'} />
         </button>
@@ -270,7 +280,7 @@ export default function ProfessionalsDirectoryScreen({
     const base = professionals.filter(item => {
       const itemTypes = collectTypes(item);
       const tags = [...asTagList(item?.specializations), ...asTagList(item?.activity_regions)];
-      const haystack = [item?.display_name, item?.address, item?.bio, isBroker(item) ? 'תיווך' : '', ...tags, ...itemTypes].join(' ');
+      const haystack = [item?.display_name, item?.person_name, item?.address, item?.bio, isBroker(item) ? 'תיווך' : '', ...tags, ...itemTypes].join(' ');
       if (!matches(haystack, query)) return false;
       if (location) {
         const locHay = [item?.address, item?.display_name, item?.bio, ...tags].join(' ');

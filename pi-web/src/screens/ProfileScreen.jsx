@@ -310,7 +310,7 @@ function StatsRow({vm, onOpen}) {
   );
 }
 
-function TagList({labels, className = ''}) {
+function TagList({labels, className = '', after = ''}) {
   if (!labels.length) return null;
   return (
     <div className={`${styles.tags} ${className}`}>
@@ -319,6 +319,7 @@ function TagList({labels, className = ''}) {
           {label}
         </span>
       ))}
+      {after ? <span className={styles.personName}>{after}</span> : null}
     </div>
   );
 }
@@ -1229,8 +1230,8 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
             <h2 className={vm.showProfessionalFigmaProfile ? styles.brokerNamePro : styles.brokerName}>{vm.displayName}</h2>
             {renderPiRating()}
           </div>
-          {vm.isProfessional || vm.isProjectMarketer || (vm.isBroker && !vm.isBrokerAccount) ? (
-            <TagList labels={vm.profileTypeLabelsUnderName} className={styles.typeTags} />
+          {vm.isProfessional || vm.isProjectMarketer || vm.isBroker ? (
+            <TagList labels={vm.profileTypeLabelsUnderName} className={styles.typeTags} after={vm.profilePersonName} />
           ) : null}
           {vm.brokerAddress && !vm.isBrokerAccount ? (
             <p className={styles.brokerAddress}>
