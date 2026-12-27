@@ -857,12 +857,15 @@ export function useUserProfile(user) {
     return reviews.filter(r => (r.listing_id != null ? String(r.listing_id).trim() : '') === lid);
   }, [reviews, bnbFeedListing, isBnbCommentsOnly, isBnbReviewsWithStars]);
 
+  /** Set by the server only for accounts marked "הדגמה". */
+  const demoStarRating = resolvedCreator?.demo_star_rating ?? null;
   const displayPiRating = useMemo(
     () =>
       isBnbReviewsWithStars
         ? displayPiRatingFromReviews(listingReviews, {pi_value: 1, subscription_type: 'user'})
-        : displayPiRatingFromReviews(listingReviews, {pi_value: brokerPiRating, subscription_type: profileSubscriptionType}),
-    [isBnbReviewsWithStars, listingReviews, brokerPiRating, profileSubscriptionType],
+        : (demoStarRating ??
+          displayPiRatingFromReviews(listingReviews, {pi_value: brokerPiRating, subscription_type: profileSubscriptionType})),
+    [isBnbReviewsWithStars, listingReviews, brokerPiRating, profileSubscriptionType, demoStarRating],
   );
 
   const tagLabel = s => (typeof s === 'string' ? s : (s?.label ?? s?.name ?? String(s))).trim();

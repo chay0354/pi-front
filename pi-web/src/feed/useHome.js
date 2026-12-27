@@ -81,18 +81,17 @@ function byPhotoFirst(pros) {
 }
 
 /**
- * Top-rated profiles of a type for the rotating "כוכבי פאי" card: every 5-star profile (else the
- * best few), each with its latest written review when there is one; ones with a review come first.
+ * Profiles of a type for the rotating "כוכבי פאי" card: 5-star profiles only (none = empty card),
+ * each with its latest written review when there is one; ones with a review come first.
  */
 async function topRated(pros, type, signal) {
   const ranked = pros
-    .filter(p => p.type === type)
+    .filter(p => p.type === type && p.rating >= 5)
     .map((pro, order) => ({pro, order}))
-    .sort((a, b) => b.pro.rating - a.pro.rating || Number(Boolean(b.pro.image)) - Number(Boolean(a.pro.image)) || a.order - b.order)
+    .sort((a, b) => Number(Boolean(b.pro.image)) - Number(Boolean(a.pro.image)) || a.order - b.order)
     .map(x => x.pro);
   if (!ranked.length) return [];
-  const fives = ranked.filter(p => p.rating >= 5);
-  const candidates = (fives.length ? fives : ranked).slice(0, TOP_RATED_MAX);
+  const candidates = ranked.slice(0, TOP_RATED_MAX);
   const reviews = await Promise.all(candidates.map(pro => getReviews(pro.id, {signal}).catch(() => [])));
   const entries = candidates.map((pro, i) => {
     const review = (reviews[i] || []).find(r => text(r.comment));
