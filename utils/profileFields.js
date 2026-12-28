@@ -136,7 +136,7 @@ export function resolveProfilePersonName(user, headline = '') {
 }
 
 /**
- * "מספר רישיון-<number>" line for פרטי התקשרות. Empty for anyone who is not a
+ * "מתווך מורשה-<number>" line for פרטי התקשרות. Empty for anyone who is not a
  * broker, or a broker with no license number saved.
  */
 export function resolveBrokerLicenseLabel(user) {
@@ -145,7 +145,7 @@ export function resolveBrokerLicenseLabel(user) {
   ).toLowerCase();
   if (type !== subscriptionTypes.broker) return '';
   const number = String(user?.brokerage_license_number ?? '').trim();
-  return number ? `מספר רישיון-${number}` : '';
+  return number ? `מתווך מורשה-${number}` : '';
 }
 
 /** Field key for the business / office name on the edit-profile form. */
