@@ -28,7 +28,7 @@ import {ProfileAvatar} from '../components';
 import FilterSaveButton from '../components/FilterSaveButton';
 import {flexEnd, flexStart, forceLtrStyle, forceRtlStyle} from '../utils/rtlLayout';
 import {
-  DIRECTORY_CARD_MEDIA_HEIGHT,
+  DIRECTORY_CARD_MEDIA_RATIO,
   parseDirectoryVideoCrop,
   placedMediaStyle,
 } from '../utils/directoryCoverFrame';
@@ -207,8 +207,10 @@ const ProfessionalCard = ({
   const videoCrop = parseDirectoryVideoCrop(professional?.directory_video_crop);
   const [mediaBox, setMediaBox] = useState({width: 0, height: 0});
   const videoUri = resolveProfessionalVideoUri(professional);
+  const videoStillUri =
+    (videoUri && muxThumbnailUri(videoUri, {width: 480, time: 0})) || null;
   const posterUri =
-    (videoUri && muxThumbnailUri(videoUri, {width: 480, time: 0})) ||
+    videoStillUri ||
     coverUrl ||
     mediaUrl ||
     null;
@@ -248,7 +250,7 @@ const ProfessionalCard = ({
       onPress={onPress}
       activeOpacity={0.9}>
       <View
-        style={styles.cardMedia}
+        style={[styles.cardMedia, framedStyle && styles.cardMediaFramed]}
         onLayout={event => {
           const {width, height} = event.nativeEvent.layout;
           setMediaBox(prev =>
@@ -291,9 +293,9 @@ const ProfessionalCard = ({
               useNativeControls={false}
             />
           )
-        ) : framedStyle && stillUri ? (
+        ) : framedStyle && videoStillUri ? (
           <Image
-            source={{uri: stillUri}}
+            source={{uri: videoStillUri}}
             style={framedStyle}
             resizeMode="contain"
           />
@@ -1352,10 +1354,15 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
   },
   cardMedia: {
-    height: DIRECTORY_CARD_MEDIA_HEIGHT,
+    width: '100%',
+    aspectRatio: DIRECTORY_CARD_MEDIA_RATIO,
     position: 'relative',
     backgroundColor: '#E0DEF7',
     overflow: 'hidden',
+  },
+  /** Same backdrop as the crop editor, for a video framed smaller than the card. */
+  cardMediaFramed: {
+    backgroundColor: '#1e1d27',
   },
   cardMediaImage: {
     width: '100%',

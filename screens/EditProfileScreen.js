@@ -247,7 +247,7 @@ const EditProfileScreen = ({onClose, onSaved}) => {
     if (!picked) return;
     setUploadingPhoto(true);
     try {
-      const uploaded = await uploadProfilePicture(picked);
+      const uploaded = await uploadProfilePicture(picked, {keepFrame: true});
       if (uploaded?.url) {
         setDirectoryCoverUrl(uploaded.url);
       } else {
@@ -279,7 +279,11 @@ const EditProfileScreen = ({onClose, onSaved}) => {
 
   const openPhotoCropper = (uri, target = 'profile') => {
     if (!uri) return;
-    if (target === 'profile' || (target === 'cover' && !photoSourceUri)) {
+    const isSavedCover = target === 'cover' && uri === directoryCoverUrl;
+    if (
+      target === 'profile' ||
+      (target === 'cover' && !photoSourceUri && !isSavedCover)
+    ) {
       if (target === 'profile' && uri !== photoSourceUri && uri !== photoUrl) {
         setDirectoryCoverUrl(null);
       }
@@ -293,6 +297,7 @@ const EditProfileScreen = ({onClose, onSaved}) => {
 
   const handlePhotoCropConfirm = async result => {
     const target = cropTargetRef.current;
+    const sourceUri = cropUri;
     setCropVisible(false);
     setCropUri(null);
     if (target === 'video') {
@@ -304,6 +309,15 @@ const EditProfileScreen = ({onClose, onSaved}) => {
       if (result?.error) {
         Alert.alert('שגיאה', result.error);
       }
+      return;
+    }
+    if (
+      target === 'cover' &&
+      result.uri === sourceUri &&
+      /^https?:/i.test(sourceUri)
+    ) {
+      // Confirmed as is: the picture is already online.
+      setDirectoryCoverUrl(sourceUri);
       return;
     }
     const picked = {
@@ -551,13 +565,16 @@ const EditProfileScreen = ({onClose, onSaved}) => {
                 {canEditHorizontalCover && (photoSourceUri || photoUrl) ? (
                   <TouchableOpacity
                     onPress={() => {
-                      const source = photoSourceUri || photoUrl;
+                      // Start from what the card shows now, not from the profile photo.
+                      const source =
+                        directoryCoverUrl || photoSourceUri || photoUrl;
                       if (!source) {
                         handlePickImage('cover');
                         return;
                       }
                       openPhotoCropper(source, 'cover');
                     }}
+                    style={styles.horizontalEditLink}
                     activeOpacity={0.7}>
                     <Text style={styles.changePhotoText}>עריכת תצוגה אופקית</Text>
                   </TouchableOpacity>
@@ -914,6 +931,15 @@ const EditProfileScreen = ({onClose, onSaved}) => {
               : 'חתוך את תמונת הפרופיל'
         }
         media={cropTarget === 'video' ? 'video' : 'image'}
+        initialCrop={cropTarget === 'video' ? directoryVideoCrop : null}
+        onUseFullImage={
+          cropTarget === 'cover' &&
+          cropUri === directoryCoverUrl &&
+          (photoSourceUri || photoUrl) &&
+          (photoSourceUri || photoUrl) !== directoryCoverUrl
+            ? () => setCropUri(photoSourceUri || photoUrl)
+            : undefined
+        }
         shape={
           cropTarget === 'cover' || cropTarget === 'video' ? 'rect' : 'circle'
         }
@@ -991,6 +1017,9 @@ const styles = StyleSheet.create({
     fontFamily: 'Rubik-Medium',
     fontWeight: '500',
     textAlign: 'center',
+  },
+  horizontalEditLink: {
+    marginTop: 14,
   },
   logoRow: {
     // forceRTL: `row` starts on the physical right — `row-reverse` put the logo on the left.

@@ -1,11 +1,14 @@
 import {Dimensions} from 'react-native';
 
-/** Card photo height in בעלי מקצוע בתחום הנדל״ן. The horizontal crop uses this frame. */
-export const DIRECTORY_CARD_MEDIA_HEIGHT = 212;
+/**
+ * Card photo shape in בעלי מקצוע בתחום הנדל״ן: the same on every screen width and on the
+ * website, so what עריכת תצוגה אופקית shows is what the card shows.
+ */
+export const DIRECTORY_CARD_MEDIA_RATIO = 342 / 212;
 
 export function directoryCardMediaFrame() {
   const width = Math.max(240, Dimensions.get('window').width - 48);
-  return {width, height: DIRECTORY_CARD_MEDIA_HEIGHT};
+  return {width, height: Math.round(width / DIRECTORY_CARD_MEDIA_RATIO)};
 }
 
 /** Framing saved from עריכת תצוגה אופקית on a profile video. */
