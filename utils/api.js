@@ -928,6 +928,23 @@ const withCompletionHold = (err, data) => {
 };
 
 /**
+ * Whether the account is locked because its free months ended.
+ * The first locked reply also sends the email about it; `resend` sends it again.
+ */
+export const getAccountLock = async (subscriptionId, {resend = false} = {}) => {
+  const response = await apiFetch(`${apiBase()}/api/subscription/lock-status`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({subscriptionId, resend}),
+  });
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || 'משהו השתבש. נסו שוב.');
+  }
+  return data;
+};
+
+/**
  * Whether the link in the second sign-up email was opened.
  * Returns {completed, subscription}, or {ended: true} when there is nothing to wait for.
  */
