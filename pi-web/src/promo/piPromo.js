@@ -33,7 +33,7 @@ export function markPiPromoSeen() {
   }
 }
 
-export const PI_SUPPORT_EMAIL = 'info@pi2701.co.il';
+export const PI_SUPPORT_EMAIL = 'info@pi2701.com';
 
 export const PI_FEATURES = [
   {icon: 'home', title: 'כל הנדל״ן במקום אחד', text: 'דירות, משרדים, מסחר, קרקעות, יוקרה, נופש ודירות שותפים.'},

@@ -6,7 +6,7 @@ import {DEFAULT_ACCESSIBILITY_PREFS, FONT_SCALE_MAX, FONT_SCALE_MIN, stepFontSca
 import AccessibilityStatementScreen from './AccessibilityStatementScreen';
 import styles from './AccessibilityMenuScreen.module.css';
 
-const A11Y_EMAIL = 'info@pi2701.co.il';
+const A11Y_EMAIL = 'info@pi2701.com';
 
 const prefsEqual = (a, b) =>
   a.fontScale === b.fontScale &&

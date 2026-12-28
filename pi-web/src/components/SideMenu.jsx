@@ -1,4 +1,4 @@
-import {Fragment, useEffect, useState} from 'react';
+import {Fragment, useCallback, useEffect, useState} from 'react';
 import {getCurrentUser, getFollowHubRows, toSubscriptionId} from '../api/client';
 import {useSession} from '../auth/session';
 import {ProfileAvatar} from '../profile/ProfileParts';
@@ -34,6 +34,7 @@ import iconCompanySmall from '../assets/menu/subscription-company-icon.png';
 import iconBrokerSmall from '../assets/menu/subscription-broker-icon.png';
 import pencilIcon from '../assets/menu/pencil-icon.png';
 import {isSupportChatConfigured, openSupportChat} from '../support/tidio';
+import ContactDialog from './ContactDialog';
 import logo from '../assets/menu/logo.png';
 import slogan from '../assets/menu/its-just-simple.png';
 import styles from './SideMenu.module.css';
@@ -42,7 +43,6 @@ import styles from './SideMenu.module.css';
 const LEGAL_DEFAULTS = {
   termsOfUseUrl: '',
   accessibilityStatementUrl: '',
-  supportEmail: 'support@pi.co.il',
   transactionCancellationUrl: '',
 };
 
@@ -174,7 +174,6 @@ export default function SideMenu({
   unreadChatCount = 0,
   termsOfUseUrl = LEGAL_DEFAULTS.termsOfUseUrl,
   accessibilityStatementUrl = LEGAL_DEFAULTS.accessibilityStatementUrl,
-  supportEmail = LEGAL_DEFAULTS.supportEmail,
   transactionCancellationUrl = LEGAL_DEFAULTS.transactionCancellationUrl,
 }) {
   const {currentUser, setCurrentUser} = useSession();
@@ -185,6 +184,7 @@ export default function SideMenu({
     currentUser?.subscription_type === subscriptionTypes.business;
   const isLoggedProjectMarketer = currentUser?.subscription_type === subscriptionTypes.projectMarketer;
   const isMarketingManagerUser = isMarketingManager(currentUser);
+  const [showContact, setShowContact] = useState(false);
   const [followingPreviewRows, setFollowingPreviewRows] = useState([]);
   const [followingPreviewLoading, setFollowingPreviewLoading] = useState(false);
   const viewerId = toSubscriptionId(currentUser?.id || currentUser?.subscription_id || currentUser?.owner_id);
@@ -248,14 +248,7 @@ export default function SideMenu({
     onLogout?.();
   };
 
-  const openContact = () => {
-    const email = supportEmail && String(supportEmail).trim();
-    if (!email) {
-      showAlert('צור קשר', 'התוכן יהיה זמין בקרוב.');
-      return;
-    }
-    window.location.href = `mailto:${email}`;
-  };
+  const closeContact = useCallback(() => setShowContact(false), []);
 
   const openHelpChat = async () => {
     if (!isSupportChatConfigured()) {
@@ -333,7 +326,7 @@ export default function SideMenu({
         else openUrlOrPlaceholder('', 'הצהרת נגישות');
       },
     },
-    {label: 'צור קשר', icon: 'contact', onPress: openContact},
+    {label: 'צור קשר', icon: 'contact', onPress: () => setShowContact(true)},
     {
       label: 'ביטול עסקה',
       icon: 'cancel',
@@ -446,6 +439,7 @@ export default function SideMenu({
           />
         </div>
       </aside>
+      {shown && showContact ? <ContactDialog onClose={closeContact} /> : null}
     </div>
   );
 }
