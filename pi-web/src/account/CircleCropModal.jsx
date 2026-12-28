@@ -34,6 +34,18 @@ function clampPan(pan, displayW, displayH, frameW = CROP_SIZE, frameH = CROP_SIZ
   };
 }
 
+/** Zoom and pan that reproduce a framing saved earlier by this editor. */
+function viewFromCrop(crop, size, fit, frameW, frameH) {
+  const {displayH} = getLayout(size, {x: 0, y: 0}, 1, fit, frameW, frameH);
+  return {
+    zoom: Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, (crop.frameHeight * frameH) / displayH)),
+    pan: {
+      x: (crop.frameLeft + crop.frameWidth / 2 - 0.5) * frameW,
+      y: (crop.frameTop + crop.frameHeight / 2 - 0.5) * frameH,
+    },
+  };
+}
+
 /** The saved file fills the crop window; a circle guide is not baked into the pixels. */
 function renderCrop(img, layout, frameW = CROP_SIZE, frameH = CROP_SIZE) {
   const canvas = document.createElement('canvas');
@@ -52,7 +64,7 @@ function renderCrop(img, layout, frameW = CROP_SIZE, frameH = CROP_SIZE) {
 
 /**
  * Circle crop editor. `onConfirm` receives `{uri, type, name, file}` (an uploadable picked file),
- * or `{error}` when the crop could not be produced.
+ * or `{error}` when the crop could not be produced. `unchanged` marks a photo confirmed as it was opened.
  */
 export default function CircleCropModal({
   imageUri,
@@ -63,6 +75,10 @@ export default function CircleCropModal({
   frameWidth = CROP_SIZE,
   frameHeight = CROP_SIZE,
   media = 'image',
+  /** Framing saved earlier for this video, so a second edit starts from it. */
+  initialCrop = null,
+  /** Shown when `imageUri` is an earlier result: go back to the uncropped photo. */
+  onUseFullImage,
   onCancel,
   onConfirm,
 }) {
@@ -170,11 +186,13 @@ export default function CircleCropModal({
       return;
     }
     if (!img) return;
+    const unchanged =
+      zoom === 1 && !pan.x && !pan.y && Math.abs(layout.displayW - frameW) < 2 && Math.abs(layout.displayH - frameH) < 2;
     setSaving(true);
     try {
       const blob = await renderCrop(img, layout, frameW, frameH);
       const name = `crop-${Date.now()}.jpg`;
-      onConfirm?.({uri: URL.createObjectURL(blob), type: 'image/jpeg', name, file: blob});
+      onConfirm?.({uri: URL.createObjectURL(blob), type: 'image/jpeg', name, file: blob, unchanged});
     } catch (err) {
       onConfirm?.({error: err?.message || 'לא ניתן לחתוך את התמונה. נסה/י שוב.'});
     } finally {
@@ -224,7 +242,13 @@ export default function CircleCropModal({
               onLoadedMetadata={event => {
                 const width = event.currentTarget.videoWidth;
                 const height = event.currentTarget.videoHeight;
-                if (width > 0 && height > 0) setVideoSize({width, height});
+                if (!(width > 0 && height > 0)) return;
+                if (initialCrop && !videoSize) {
+                  const view = viewFromCrop(initialCrop, {width, height}, fit, frameW, frameH);
+                  setPan(view.pan);
+                  setZoom(view.zoom);
+                }
+                setVideoSize({width, height});
               }}
             />
           ) : null}
@@ -249,6 +273,11 @@ export default function CircleCropModal({
         <p className={styles.hint}>
           {shape === 'circle' ? 'גרור כדי למקם · השתמש בזום לדיוק' : 'גרור כדי לבחור את החלק · השתמש בזום לדיוק'}
         </p>
+        {onUseFullImage ? (
+          <button type="button" className={styles.fullImage} onClick={onUseFullImage} disabled={saving}>
+            התחלה מחדש מהתמונה המלאה
+          </button>
+        ) : null}
 
         <div className={styles.zoomRow}>
           <button
@@ -270,7 +299,7 @@ export default function CircleCropModal({
           </button>
         </div>
 
-        <button type="button" className={styles.confirm} onClick={handleConfirm} disabled={saving || !img}>
+        <button type="button" className={styles.confirm} onClick={handleConfirm} disabled={saving || (media === 'video' ? !videoSize : !img)}>
           {saving ? <Spinner /> : 'אישור'}
         </button>
       </div>

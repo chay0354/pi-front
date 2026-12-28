@@ -110,6 +110,18 @@ button.iconBtn:hover {
   color: rgba(255, 255, 255, 0.55);
 }
 
+.fullImage {
+  margin-top: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #f7c63a;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
 .zoomRow {
   display: flex;
   align-items: center;

@@ -25,33 +25,11 @@ import {
   getUserCompanyLogoUrl,
   getUserProfilePhotoUrl,
 } from './lib/userProfileImage';
+import {DIRECTORY_CARD_FRAME, mirrorCrop, parseDirectoryVideoCrop} from './lib/directoryCrop';
 import {ProfileAvatar} from './ProfileParts';
 import styles from './EditProfileScreen.module.css';
 
-/** Same proportions as the phone directory card (about 342×212). */
-const HORIZONTAL_FRAME = {width: 400, height: 248};
 const MAX_VIDEO_SEC = 210;
-
-function parseDirectoryVideoCrop(value) {
-  if (!value) return null;
-  let crop = value;
-  if (typeof value === 'string') {
-    try {
-      crop = JSON.parse(value);
-    } catch {
-      return null;
-    }
-  }
-  if (!crop || typeof crop !== 'object') return null;
-  const aspect = Number(crop.aspect);
-  const frameWidth = Number(crop.frameWidth);
-  const frameHeight = Number(crop.frameHeight);
-  const frameLeft = Number(crop.frameLeft);
-  const frameTop = Number(crop.frameTop);
-  if (![aspect, frameWidth, frameHeight, frameLeft, frameTop].every(Number.isFinite)) return null;
-  if (aspect <= 0 || frameWidth <= 0 || frameHeight <= 0) return null;
-  return {aspect, frameWidth, frameHeight, frameLeft, frameTop};
-}
 
 function videoDurationSec(file) {
   return new Promise(resolve => {
@@ -193,7 +171,8 @@ export default function EditProfileScreen({onClose}) {
   };
 
   const openHorizontalPhoto = () => {
-    const source = photoSourceUri || photoUrl;
+    // Start from what the card shows now, not from the profile photo.
+    const source = directoryCoverUrl || photoSourceUri || photoUrl;
     if (!source || busy) return;
     pristine.current = false;
     setCrop({uri: source, target: 'cover'});
@@ -217,8 +196,13 @@ export default function EditProfileScreen({onClose}) {
     const uri = crop?.uri;
     setCrop(null);
     if (target === 'video') {
-      if (result?.crop) setDirectoryVideoCrop(result.crop);
+      if (result?.crop) setDirectoryVideoCrop(mirrorCrop(result.crop));
       else if (result?.error) window.alert(result.error);
+      return;
+    }
+    if (target === 'cover' && result?.unchanged && /^https?:/i.test(uri)) {
+      // Confirmed as is: the picture is already online.
+      setDirectoryCoverUrl(uri);
       return;
     }
     if (uri && uri !== photoSourceUri && uri.startsWith('blob:')) URL.revokeObjectURL(uri);
@@ -232,7 +216,7 @@ export default function EditProfileScreen({onClose}) {
     const setBusy = target === 'logo' ? setUploadingLogo : setUploadingPhoto;
     setBusy(true);
     try {
-      const uploaded = target === 'logo' ? await uploadFile(file, 'company-logos') : await uploadProfilePicture(file);
+      const uploaded = target === 'logo' ? await uploadFile(file, 'company-logos') : await uploadProfilePicture(file, {keepFrame: target === 'cover'});
       const url = uploaded?.url || uploaded?.publicUrl;
       if (!url) throw new Error('לא התקבלה כתובת תמונה');
       if (target === 'logo') setLogoUrl(url);
@@ -362,7 +346,7 @@ export default function EditProfileScreen({onClose}) {
                   {photoLabel}
                 </button>
                 {canEditHorizontalCover && (photoSourceUri || photoUrl) ? (
-                  <button type="button" className={styles.changeText} disabled={busy} onClick={openHorizontalPhoto}>
+                  <button type="button" className={`${styles.changeText} ${styles.horizontalLink}`} disabled={busy} onClick={openHorizontalPhoto}>
                     עריכת תצוגה אופקית
                   </button>
                 ) : null}
@@ -564,9 +548,15 @@ export default function EditProfileScreen({onClose}) {
         <CircleCropModal
           imageUri={crop.uri}
           media={crop.target === 'video' ? 'video' : 'image'}
+          initialCrop={crop.target === 'video' ? mirrorCrop(directoryVideoCrop) : null}
+          onUseFullImage={
+            crop.target === 'cover' && crop.uri === directoryCoverUrl && (photoSourceUri || photoUrl)
+              ? () => setCrop({uri: photoSourceUri || photoUrl, target: 'cover'})
+              : undefined
+          }
           shape={crop.target === 'cover' || crop.target === 'video' ? 'rect' : 'circle'}
-          frameWidth={crop.target === 'cover' || crop.target === 'video' ? HORIZONTAL_FRAME.width : undefined}
-          frameHeight={crop.target === 'cover' || crop.target === 'video' ? HORIZONTAL_FRAME.height : undefined}
+          frameWidth={crop.target === 'cover' || crop.target === 'video' ? DIRECTORY_CARD_FRAME.width : undefined}
+          frameHeight={crop.target === 'cover' || crop.target === 'video' ? DIRECTORY_CARD_FRAME.height : undefined}
           title={
             crop.target === 'logo'
               ? 'חתוך את לוגו החברה'

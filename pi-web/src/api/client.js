@@ -712,10 +712,11 @@ export const uploadFile = (file, folder = 'general', options = {}) =>
   uploadFileViaSignedUrl(file, folder, options);
 
 /** Profile picture → profile-pics bucket. */
-export async function uploadProfilePicture(file) {
+/** keepFrame: store the picture exactly as framed, dark edges included (horizontal view). */
+export async function uploadProfilePicture(file, {keepFrame = false} = {}) {
   const formData = new FormData();
   formData.append('profilePicture', await toFormDataFile(file, 'profile.jpg', 'image/jpeg'));
-  const response = await apiFetch(`${apiBase()}/api/upload-profile-pic`, {
+  const response = await apiFetch(`${apiBase()}/api/upload-profile-pic${keepFrame ? '?keepFrame=1' : ''}`, {
     method: 'POST',
     body: formData,
     timeoutMs: 120000,

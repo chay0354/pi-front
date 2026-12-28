@@ -182,7 +182,7 @@
   translate: 0 -50%;
 }
 
-/* Small view — the same 334×529 cards as the Pi AI professional results, five across. */
+/* Small view — the same 334×484 cards as the Pi AI professional results, five across. */
 .gridColumn {
   flex: 1;
   min-height: 0;

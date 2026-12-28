@@ -7,6 +7,7 @@ import iconChatMark from '../assets/figma/piai/results/pichat-mark.svg';
 import iconChatWord from '../assets/figma/piai/results/pichat-word.svg';
 import {PiRatingBadge} from '../profile/ProfileParts';
 import {isHlsUri, muxThumbnailUri, resolveAdVideoUri} from '../profile/lib/videoPlayback';
+import {placedMediaStyle} from '../profile/lib/directoryCrop';
 import styles from './AiProfessionalCard.module.css';
 
 const isBroker = item => String(item?.subscription_type || '').trim().toLowerCase() === 'broker';
@@ -60,6 +61,7 @@ export default function AiProfessionalCard({item, onOpen, onMessage}) {
   const cover = String(item?.directory_cover_url || '').trim();
   const portrait = String(item?.profile_image_url || '').trim();
   const poster = (videoUri && muxThumbnailUri(videoUri, {width: 640, time: 0})) || cover || portrait;
+  const framed = videoUri ? placedMediaStyle(item?.directory_video_crop) : null;
   const ratingValue = Number(item?.average_rating);
   const rating = Number.isFinite(ratingValue) && ratingValue > 0 ? Math.round(ratingValue) : 5;
   const bio = String(item?.bio || '').trim();
@@ -77,11 +79,12 @@ export default function AiProfessionalCard({item, onOpen, onMessage}) {
 
   return (
     <article className={styles.card} aria-label={title}>
-      <div className={styles.media}>
+      <div className={`${styles.media} ${framed ? styles.mediaFramed : ''}`}>
         {videoUri ? (
           <video
             ref={videoRef}
             className={styles.photo}
+            style={framed || undefined}
             src={videoUri}
             poster={poster || undefined}
             muted={muted}

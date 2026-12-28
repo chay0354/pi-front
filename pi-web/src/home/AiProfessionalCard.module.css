@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   width: 334px;
-  height: 529px;
+  height: 484px;
   overflow: hidden;
   border-radius: 16px;
   background: #2b2a39;
@@ -31,10 +31,16 @@
 .media {
   position: relative;
   flex-shrink: 0;
-  height: 252px;
+  /* 342×212, as on the phone card and in עריכת תצוגה אופקית. */
+  height: 207px;
   overflow: hidden;
   background: #e0def7;
   box-shadow: 0 3.832px 67.068px rgba(0, 0, 0, 0.15);
+}
+
+/* Same backdrop as the crop editor, for a video framed smaller than the card. */
+.mediaFramed {
+  background: #1e1d27;
 }
 
 .photo,
@@ -60,7 +66,7 @@
 .mute {
   position: absolute;
   left: 18px;
-  top: 208px;
+  top: 163px;
   z-index: 2;
   display: flex;
   width: 24px;
@@ -71,7 +77,7 @@
   cursor: pointer;
 }
 
-/* Figma 858:26937 card content. Row heights are the Figma text boxes, so every card keeps 252 / 277. */
+/* Figma 858:26937 card content. Row heights are the Figma text boxes, so every card keeps 207 / 277. */
 .body {
   display: flex;
   flex: 1 1 auto;

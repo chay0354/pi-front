@@ -137,6 +137,10 @@
   cursor: pointer;
 }
 
+.horizontalLink {
+  margin-top: 16px;
+}
+
 .videoSection {
   display: flex;
   flex-direction: column;

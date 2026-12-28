@@ -126,7 +126,7 @@ function TagRow({tags}) {
 }
 
 const proTitle = item => String(item?.display_name || (isBroker(item) ? 'תיווך' : 'בעל מקצוע')).trim();
-const proPoster = (item, videoUri) => (videoUri && muxThumbnailUri(videoUri, {width: 720, time: 0})) || item?.profile_image_url || '';
+const proPoster = (item, videoUri) => (videoUri && muxThumbnailUri(videoUri, {width: 720, time: 0})) || item?.directory_cover_url || item?.profile_image_url || '';
 
 /** Regular view: one feed-sized card per professional, like the TikTok feed column. */
 function ProfessionalCard({item, active, muted, onToggleMute, onMutedChange, onOpen}) {
