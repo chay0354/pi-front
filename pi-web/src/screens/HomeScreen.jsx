@@ -476,54 +476,49 @@ function StarBadge({value}) {
 const TOP_RATED_ROTATE_MS = 10000;
 
 /**
- * Cycles the 5-star profiles every 10 seconds (cross-fade); hovering the card holds it.
+ * Rotate the profiles on a 10-second cadence, regardless of pointer position.
+ * Only the content fades; the card itself stays in the same-size slot.
  */
 function RotatingTopRated({entries, side, onOpenPro}) {
   const [index, setIndex] = useState(0);
   const [fading, setFading] = useState(false);
-  const paused = useRef(false);
   const count = entries?.length || 0;
   useEffect(() => {
+    setFading(false);
     if (count < 2) return undefined;
-    let interval = 0;
     let fadeTimer = 0;
-    const step = () => {
-      if (paused.current) return;
-      setFading(true);
+    const prepareFade = () => {
       fadeTimer = window.setTimeout(() => {
-        setIndex(i => (i + 1) % count);
-        setFading(false);
-      }, 350);
+        if (!isReduceMotion()) setFading(true);
+      }, TOP_RATED_ROTATE_MS - 350);
     };
-    const start = window.setTimeout(() => {
-      step();
-      interval = window.setInterval(step, TOP_RATED_ROTATE_MS);
+    prepareFade();
+    const interval = window.setInterval(() => {
+      setIndex(i => (i + 1) % count);
+      setFading(false);
+      prepareFade();
     }, TOP_RATED_ROTATE_MS);
     return () => {
-      window.clearTimeout(start);
       window.clearInterval(interval);
       window.clearTimeout(fadeTimer);
     };
   }, [count]);
   const entry = count ? entries[index % count] : null;
-  const onHover = hover => {
-    paused.current = hover;
-  };
-  return <TopRatedCard entry={entry} side={side} onOpenPro={onOpenPro} fading={fading} onHover={onHover} />;
+  return <TopRatedCard entry={entry} side={side} onOpenPro={onOpenPro} fading={fading} />;
 }
 
 /** "כוכבי פאי" card; `side` is the screen edge the card is attached to. */
-function TopRatedCard({entry, side, onOpenPro, fading = false, onHover}) {
-  if (!entry) return <div className={`${styles.topRated} ${styles[side]} ${styles.topRatedEmpty}`} />;
+function TopRatedCard({entry, side, onOpenPro, fading = false}) {
+  if (!entry) return <div className={`${styles.topRated} ${styles[side]}`} aria-hidden />;
   const {pro, review} = entry;
   const identity = (
     <div className={`${styles.identity} ${side === 'left' ? styles.identityLeft : ''}`}>
       <button type="button" className={styles.identityInner} onClick={() => onOpenPro(pro)}>
-        {side === 'right' && <ProfilePic src={pro.image} size={66} ring={imgRingSmall} ringOutset={2.2} />}
+        {side === 'right' && <ProfilePic key={pro.id} src={pro.image} size={66} ring={imgRingSmall} ringOutset={2.2} />}
         <p className={styles.topRatedName} dir="auto">
           {pro.name}
         </p>
-        {side === 'left' && <ProfilePic src={pro.image} size={66} ring={imgRingSmall} ringOutset={2.2} />}
+        {side === 'left' && <ProfilePic key={pro.id} src={pro.image} size={66} ring={imgRingSmall} ringOutset={2.2} />}
       </button>
     </div>
   );
@@ -535,9 +530,7 @@ function TopRatedCard({entry, side, onOpenPro, fading = false, onHover}) {
   return (
     <section
       className={`${styles.topRated} ${styles[side]} ${fading ? styles.topRatedFading : ''}`}
-      aria-label="כוכבי פאי"
-      onMouseEnter={() => onHover?.(true)}
-      onMouseLeave={() => onHover?.(false)}>
+      aria-label="כוכבי פאי">
       <div className={styles.topRatedHeader}>
         <span dir="auto">מדורגים</span>
         <StarBadge value={pro.rating} />
@@ -560,7 +553,7 @@ function TopRatedCard({entry, side, onOpenPro, fading = false, onHover}) {
         </div>
         {review && (
           <div className={styles.review}>
-            <ProfilePic src={review.avatar} size={27} />
+            <ProfilePic key={pro.id} src={review.avatar} size={27} />
             <p className={styles.reviewText} dir="auto">
               {review.text}
             </p>
@@ -679,16 +672,17 @@ export default function HomeScreen({onOpenCategory, onMenu, onOpenChat, unreadCh
     if (!stage || piAiResults) return undefined;
     let frame = 0;
     const fit = () => {
-      stage.querySelectorAll('[data-home-fit]').forEach(node => {
-        node.style.height = '';
-        node.style.transform = '';
-        const have = node.clientHeight;
-        const need = node.scrollHeight;
-        if (!(have > 0) || need <= have + 1) return;
-        const z = have / need;
-        node.style.height = `${(need / have) * 100}%`;
-        node.style.transformOrigin = node.dataset.homeEdge === 'left' ? 'top left' : 'top right';
-        node.style.transform = `scale(${z})`;
+      // Both side rails use the same row sizes and the same scale. A card
+      // without a review must never resize its rail independently.
+      const rails = [...stage.querySelectorAll('[data-home-fit]')];
+      const scale = rails.reduce((min, rail) => {
+        const parent = rail.parentElement;
+        const available = parent.clientHeight - parseFloat(getComputedStyle(parent).paddingTop);
+        return rail.offsetHeight > 0 ? Math.min(min, Math.max(0, available) / rail.offsetHeight) : min;
+      }, 1);
+      rails.forEach(rail => {
+        rail.style.transformOrigin = rail.dataset.homeEdge === 'left' ? 'top left' : 'top right';
+        rail.style.transform = scale < 1 ? `scale(${scale})` : '';
       });
       // The featured card's tab starts on the top line of the Pi AI / PiChat pills, at a 16:9 video ratio.
       const featured = stage.querySelector('[data-home-featured]');
@@ -713,7 +707,10 @@ export default function HomeScreen({onOpenCategory, onMenu, onOpenChat, unreadCh
       frame = requestAnimationFrame(fit);
     });
     ro.observe(stage);
-    stage.querySelectorAll('[data-home-fit], [data-home-featured]').forEach(node => ro.observe(node));
+    stage.querySelectorAll('[data-home-fit], [data-home-featured]').forEach(node => {
+      ro.observe(node);
+      ro.observe(node.parentElement);
+    });
     fit();
     return () => {
       cancelAnimationFrame(frame);
