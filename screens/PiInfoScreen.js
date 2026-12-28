@@ -16,7 +16,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useVideoPlayer, VideoView} from 'expo-video';
 
 /** About PI 2701. Opened from the "pi" promo video on Home. */
-const SUPPORT_EMAIL = 'info@pi2701.co.il';
+const SUPPORT_EMAIL = 'info@pi2701.com';
 const LOGO = require('../assets/homeLogo.png');
 const LOGO_RATIO = 560 / 528;
 const GOLD = '#F5D77A';
