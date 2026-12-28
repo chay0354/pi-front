@@ -280,7 +280,8 @@ export function getProfileEditFields(subscriptionType, user = null) {
         label: 'איש קשר',
         placeholder: 'שם איש הקשר',
       },
-      officePhone,
+      // Not asked for when joining with a code; the profile shows the agency's phones.
+      isTeamMarketerUnderManager(user) ? {...officePhone, required: false} : officePhone,
       {
         key: 'mobile_phone',
         label: 'מספר פרטי ישיר',
