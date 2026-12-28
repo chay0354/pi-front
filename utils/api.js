@@ -3160,11 +3160,18 @@ const agencyManagerParams = manager => {
   return params;
 };
 
+/** Proof of sign-in that came with the manager's login; the server refuses without it. */
+const agencyAuthHeaders = manager =>
+  manager?.agency_token
+    ? {Authorization: `Bearer ${manager.agency_token}`}
+    : {};
+
 /** Active agency join code for a marketing manager (null when none issued yet). */
 export const getAgencyJoinCode = async manager => {
   const params = agencyManagerParams(manager);
   const response = await apiFetch(
     `${apiBase()}/api/agency/join-code?${params.toString()}`,
+    {headers: agencyAuthHeaders(manager)},
   );
   const data = await response.json();
   if (!response.ok) throw new Error(data?.error || 'טעינת הקוד נכשלה');
@@ -3176,7 +3183,7 @@ export const createAgencyJoinCode = async manager => {
   const params = agencyManagerParams(manager);
   const response = await apiFetch(`${apiBase()}/api/agency/join-code`, {
     method: 'POST',
-    headers: {'Content-Type': 'application/json'},
+    headers: {'Content-Type': 'application/json', ...agencyAuthHeaders(manager)},
     body: JSON.stringify(Object.fromEntries(params)),
   });
   const data = await response.json();
@@ -3189,6 +3196,7 @@ export const getAgencyMembers = async manager => {
   const params = agencyManagerParams(manager);
   const response = await apiFetch(
     `${apiBase()}/api/agency/members?${params.toString()}`,
+    {headers: agencyAuthHeaders(manager)},
   );
   const data = await response.json();
   if (!response.ok) throw new Error(data?.error || 'טעינת המשווקים נכשלה');
@@ -3200,7 +3208,7 @@ export const createAgencyMemberReplacementCode = async (manager, memberId) => {
   const params = agencyManagerParams(manager);
   const response = await apiFetch(`${apiBase()}/api/agency/replacement-code`, {
     method: 'POST',
-    headers: {'Content-Type': 'application/json'},
+    headers: {'Content-Type': 'application/json', ...agencyAuthHeaders(manager)},
     body: JSON.stringify({
       ...Object.fromEntries(params),
       target_subscription_id: String(memberId || '').trim(),
