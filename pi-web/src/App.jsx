@@ -11,7 +11,9 @@ import {FeedActionsContext} from './feed/feedActions';
 import {ProfileNavContext, resolveChatPeerProfile} from './profile/navigation';
 import {useSession} from './auth/session';
 import AccountFlow, {subscriptionEntry} from './account/AccountFlow';
+import AccountLockedScreen from './account/screens/AccountLockedScreen';
 import {loadSignupHold} from './account/signupHold';
+import {useAccountLock} from './account/useAccountLock';
 import {getChatUnreadCount} from './api/chat';
 import CookieConsent from './components/CookieConsent';
 import {syncAnalyticsUser, trackScreen} from './analytics/analytics';
@@ -74,7 +76,8 @@ function useStageFrame() {
 
 export default function App() {
   const {scale, offsetX, stageWidth, height: stageHeight} = useStageFrame();
-  const {currentUser} = useSession();
+  const {currentUser, setCurrentUser} = useSession();
+  const [accountLock, clearAccountLock] = useAccountLock(currentUser);
   const [route, setRoute] = useState({screen: 'home'});
   const [profiles, setProfiles] = useState([]);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -234,7 +237,8 @@ export default function App() {
 
   // The topmost layer is the screen the visitor is on. The account flow reports its own steps.
   let screenName = route.screen;
-  if (account) screenName = null;
+  if (accountLock) screenName = 'accountLocked';
+  else if (account) screenName = null;
   else if (profiles.length > 0) screenName = 'userProfile';
   else if (chat) screenName = 'chat';
   else if (publish) screenName = publish.screen;
@@ -244,20 +248,46 @@ export default function App() {
     if (screenName) trackScreen(screenName);
   }, [screenName]);
 
+  const stageStyle = {
+    position: 'relative',
+    direction: 'rtl',
+    width: stageWidth,
+    height: stageHeight,
+    transform: `translate(${offsetX}px, 0) scale(${scale})`,
+    transformOrigin: '0 0',
+  };
+
+  // Instead of the site and not over it, so that no video keeps playing behind the lock.
+  if (accountLock) {
+    const leave = () => {
+      exitAccount('home');
+      setPersonal(null);
+      clearAccountLock();
+    };
+    return (
+      <div style={{direction: 'ltr', width: '100vw', height: '100vh', overflow: 'clip'}}>
+        <div id="pi-stage" style={stageStyle}>
+          <AccountLockedScreen
+            lock={accountLock}
+            currentUser={currentUser}
+            onUnlocked={leave}
+            onLogout={() => {
+              setCurrentUser(null);
+              leave();
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
+
   // A transform (not CSS zoom) keeps element boxes correct for DevTools and the Cursor element picker.
   return (
     <div style={{direction: 'ltr', width: '100vw', height: '100vh', overflow: 'clip'}}>
       <SplashScreen />
       <div
         id="pi-stage"
-        style={{
-          position: 'relative',
-          direction: 'rtl',
-          width: stageWidth,
-          height: stageHeight,
-          transform: `translate(${offsetX}px, 0) scale(${scale})`,
-          transformOrigin: '0 0',
-        }}>
+        style={stageStyle}>
         <FeedActionsContext.Provider
           value={{
             onNeedLogin: () => openAccount('userRegistration'),

@@ -122,11 +122,14 @@ export default function VerificationScreen({
       setPromoApplied(true);
       const bonusMonths = Number(result?.bonusMonths) || 0;
       const totalMonths = Number(result?.totalMonths) || 3 + bonusMonths;
+      const freeMonths = Number(result?.freeMonths) || 0;
       window.alert(
         `קופון הופעל\n\n${
-          bonusMonths > 0
-            ? `המנוי שלך הוארך ב-${bonusMonths} חודשים נוספים — סה"כ ${totalMonths} חודשי שימוש`
-            : 'הקופון הופעל בהצלחה'
+          freeMonths > 0
+            ? `${freeMonths} חודשים חינם, בלי כרטיס אשראי. אחר כך החשבון יינעל עד לתשלום.`
+            : bonusMonths > 0
+              ? `המנוי שלך הוארך ב-${bonusMonths} חודשים נוספים — סה"כ ${totalMonths} חודשי שימוש`
+              : 'הקופון הופעל בהצלחה'
         }`,
       );
     } catch (error) {
