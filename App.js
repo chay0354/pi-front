@@ -82,6 +82,7 @@ import {
   VerificationScreen,
   VerificationCodeScreen,
   SignupHoldScreen,
+  AccountLockedScreen,
   LoginScreen,
   UserRegistrationScreen,
   SecretCodeRecoveryScreen,
@@ -127,6 +128,7 @@ import {
   tikTokPostsSidebarFilterForCategory,
 } from './utils/constant';
 import {
+  getAccountLock,
   getChatUnreadCount,
   getListings,
   loadBlockedUsers,
@@ -349,6 +351,8 @@ function App() {
   const [showTermsGate, setShowTermsGate] = useState(false);
   /** Business sign-up waiting for the link in the second email. Blocks the whole app. */
   const [signupHold, setSignupHold] = useState(null);
+  /** The account's free months ended and it isn't paid for. Blocks the whole app. */
+  const [accountLock, setAccountLock] = useState(null);
   const [currentScreen, setCurrentScreen] = useState(screenName.home);
   const [accessibilityStatementReturn, setAccessibilityStatementReturn] =
     useState(screenName.settings);
@@ -379,16 +383,21 @@ function App() {
   }, [bootCoverOpacity]);
 
   const wantsHomeIntro =
-    !hasShownHomeIntro && !showOnboarding && !showTermsGate && !signupHold;
+    !hasShownHomeIntro &&
+    !showOnboarding &&
+    !showTermsGate &&
+    !signupHold &&
+    !accountLock;
 
   const isBootstrapped = fontsLoaded && appBootstrapDone;
   const showBootCover =
     bootCoverMounted &&
-    (!isBootstrapped || (!showOnboarding && !showTermsGate && !signupHold));
+    (!isBootstrapped ||
+      (!showOnboarding && !showTermsGate && !signupHold && !accountLock));
 
   useEffect(() => {
     if (!isBootstrapped) return;
-    if (showOnboarding || showTermsGate || signupHold) {
+    if (showOnboarding || showTermsGate || signupHold || accountLock) {
       bootCoverOpacity.setValue(0);
       setBootCoverMounted(false);
       hideNativeSplashOnce();
@@ -398,16 +407,24 @@ function App() {
     showOnboarding,
     showTermsGate,
     signupHold,
+    accountLock,
     hideNativeSplashOnce,
     bootCoverOpacity,
   ]);
 
   useLayoutEffect(() => {
     if (!isBootstrapped) return;
-    if (showOnboarding || showTermsGate || signupHold) {
+    if (showOnboarding || showTermsGate || signupHold || accountLock) {
       hideNativeSplashOnce();
     }
-  }, [isBootstrapped, showOnboarding, showTermsGate, signupHold, hideNativeSplashOnce]);
+  }, [
+    isBootstrapped,
+    showOnboarding,
+    showTermsGate,
+    signupHold,
+    accountLock,
+    hideNativeSplashOnce,
+  ]);
 
   // Real navigation history — fixes back/close getting stuck oscillating
   // between two screens (e.g. chat <-> userProfile) when each screen's
@@ -481,7 +498,8 @@ function App() {
   useEffect(() => {
     if (Platform.OS === 'web') return undefined;
     const onBackPress = () => {
-      if (signupHold) return false; // Back leaves the app, never the waiting screen
+      // Back leaves the app, never the waiting screen or the lock
+      if (signupHold || accountLock) return false;
       if (closeTopAndroidPanel()) return true;
       if (currentScreen === screenName.home) {
         return false; // let the OS handle it (minimize/exit confirmation)
@@ -496,7 +514,7 @@ function App() {
       onBackPress,
     );
     return () => subscription.remove();
-  }, [currentScreen, goBack, signupHold]);
+  }, [currentScreen, goBack, signupHold, accountLock]);
 
   const [subscriptionData, setSubscriptionData] = useState(null); // Store subscription data between screens
   /** משווק פרויקטים plan chosen on the picker; forwarded to the registration form. */
@@ -1064,6 +1082,46 @@ function App() {
     setSignupHold(null);
   }, []);
 
+  const lockableId =
+    currentUser?.id && currentUser.subscription_type !== 'user'
+      ? currentUser.id
+      : null;
+
+  // Asked when a business signs in or opens the app, and on every return to it.
+  useEffect(() => {
+    setAccountLock(null);
+    if (!lockableId) return undefined;
+    let cancelled = false;
+    const check = async () => {
+      try {
+        const lock = await getAccountLock(lockableId);
+        if (cancelled) return;
+        setAccountLock(lock.locked ? lock : null);
+      } catch {
+        // No connection: keep what we know. The server refuses to publish anyway.
+      }
+    };
+    check();
+    const sub = AppState.addEventListener('change', next => {
+      if (next === 'active') check();
+    });
+    return () => {
+      cancelled = true;
+      sub.remove();
+    };
+  }, [lockableId]);
+
+  const isAccountLocked = !!accountLock;
+  useEffect(() => {
+    // Leave the feed or Home, so that no video keeps playing behind the lock.
+    if (isAccountLocked) setCurrentScreen(screenName.login);
+  }, [isAccountLocked]);
+
+  const leaveAccountLock = useCallback(() => {
+    setAccountLock(null);
+    setCurrentScreen(screenName.home);
+  }, []);
+
   const handleTermsAccepted = useCallback(async () => {
     try {
       await markTermsAccepted();
@@ -1136,7 +1194,13 @@ function App() {
   useEffect(() => {
     const handleIncomingUrl = ({url}) => {
       if (!url) return;
-      if (!isBootstrapped || showOnboarding || showTermsGate || signupHold) {
+      if (
+        !isBootstrapped ||
+        showOnboarding ||
+        showTermsGate ||
+        signupHold ||
+        accountLock
+      ) {
         pendingShareUrlRef.current = url;
         return;
       }
@@ -1153,15 +1217,37 @@ function App() {
     return () => {
       sub?.remove?.();
     };
-  }, [isBootstrapped, openSharedPostFromLink, showOnboarding, showTermsGate, signupHold]);
+  }, [
+    isBootstrapped,
+    openSharedPostFromLink,
+    showOnboarding,
+    showTermsGate,
+    signupHold,
+    accountLock,
+  ]);
 
   useEffect(() => {
-    if (!isBootstrapped || showOnboarding || showTermsGate || signupHold) return;
+    if (
+      !isBootstrapped ||
+      showOnboarding ||
+      showTermsGate ||
+      signupHold ||
+      accountLock
+    ) {
+      return;
+    }
     const queued = pendingShareUrlRef.current;
     if (!queued) return;
     pendingShareUrlRef.current = null;
     openSharedPostFromLink(queued);
-  }, [isBootstrapped, openSharedPostFromLink, showOnboarding, showTermsGate, signupHold]);
+  }, [
+    isBootstrapped,
+    openSharedPostFromLink,
+    showOnboarding,
+    showTermsGate,
+    signupHold,
+    accountLock,
+  ]);
 
   // When current user changes, load Pi welcome read flag for this user (by id or email)
   useEffect(() => {
@@ -1638,11 +1724,19 @@ function App() {
                 <Home
                   isScreenActive={currentScreen === screenName.home}
                   eagerLoad={
-                    showSplashIntro && !showOnboarding && !showTermsGate && !signupHold
+                    showSplashIntro &&
+                    !showOnboarding &&
+                    !showTermsGate &&
+                    !signupHold &&
+                    !accountLock
                   }
                   onInitialContentReady={() => setHomeIntroReady(true)}
                   showIntroModal={
-                    !hasShownHomeIntro && !showOnboarding && !showTermsGate && !signupHold
+                    !hasShownHomeIntro &&
+                    !showOnboarding &&
+                    !showTermsGate &&
+                    !signupHold &&
+                    !accountLock
                   }
                   onIntroModalShown={() => setHasShownHomeIntro(true)}
                   onIntroFirstPaint={handleIntroOverlayPainted}
@@ -4119,6 +4213,18 @@ function App() {
                   hold={signupHold}
                   onCompleted={finishSignupHold}
                   onEnded={endSignupHold}
+                />
+              </View>
+            ) : accountLock && currentUser ? (
+              <View style={[styles.termsGateOverlay, styles.signupHoldOverlay]}>
+                <AccountLockedScreen
+                  lock={accountLock}
+                  currentUser={currentUser}
+                  onUnlocked={leaveAccountLock}
+                  onLogout={() => {
+                    setCurrentUser(null);
+                    leaveAccountLock();
+                  }}
                 />
               </View>
             ) : null}
