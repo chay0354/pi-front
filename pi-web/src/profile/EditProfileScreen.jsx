@@ -9,6 +9,7 @@ import {useSession} from '../auth/session';
 import {
   isB2BSubscriptionType,
   subscriptionTypes,
+  isTeamMarketerUnderManager,
   usesOrgLogoAsAvatar,
 } from './lib/constant';
 import {
@@ -74,10 +75,12 @@ export default function EditProfileScreen({onClose}) {
   const type = currentUser?.subscription_type || subscriptionTypes.user;
   const subTypeLower = String(type).toLowerCase();
   const logoOnlyProfile = usesOrgLogoAsAvatar(subTypeLower);
-  const canEditProfilePhoto = !logoOnlyProfile;
+  /** An agency's marketer: own photo on top, the agency's logo in the contact details. */
+  const isAgencyMember = isTeamMarketerUnderManager(currentUser);
+  const canEditProfilePhoto = !logoOnlyProfile || isAgencyMember;
   const canEditHorizontalCover = subTypeLower === subscriptionTypes.broker || subTypeLower === subscriptionTypes.professional;
   const canEditProfileVideo = isB2BSubscriptionType(subTypeLower) && !logoOnlyProfile;
-  const canEditCompanyLogo = canEditSeparateCompanyLogo(subTypeLower, currentUser);
+  const canEditCompanyLogo = !isAgencyMember && canEditSeparateCompanyLogo(subTypeLower, currentUser);
   const businessNameFieldKey = getProfileBusinessNameFieldKey(type, currentUser);
   const fields = useMemo(() => getProfileEditFields(type, currentUser), [type, currentUser]);
 

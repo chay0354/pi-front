@@ -1145,8 +1145,13 @@ function agencyManagerParams(manager) {
   return params;
 }
 
+/** Proof of sign-in that came with the manager's login; the server refuses without it. */
+function agencyAuthHeaders(manager) {
+  return manager?.agency_token ? {Authorization: `Bearer ${manager.agency_token}`} : {};
+}
+
 export async function getAgencyJoinCode(manager) {
-  const response = await apiFetch(`${apiBase()}/api/agency/join-code?${agencyManagerParams(manager)}`);
+  const response = await apiFetch(`${apiBase()}/api/agency/join-code?${agencyManagerParams(manager)}`, {headers: agencyAuthHeaders(manager)});
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data?.error || 'טעינת הקוד נכשלה');
   return data;
@@ -1156,7 +1161,7 @@ export async function getAgencyJoinCode(manager) {
 export async function createAgencyJoinCode(manager) {
   const response = await apiFetch(`${apiBase()}/api/agency/join-code`, {
     method: 'POST',
-    headers: {'Content-Type': 'application/json'},
+    headers: {'Content-Type': 'application/json', ...agencyAuthHeaders(manager)},
     body: JSON.stringify(Object.fromEntries(agencyManagerParams(manager))),
   });
   const data = await response.json().catch(() => ({}));
@@ -1166,7 +1171,7 @@ export async function createAgencyJoinCode(manager) {
 
 /** Marketers under a marketing manager. */
 export async function getAgencyMembers(manager) {
-  const response = await apiFetch(`${apiBase()}/api/agency/members?${agencyManagerParams(manager)}`);
+  const response = await apiFetch(`${apiBase()}/api/agency/members?${agencyManagerParams(manager)}`, {headers: agencyAuthHeaders(manager)});
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data?.error || 'טעינת המשווקים נכשלה');
   return data;
@@ -1176,7 +1181,7 @@ export async function getAgencyMembers(manager) {
 export async function createAgencyMemberReplacementCode(manager, memberId) {
   const response = await apiFetch(`${apiBase()}/api/agency/replacement-code`, {
     method: 'POST',
-    headers: {'Content-Type': 'application/json'},
+    headers: {'Content-Type': 'application/json', ...agencyAuthHeaders(manager)},
     body: JSON.stringify({
       ...Object.fromEntries(agencyManagerParams(manager)),
       target_subscription_id: String(memberId || '').trim(),
