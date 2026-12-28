@@ -74,10 +74,24 @@ function getCropRect(imgSize, pan, zoom, fit = 'cover', frameW = CROP_SIZE, fram
     originY: Math.round(originY),
     width: Math.round(cropW),
     height: Math.round(cropH),
+    totalScale,
     displayW,
     displayH,
     imageLeft,
     imageTop,
+  };
+}
+
+/** Zoom and pan that reproduce a framing saved earlier by this editor. */
+function viewFromCrop(crop, imgSize, fit, frameW, frameH) {
+  const baseScale = getBaseScale(imgSize, fit, frameW, frameH);
+  const zoom = (crop.frameHeight * frameH) / (imgSize.height * baseScale);
+  return {
+    zoom: Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom)),
+    pan: {
+      x: (crop.frameLeft + crop.frameWidth / 2 - 0.5) * frameW,
+      y: (crop.frameTop + crop.frameHeight / 2 - 0.5) * frameH,
+    },
   };
 }
 
@@ -88,7 +102,12 @@ function touchDistance(touches) {
   return Math.hypot(dx, dy);
 }
 
-/** Zoomed-out frame: the photo sits inside the window with the editor background. */
+/**
+ * The layout is right-to-left: `imageLeft` is the distance from the right edge.
+ * A canvas counts from the left, so both web exports flip it.
+ *
+ * The photo doesn't cover the whole frame: it sits inside the window with the editor background.
+ */
 async function composeFramedImageWeb(imageUri, layout, frameW = CROP_SIZE, frameH = CROP_SIZE) {
   return new Promise((resolve, reject) => {
     const img = new window.Image();
@@ -96,14 +115,16 @@ async function composeFramedImageWeb(imageUri, layout, frameW = CROP_SIZE, frame
     img.onload = () => {
       try {
         const canvas = document.createElement('canvas');
-        canvas.width = frameW;
-        canvas.height = frameH;
+        const outputScale = Math.min(3, Math.max(1, 1 / layout.totalScale));
+        canvas.width = Math.round(frameW * outputScale);
+        canvas.height = Math.round(frameH * outputScale);
         const ctx = canvas.getContext('2d');
+        ctx.scale(outputScale, outputScale);
         ctx.fillStyle = '#1e1d27';
         ctx.fillRect(0, 0, frameW, frameH);
         ctx.drawImage(
           img,
-          layout.imageLeft,
+          frameW - layout.imageLeft - layout.displayW,
           layout.imageTop,
           layout.displayW,
           layout.displayH,
@@ -129,7 +150,8 @@ async function cropImageWeb(imageUri, cropRect) {
         canvas.width = width;
         canvas.height = height;
         const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, originX, originY, width, height, 0, 0, width, height);
+        const fromLeft = img.naturalWidth - originX - width;
+        ctx.drawImage(img, fromLeft, originY, width, height, 0, 0, width, height);
         resolve(canvas.toDataURL('image/jpeg', 0.85));
       } catch (err) {
         reject(err);
@@ -153,6 +175,10 @@ const CircleImageCropModal = ({
   frameHeight = CROP_SIZE,
   /** 'image' crops a photo. 'video' frames a profile video inside the same window. */
   media = 'image',
+  /** Framing saved earlier for this video, so a second edit starts from it. */
+  initialCrop = null,
+  /** Shown when `imageUri` is an earlier result: go back to the uncropped photo. */
+  onUseFullImage,
   /**
    * Draw on top of an already-open modal instead of presenting a second one.
    * iOS cannot present two RN modals; the crop screen never appears.
@@ -339,17 +365,20 @@ const CircleImageCropModal = ({
     }
     setSaving(true);
     try {
-      const shrunkInsideFrame =
-        cropLayout.displayW < frameW - 1 || cropLayout.displayH < frameH - 1;
+      const leavesGaps =
+        cropLayout.imageLeft > 1 ||
+        cropLayout.imageTop > 1 ||
+        cropLayout.imageLeft + cropLayout.displayW < frameW - 1 ||
+        cropLayout.imageTop + cropLayout.displayH < frameH - 1;
       const keepsFullImage =
-        !shrunkInsideFrame &&
+        !leavesGaps &&
         cropLayout.width >= imgSize.width - 2 &&
         cropLayout.height >= imgSize.height - 2;
       let uri;
       if (keepsFullImage) {
         uri = imageUri;
       } else if (Platform.OS === 'web') {
-        uri = shrunkInsideFrame
+        uri = leavesGaps
           ? await composeFramedImageWeb(imageUri, cropLayout, frameW, frameH)
           : await cropImageWeb(imageUri, cropLayout);
       } else {
@@ -425,9 +454,25 @@ const CircleImageCropModal = ({
                   useNativeControls={false}
                   pointerEvents="none"
                   onReadyForDisplay={event => {
-                    const width = event?.naturalSize?.width;
-                    const height = event?.naturalSize?.height;
+                    // In a browser this is the <video>'s own event, without naturalSize.
+                    const width =
+                      event?.naturalSize?.width || event?.target?.videoWidth;
+                    const height =
+                      event?.naturalSize?.height || event?.target?.videoHeight;
                     if (width > 0 && height > 0) {
+                      if (initialCrop && !mediaReady) {
+                        const view = viewFromCrop(
+                          initialCrop,
+                          {width, height},
+                          fit,
+                          frameW,
+                          frameH,
+                        );
+                        panRef.current = view.pan;
+                        zoomRef.current = view.zoom;
+                        setPan(view.pan);
+                        setZoom(view.zoom);
+                      }
                       setImgSize({width, height});
                       setMediaReady(true);
                     }
@@ -464,6 +509,15 @@ const CircleImageCropModal = ({
               ? 'גרור כדי למקם · צבוט או השתמש בפלוס ומינוס לזום'
               : 'גרור כדי לבחור את החלק · צבוט או השתמש בפלוס ומינוס לזום'}
           </Text>
+          {onUseFullImage ? (
+            <TouchableOpacity
+              onPress={onUseFullImage}
+              disabled={saving}
+              hitSlop={8}
+              accessibilityRole="button">
+              <Text style={styles.fullImageText}>התחלה מחדש מהתמונה המלאה</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
 
         <View style={styles.zoomRow}>
@@ -607,6 +661,13 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.55)',
     fontSize: 14,
     fontFamily: 'Rubik-Regular',
+    textAlign: 'center',
+  },
+  fullImageText: {
+    marginTop: 14,
+    color: '#F7C63A',
+    fontSize: 14,
+    fontFamily: 'Rubik-Medium',
     textAlign: 'center',
   },
   zoomRow: {
