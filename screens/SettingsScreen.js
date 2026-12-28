@@ -15,6 +15,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {ProfileAvatar} from '../components';
 import DeleteAccountModal from '../components/DeleteAccountModal';
 import BlockedUsersModal from '../components/BlockedUsersModal';
+import ContactModal from '../components/ContactModal';
 import {useBlockedUsers} from '../utils/blockedUsers';
 import {Colors, BorderRadius, FontSizes} from '../constants/styles';
 import {ContextHook} from '../hooks/ContextHook';
@@ -50,7 +51,6 @@ function appBundleLabel() {
 const LEGAL_DEFAULTS = {
   termsOfUseUrl: '',
   accessibilityStatementUrl: '',
-  supportEmail: 'info@pi2701.co.il',
 };
 
 // Figma node 74:6022 assets (messages pill / PiChat badge)
@@ -101,7 +101,6 @@ const SettingsScreen = ({
   unreadChatCount = 0,
   termsOfUseUrl = LEGAL_DEFAULTS.termsOfUseUrl,
   accessibilityStatementUrl = LEGAL_DEFAULTS.accessibilityStatementUrl,
-  supportEmail = LEGAL_DEFAULTS.supportEmail,
   onOpenFollowHub,
   onOpenAgencyJoinCode,
   onOpenAgencyMembers,
@@ -121,6 +120,7 @@ const SettingsScreen = ({
   const isMarketingManagerUser = isMarketingManager(currentUser);
   const [showDeleteAccount, setShowDeleteAccount] = useState(false);
   const [showBlockedUsers, setShowBlockedUsers] = useState(false);
+  const [showContact, setShowContact] = useState(false);
   const blockedUsers = useBlockedUsers();
   const [followingPreviewRows, setFollowingPreviewRows] = useState([]);
   const [elevateSlotWidth, setElevateSlotWidth] = useState(0);
@@ -144,24 +144,6 @@ const SettingsScreen = ({
       }
     } catch (e) {
       Alert.alert(titleHebrew, 'לא ניתן לפתוח את הקישור.');
-    }
-  };
-
-  const openContact = async () => {
-    const email = supportEmail && String(supportEmail).trim();
-    if (!email) {
-      Alert.alert('צור קשר', 'התוכן יהיה זמין בקרוב.');
-      return;
-    }
-    const mailto = `mailto:${email}`;
-    try {
-      await Linking.openURL(mailto);
-    } catch (e) {
-      if (Platform.OS === 'web' && typeof window !== 'undefined') {
-        window.location.href = mailto;
-      } else {
-        Alert.alert('צור קשר', email);
-      }
     }
   };
 
@@ -700,7 +682,7 @@ const SettingsScreen = ({
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.cardItem, styles.cardItemDivider]}
-            onPress={openContact}
+            onPress={() => setShowContact(true)}
             activeOpacity={0.8}>
             {renderChevron()}
             <View style={styles.cardItemTextWrap}>
@@ -788,6 +770,7 @@ const SettingsScreen = ({
         setTimeout(() => Alert.alert('החשבון נמחק', 'החשבון והתוכן שלך נמחקו.'), 400);
       }}
     />
+    <ContactModal visible={showContact} onClose={() => setShowContact(false)} />
     <BlockedUsersModal
       visible={showBlockedUsers}
       onClose={() => setShowBlockedUsers(false)}

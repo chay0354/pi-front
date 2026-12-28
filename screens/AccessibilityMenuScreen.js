@@ -19,7 +19,7 @@ import {
   stepFontScale,
 } from '../utils/accessibilityPrefs';
 
-const A11Y_EMAIL = 'info@pi2701.co.il';
+const A11Y_EMAIL = 'info@pi2701.com';
 
 const ToggleRow = ({label, description, value, onToggle, last = false}) => (
   <TouchableOpacity
