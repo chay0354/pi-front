@@ -126,6 +126,7 @@ import {
 import {
   resolveProfileDisplayName,
   resolveProfilePersonName,
+  resolveBrokerLicenseLabel,
   resolveProfileEmail,
   hasSeparateProfileAndCompanyLogo,
 } from '../utils/profileFields';
@@ -785,6 +786,7 @@ const UserProfileScreen = ({
           id: creatorId,
           name: name || null,
           person_name: resolveProfilePersonName(s, name),
+          brokerage_license_number: s.brokerage_license_number || null,
           email: s.email || null,
           business_address:
             s.business_address && String(s.business_address).trim()
@@ -1309,6 +1311,7 @@ const UserProfileScreen = ({
     : isPresentContactValue(displayEmail)
       ? String(displayEmail).trim()
       : '';
+  const contactLicense = resolveBrokerLicenseLabel(profileSubject);
   const contactWebsite = (() => {
     if (agencyContact) return agencyContact.website || '';
     const raw =
@@ -1388,6 +1391,7 @@ const UserProfileScreen = ({
     const lines = [
       ...contactPhones,
       contactEmail,
+      contactLicense,
       contactWebsite,
       isCompany || agencyContact ? contactAddress : null,
     ].filter(Boolean);
@@ -4279,11 +4283,28 @@ const UserProfileScreen = ({
                     </Text>
                   </TouchableOpacity>
                 ) : null}
+                {contactLicense ? (
+                  <View style={styles.contactDetailsRow}>
+                    <Image
+                      source={require('../assets/license-icon.png')}
+                      style={styles.contactDetailsIconImage}
+                      resizeMode="contain"
+                    />
+                    <Text
+                      style={[
+                        styles.contactDetailsLink,
+                        styles.contactDetailsPlainText,
+                      ]}>
+                      {contactLicense}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
               {showContactWebsite ||
               showContactAddress ||
               contactPhones.length > 0 ||
-              showContactEmail ? (
+              showContactEmail ||
+              contactLicense ? (
                 <TouchableOpacity
                   style={styles.contactDetailsCopyBtn}
                   onPress={copyContactDetails}>
@@ -5132,6 +5153,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textDecorationLine: 'underline',
     marginLeft: 8,
+  },
+  contactDetailsPlainText: {
+    textDecorationLine: 'none',
   },
   contactDetailsIconImage: {
     width: 24,

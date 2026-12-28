@@ -135,6 +135,19 @@ export function resolveProfilePersonName(user, headline = '') {
   );
 }
 
+/**
+ * "מתווך מורשה-<number>" line for פרטי התקשרות. Empty for anyone who is not a
+ * broker, or a broker with no license number saved.
+ */
+export function resolveBrokerLicenseLabel(user) {
+  const type = String(
+    user?.subscription_type || user?.subscriptionType || '',
+  ).toLowerCase();
+  if (type !== subscriptionTypes.broker) return '';
+  const number = String(user?.brokerage_license_number ?? '').trim();
+  return number ? `מתווך מורשה-${number}` : '';
+}
+
 /** Field key for the business / office name on the edit-profile form. */
 export function getProfileBusinessNameFieldKey(subscriptionType, user = null) {
   const t = String(subscriptionType || '').toLowerCase();
