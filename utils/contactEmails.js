@@ -2,7 +2,6 @@
 export const CONTACT_EMAILS = [
   'support@pi2701.com',
   'info@pi2701.com',
-  'finance@pi2701.com',
   'sales@pi2701.com',
   'partnerships@pi2701.com',
   'privacy@pi2701.com',
