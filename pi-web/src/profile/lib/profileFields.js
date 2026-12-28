@@ -331,3 +331,16 @@ export function applyProfilePhoneSync(payload, subscriptionType) {
   if (t === subscriptionTypes.broker && 'phone' in payload) payload.mobile_phone = payload.phone;
   return payload;
 }
+
+/**
+ * "מתווך מורשה-<number>" line for פרטי התקשרות. Empty for anyone who is not a
+ * broker, or a broker with no license number saved.
+ */
+export function resolveBrokerLicenseLabel(user) {
+  const type = String(
+    user?.subscription_type || user?.subscriptionType || '',
+  ).toLowerCase();
+  if (type !== subscriptionTypes.broker) return '';
+  const number = String(user?.brokerage_license_number ?? '').trim();
+  return number ? `מתווך מורשה-${number}` : '';
+}

@@ -770,6 +770,7 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
     const lines = [
       ...vm.contactPhones,
       vm.contactEmail,
+      vm.contactLicense,
       vm.contactWebsite,
       vm.isCompany || vm.agencyContact ? vm.contactAddress : null,
     ].filter(Boolean);
@@ -1334,7 +1335,7 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
   );
 
   const renderContactDetails = () => {
-    const hasAny = vm.showContactWebsite || vm.showContactAddress || vm.contactPhones.length > 0 || vm.showContactEmail;
+    const hasAny = vm.showContactWebsite || vm.showContactAddress || vm.contactPhones.length > 0 || vm.showContactEmail || !!vm.contactLicense;
     return (
       <section className={styles.contact}>
         <h3 className={styles.contactTitle}>פרטי התקשרות</h3>
@@ -1386,6 +1387,12 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
                 <img className={styles.contactIcon} src={asset('email-icon.png')} alt="" />
                 <span className={styles.contactLink}>{vm.contactEmail}</span>
               </a>
+            ) : null}
+            {vm.contactLicense ? (
+              <p className={styles.contactRow}>
+                <img className={styles.contactIcon} src={asset('license-icon.png')} alt="" />
+                <span className={styles.contactText}>{vm.contactLicense}</span>
+              </p>
             ) : null}
           </div>
           {hasAny ? (

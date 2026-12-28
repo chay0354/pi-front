@@ -23,7 +23,7 @@ import {
 } from './lib/listingGridCardFigma';
 import {isAdsListingRecord} from './lib/listingShape';
 import {isPostListingRecord} from './lib/pickTopViewedListingForProfile';
-import {hasSeparateProfileAndCompanyLogo, resolveProfileDisplayName, resolveProfilePersonName, resolveProfileEmail} from './lib/profileFields';
+import {hasSeparateProfileAndCompanyLogo, resolveProfileDisplayName, resolveProfilePersonName, resolveBrokerLicenseLabel, resolveProfileEmail} from './lib/profileFields';
 import {directContactPhones} from './lib/phoneLabels';
 import {
   getListingFeedAvatarUrl,
@@ -167,6 +167,7 @@ function toResolvedCreator(creatorId, s) {
     name: resolveProfileDisplayName(s, {fallback: ''}) || null,
     person_name: resolveProfilePersonName(s, resolveProfileDisplayName(s, {fallback: ''})),
     email: s.email || null,
+    brokerage_license_number: trimOrNull(s.brokerage_license_number),
     business_address: trimOrNull(s.business_address),
     company_website: trimOrNull(s.company_website),
     company_logo_url: trimOrNull(s.company_logo_url),
@@ -478,6 +479,7 @@ export function useUserProfile(user) {
     : isPresentContactValue(displayEmail)
       ? String(displayEmail).trim()
       : '';
+  const contactLicense = resolveBrokerLicenseLabel(profileSubject);
   const contactWebsite = (() => {
     if (agencyContact) return agencyContact.website || '';
     const raw = user?.company_website || user?.companyWebsite || resolvedCreator?.company_website || '';
@@ -989,6 +991,7 @@ export function useUserProfile(user) {
     showContactWebsite,
     showContactAddress,
     showContactEmail,
+    contactLicense,
     isRegularUserAccount,
     shouldShowFollowPlus,
     brokerAddress,

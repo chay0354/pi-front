@@ -535,6 +535,13 @@ button.contactRow {
   overflow-wrap: anywhere;
 }
 
+.contactText {
+  min-width: 0;
+  font-size: 18px;
+  color: var(--white-100);
+  overflow-wrap: anywhere;
+}
+
 .copyBtn {
   display: flex;
   align-self: flex-end;
