@@ -321,7 +321,8 @@ const SubscriptionFormScreen = ({
       pickImageForHorizontalCover();
       return;
     }
-    openHorizontalCropper(source);
+    // A second edit starts from the earlier result, as the card will show it.
+    openHorizontalCropper(directoryCover?.uri || source);
   };
 
   // Same in-app circle crop as company logo — not the system square editor.
@@ -1474,6 +1475,18 @@ const SubscriptionFormScreen = ({
       shape="rect"
       fit="cover"
       media={horizontalMedia}
+      initialCrop={horizontalMedia === 'video' ? directoryVideoCrop : null}
+      onUseFullImage={
+        horizontalMedia === 'image' &&
+        horizontalCropUri &&
+        horizontalCropUri === directoryCover?.uri &&
+        (profilePictureSourceUri || profilePicture?.uri)
+          ? () =>
+              setHorizontalCropUri(
+                profilePictureSourceUri || profilePicture?.uri,
+              )
+          : undefined
+      }
       frameWidth={directoryCardMediaFrame().width}
       frameHeight={directoryCardMediaFrame().height}
       onCancel={() => {

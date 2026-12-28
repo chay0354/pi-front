@@ -661,7 +661,9 @@ export async function prepareSubscriptionSubmitPayload(formData, files = {}) {
       delete outFiles.directoryCover;
     } else {
       try {
-        const uploaded = await uploadProfilePicture(outFiles.directoryCover);
+        const uploaded = await uploadProfilePicture(outFiles.directoryCover, {
+          keepFrame: true,
+        });
         if (uploaded?.url) {
           data.directory_cover_url = uploaded.url;
         }
@@ -885,8 +887,9 @@ export const submitSubscription = async (formData, files = {}) => {
  * @param {Object} file - { uri, type, name }
  * @returns {Promise<{ success: boolean, url: string }>}
  */
-export const uploadProfilePicture = async (file) => {
-  const url = `${apiBase()}/api/upload-profile-pic`;
+/** keepFrame: store the picture exactly as framed, dark edges included (horizontal view). */
+export const uploadProfilePicture = async (file, {keepFrame = false} = {}) => {
+  const url = `${apiBase()}/api/upload-profile-pic${keepFrame ? '?keepFrame=1' : ''}`;
   if (isNativeMobile && file?.uri) {
     const response = await uploadNativeMultipart(url, file, 'profilePicture');
     const data = await response.json();
