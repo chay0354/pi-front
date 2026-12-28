@@ -27,6 +27,7 @@ import {
   subscriptionTypes,
   isB2BSubscriptionType,
   getProfessionalSpecializationsForTypes,
+  isTeamMarketerUnderManager,
   usesOrgLogoAsAvatar,
 } from '../utils/constant';
 import {
@@ -74,16 +75,16 @@ const EditProfileScreen = ({onClose, onSaved}) => {
   const subTypeLower = String(type).toLowerCase();
   /** Company + משווק: logo only — no separate profile photo or video. */
   const logoOnlyProfile = usesOrgLogoAsAvatar(subTypeLower);
-  const canEditProfilePhoto = !logoOnlyProfile;
+  /** An agency's marketer: own photo on top, the agency's logo in the contact details. */
+  const isAgencyMember = isTeamMarketerUnderManager(currentUser);
+  const canEditProfilePhoto = !logoOnlyProfile || isAgencyMember;
   const canEditHorizontalCover =
     subTypeLower === subscriptionTypes.broker ||
     subTypeLower === subscriptionTypes.professional;
   const canEditProfileVideo =
     isB2BSubscriptionType(subTypeLower) && !logoOnlyProfile;
-  const canEditCompanyLogo = canEditSeparateCompanyLogo(
-    subTypeLower,
-    currentUser,
-  );
+  const canEditCompanyLogo =
+    !isAgencyMember && canEditSeparateCompanyLogo(subTypeLower, currentUser);
   const businessNameFieldKey = getProfileBusinessNameFieldKey(type, currentUser);
 
   const fields = useMemo(
