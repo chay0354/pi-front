@@ -4199,6 +4199,8 @@ const styles = StyleSheet.create({
   },
   signupHoldOverlay: {
     backgroundColor: '#1e1d27',
+    // Android draws elevated buttons of the screen underneath above a flat view.
+    elevation: 9999,
   },
   termsGateOverlay: {
     position: 'absolute',

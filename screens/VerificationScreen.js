@@ -245,7 +245,7 @@ const VerificationScreen = ({
       Alert.alert(
         'קופון הופעל',
         bonusMonths > 0
-          ? `החשבון שלך הוארך ב-${bonusMonths} חודשים נוספים — סה"כ ${totalMonths} חודשי שימוש`
+          ? `המנוי שלך הוארך ב-${bonusMonths} חודשים נוספים — סה"כ ${totalMonths} חודשי שימוש`
           : 'הקופון הופעל בהצלחה',
       );
     } catch (error) {
