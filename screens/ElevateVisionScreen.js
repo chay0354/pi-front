@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   Linking,
+  Platform,
   useWindowDimensions,
 } from 'react-native';
 import {LinearGradient} from 'expo-linear-gradient';
@@ -14,23 +15,14 @@ import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useVideoPlayer, VideoView} from 'expo-video';
 import StreamTour from '../components/StreamTour';
+import {
+  ELEVATE_PROMO_FALLBACK_URL,
+  ELEVATE_PROMO_POSTER_URL,
+  ELEVATE_PROMO_VIDEO_URL,
+} from '../utils/elevatePromo';
 
 /** Partner page: Elevate Vision (virtual tours). Opened from the Settings menu. */
 export const ELEVATE_VISION_URL = 'https://elevatevision.co.il/he/#contact';
-/**
- * Promo video, kept on the pi-front `media-assets` branch and served by jsDelivr
- * (pinned commits so the CDN cache never goes stale):
- * HLS (360p + 720p, 4 s segments) so it starts fast on cellular; the 14 MB 960p
- * MP4 if HLS fails; GitHub raw as the last resort.
- */
-const EV_MEDIA = 'https://cdn.jsdelivr.net/gh/chay0354/pi-front@78a438546471f40ed0e8e5f9092c8d4d850edc8d/elevatevision';
-export const ELEVATE_VISION_VIDEO_URL = `${EV_MEDIA}/promo.mp4`;
-export const ELEVATE_VISION_VIDEO_FALLBACKS = [
-  'https://cdn.jsdelivr.net/gh/chay0354/pi-front@932451b81c912d5cb59b7f514ab5204722ad7248/elevatevision/promo.mp4',
-  'https://raw.githubusercontent.com/chay0354/pi-front/media-assets/elevatevision/promo.mp4',
-];
-export const ELEVATE_VISION_POSTER_URL = `${EV_MEDIA}/poster.jpg`;
-
 /** Sample tour, "Three Towers": streamed live. Same link as pi-web/src/partners/elevateVision.js. */
 const SAMPLE_TOUR_URL = 'https://share.streampixel.io/6b328b673021efdb2b8ba046';
 const SAMPLE_TOUR_COVER = require('../assets/elevatevision/three-towers.jpg');
@@ -52,45 +44,57 @@ const PromoVideo = ({uri, width, paused}) => {
     p.play();
   });
   const [showPoster, setShowPoster] = useState(true);
-  const fallbackIndexRef = useRef(0);
+  const pausedRef = useRef(false);
+  const triedFallbackRef = useRef(false);
   useEffect(() => {
     const statusSub = player.addListener('statusChange', ({status}) => {
       if (status !== 'error') return;
-      const next = ELEVATE_VISION_VIDEO_FALLBACKS[fallbackIndexRef.current];
-      if (!next) return;
-      fallbackIndexRef.current += 1;
+      if (triedFallbackRef.current) return;
+      triedFallbackRef.current = true;
       try {
-        player.replace({uri: next});
+        player.replace({uri: ELEVATE_PROMO_FALLBACK_URL});
         player.play();
       } catch (_) {}
     });
     const playingSub = player.addListener('playingChange', ({isPlaying}) => {
       if (isPlaying) setShowPoster(false);
     });
+    let timer;
+    if (Platform.OS === 'web') {
+      // Browsers: play() before the <video> is on the page does nothing, and
+      // sound may be refused. Try with sound, then muted.
+      player.play();
+      timer = setTimeout(() => {
+        if (player.playing || pausedRef.current) return;
+        player.muted = true;
+        player.play();
+      }, 1500);
+    }
     return () => {
+      clearTimeout(timer);
       statusSub.remove();
       playingSub.remove();
     };
   }, [player]);
   // The promo has sound; it must not play under the tour.
   useEffect(() => {
+    pausedRef.current = paused;
     if (paused) player.pause();
   }, [paused, player]);
   return (
     <View style={[styles.videoFrame, {width, height: (width * 9) / 16}]}>
       <VideoView
         player={player}
-        style={StyleSheet.absoluteFill}
+        style={styles.video}
         contentFit="cover"
         nativeControls
         allowsFullscreen
       />
       {showPoster ? (
         <Image
-          source={{uri: ELEVATE_VISION_POSTER_URL}}
-          style={StyleSheet.absoluteFill}
+          source={{uri: ELEVATE_PROMO_POSTER_URL}}
+          style={[StyleSheet.absoluteFill, styles.poster]}
           resizeMode="cover"
-          pointerEvents="none"
         />
       ) : null}
     </View>
@@ -129,9 +133,7 @@ const ElevateVisionScreen = ({onClose}) => {
           accessibilityLabel="Elevate Vision"
         />
 
-        {ELEVATE_VISION_VIDEO_URL ? (
-          <PromoVideo uri={ELEVATE_VISION_VIDEO_URL} width={contentWidth} paused={tourOpened} />
-        ) : null}
+        <PromoVideo uri={ELEVATE_PROMO_VIDEO_URL} width={contentWidth} paused={tourOpened} />
 
         <View style={[styles.textBlock, {width: contentWidth}]}>
           <Text style={styles.title}>סיור וירטואלי לנכס שלכם</Text>
@@ -186,6 +188,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
   },
+  video: {width: '100%', height: '100%'},
+  poster: {pointerEvents: 'none'},
   textBlock: {gap: 12},
   tourBlock: {gap: 16, alignItems: 'center'},
   title: {
