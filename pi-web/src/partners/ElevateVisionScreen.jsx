@@ -4,7 +4,7 @@ import {SvgImage} from '../profile/ProfileParts';
 import {HERO_NAV_BACK_XML} from '../profile/lib/heroNavFigmaIcons';
 import logo from '../assets/elevatevision/logo_white.png';
 import poster from '../assets/elevatevision/promo-poster.webp';
-import PanoramaTour from './PanoramaTour';
+import StreamTour from './StreamTour';
 import {
   ELEVATE_AUDIENCE,
   ELEVATE_CONTACT_URL,
@@ -37,8 +37,7 @@ function LineIcon({name, size = 26}) {
 }
 
 /** Opens with sound, like the app's screen; the browser may only allow it muted. */
-function PromoVideo() {
-  const ref = useRef(null);
+function PromoVideo({videoRef: ref}) {
   const [source, setSource] = useState(0);
   useEffect(() => {
     const video = ref.current;
@@ -49,7 +48,7 @@ function PromoVideo() {
       video.muted = true;
       video.play().catch(() => {});
     });
-  }, [source]);
+  }, [ref, source]);
   return (
     <video
       ref={ref}
@@ -109,6 +108,7 @@ function PhoneRow({onContact}) {
 /** Elevate Vision's ad, laid out like a company project ad: details on the right, media on the left. */
 export default function ElevateVisionScreen({onClose}) {
   const backRef = useRef(null);
+  const promoRef = useRef(null);
   useEffect(() => {
     backRef.current?.focus({preventScroll: true});
     track('partner_ad_opened', {partner: 'elevate_vision'});
@@ -122,6 +122,11 @@ export default function ElevateVisionScreen({onClose}) {
   }, [onClose]);
 
   const contact = channel => () => track('partner_contact_clicked', {partner: 'elevate_vision', channel});
+
+  const onTourStart = () => {
+    promoRef.current?.pause(); // it has sound
+    track('partner_tour_started', {partner: 'elevate_vision'});
+  };
 
   return (
     <div className={styles.screen} dir="rtl" role="dialog" aria-modal="true" aria-label="Elevate Vision">
@@ -176,9 +181,9 @@ export default function ElevateVisionScreen({onClose}) {
           </div>
         </aside>
         <main className={styles.main}>
-          <PromoVideo />
+          <PromoVideo videoRef={promoRef} />
           <h2 className={styles.tourTitle}>סיור לדוגמה</h2>
-          <PanoramaTour tour={ELEVATE_TOUR} title="סיור וירטואלי לדוגמה" />
+          <StreamTour tour={ELEVATE_TOUR} title="סיור וירטואלי לדוגמה" onStart={onTourStart} />
           <div className={styles.ctaRow}>
             <CreateTourLink place="under_tour" />
           </div>

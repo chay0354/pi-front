@@ -1,8 +1,5 @@
 /** Elevate Vision, the virtual-tour partner: links, media and copy for the home card and its ad screen. */
-import scene1 from '../assets/elevatevision/tour/scene1.webp';
-import scene2 from '../assets/elevatevision/tour/scene2.webp';
-import scene3 from '../assets/elevatevision/tour/scene3.webp';
-import scene4 from '../assets/elevatevision/tour/scene4.webp';
+import tourCover from '../assets/elevatevision/three-towers.webp';
 
 /** Same landing point as the app's Elevate Vision screen. */
 export const ELEVATE_CONTACT_URL = 'https://elevatevision.co.il/he/#contact';
@@ -18,28 +15,10 @@ export const ELEVATE_VIDEO_SOURCES = [
   'https://raw.githubusercontent.com/chay0354/pi-front/media-assets/elevatevision/promo.mp4',
 ];
 
-/** Elevate Vision's own sample tour (from elevatevision.co.il/he/expertise/3d-tours). */
+/** Sample tour, "Three Towers": streamed live. Same link as the app's screens/ElevateVisionScreen.js. */
 export const ELEVATE_TOUR = {
-  first: 'living',
-  scenes: [
-    {
-      id: 'living',
-      label: 'סלון ומטבח',
-      image: scene1,
-      hotSpots: [{pitch: -13.55, yaw: -132.33, to: 'pool'}],
-    },
-    {
-      id: 'pool',
-      label: 'מרפסת ובריכה',
-      image: scene2,
-      hotSpots: [
-        {pitch: -6.24, yaw: -34.8, to: 'beach'},
-        {pitch: -10.26, yaw: 121.79, to: 'living'},
-      ],
-    },
-    {id: 'beach', label: 'החוף', image: scene3, hotSpots: [{pitch: 14.02, yaw: 97.51, to: 'pool'}]},
-    {id: 'air', label: 'מבט מהאוויר', image: scene4, pitch: -12, hotSpots: []},
-  ],
+  url: 'https://share.streampixel.io/6b328b673021efdb2b8ba046',
+  cover: tourCover,
 };
 
 export const ELEVATE_FEATURES = [
