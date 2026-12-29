@@ -1678,6 +1678,9 @@ function App() {
                       },
                     });
                   }}
+                  onOpenElevateVision={() =>
+                    setCurrentScreen(screenName.elevateVision)
+                  }
                   onOpenStoryProfile={openUserProfileFromStoryRing}
                   reopenAi={piAiReopen}
                   aiSnapshot={piAiReopen ? piAiSnapshot : null}
@@ -3132,7 +3135,7 @@ function App() {
             )}
             {currentScreen === screenName.elevateVision && (
               <ElevateVisionScreen
-                onClose={() => setCurrentScreen(screenName.settings)}
+                onClose={() => goBack(screenName.settings)}
               />
             )}
             {currentScreen === screenName.piInfo && (
