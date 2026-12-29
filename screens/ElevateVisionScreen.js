@@ -17,6 +17,7 @@ import {useVideoPlayer, VideoView} from 'expo-video';
 import StreamTour from '../components/StreamTour';
 import {
   ELEVATE_PROMO_FALLBACK_URL,
+  ELEVATE_PROMO_HLS_URL,
   ELEVATE_PROMO_POSTER_URL,
   ELEVATE_PROMO_VIDEO_URL,
 } from '../utils/elevatePromo';
@@ -133,7 +134,9 @@ const ElevateVisionScreen = ({onClose}) => {
           accessibilityLabel="Elevate Vision"
         />
 
-        <PromoVideo uri={ELEVATE_PROMO_VIDEO_URL} width={contentWidth} paused={tourOpened} />
+        <PromoVideo uri={
+              Platform.OS === 'web' ? ELEVATE_PROMO_VIDEO_URL : ELEVATE_PROMO_HLS_URL
+            } width={contentWidth} paused={tourOpened} />
 
         <View style={[styles.textBlock, {width: contentWidth}]}>
           <Text style={styles.title}>סיור וירטואלי לנכס שלכם</Text>

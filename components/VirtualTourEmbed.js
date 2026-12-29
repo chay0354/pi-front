@@ -12,7 +12,12 @@ import {
 } from 'react-native';
 import {WebView} from 'react-native-webview';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {normalizeVirtualTourUrl, virtualTourEmbedUrl} from '../utils/virtualTour';
+import StreamTour from './StreamTour';
+import {
+  isStreamedTourUrl,
+  normalizeVirtualTourUrl,
+  virtualTourEmbedUrl,
+} from '../utils/virtualTour';
 
 const PREVIEW_HEIGHT = 230;
 /** Players (YouTube/Vimeo/Drive) need a real https origin when wrapped in an iframe. */
@@ -76,12 +81,37 @@ function TourWebView({embedUrl, style, scrollEnabled}) {
 }
 
 /** Company project visualization / 3D tour: inline preview + full-screen viewer. */
-export default function VirtualTourEmbed({url, containerStyle}) {
+export default function VirtualTourEmbed({url, coverUrl, containerStyle, onOpen, onClose}) {
   const insets = useSafeAreaInsets();
   const [fullScreen, setFullScreen] = useState(false);
+  const [width, setWidth] = useState(0);
   const tourUrl = normalizeVirtualTourUrl(url);
   const embedUrl = virtualTourEmbedUrl(url);
   if (!tourUrl || !embedUrl) return null;
+
+  if (isStreamedTourUrl(url)) {
+    return (
+      <View
+        style={containerStyle}
+        onLayout={e => setWidth(e.nativeEvent.layout.width)}>
+        <Text style={styles.title}>סיור וירטואלי</Text>
+        {width > 0 ? (
+          <StreamTour
+            url={embedUrl}
+            cover={
+              coverUrl
+                ? {uri: coverUrl}
+                : require('../assets/elevatevision/three-towers.jpg')
+            }
+            title="סיור וירטואלי"
+            width={width}
+            onOpen={onOpen}
+            onClose={onClose}
+          />
+        ) : null}
+      </View>
+    );
+  }
 
   const openExternal = () => {
     Linking.openURL(tourUrl).catch(() => {});

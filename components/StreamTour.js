@@ -54,14 +54,17 @@ function StreamPlayer({url, title}) {
  * Every open player holds a paid streaming slot, so it exists only while the
  * viewer is open: closing unmounts it, which disconnects the stream.
  */
-export default function StreamTour({url, cover, title, width, onOpen}) {
+export default function StreamTour({url, cover, title, width, onOpen, onClose}) {
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const start = () => {
     onOpen?.();
     setOpen(true);
   };
-  const close = () => setOpen(false);
+  const close = () => {
+    setOpen(false);
+    onClose?.();
+  };
 
   return (
     <>
