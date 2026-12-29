@@ -13,6 +13,7 @@ import {LinearGradient} from 'expo-linear-gradient';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useVideoPlayer, VideoView} from 'expo-video';
+import StreamTour from '../components/StreamTour';
 
 /** Partner page: Elevate Vision (virtual tours). Opened from the Settings menu. */
 export const ELEVATE_VISION_URL = 'https://elevatevision.co.il/he/#contact';
@@ -30,10 +31,14 @@ export const ELEVATE_VISION_VIDEO_FALLBACKS = [
 ];
 export const ELEVATE_VISION_POSTER_URL = `${EV_MEDIA}/poster.jpg`;
 
+/** Sample tour, "Three Towers": streamed live. Same link as pi-web/src/partners/elevateVision.js. */
+const SAMPLE_TOUR_URL = 'https://share.streampixel.io/6b328b673021efdb2b8ba046';
+const SAMPLE_TOUR_COVER = require('../assets/elevatevision/three-towers.jpg');
+
 const LOGO = require('../assets/elevatevision/logo_white.png');
 const LOGO_RATIO = 444 / 153;
 
-const PromoVideo = ({uri, width}) => {
+const PromoVideo = ({uri, width, paused}) => {
   const player = useVideoPlayer({uri}, p => {
     p.loop = true;
     p.muted = false; // owner: opens with sound
@@ -67,6 +72,10 @@ const PromoVideo = ({uri, width}) => {
       playingSub.remove();
     };
   }, [player]);
+  // The promo has sound; it must not play under the tour.
+  useEffect(() => {
+    if (paused) player.pause();
+  }, [paused, player]);
   return (
     <View style={[styles.videoFrame, {width, height: (width * 9) / 16}]}>
       <VideoView
@@ -92,6 +101,7 @@ const ElevateVisionScreen = ({onClose}) => {
   const insets = useSafeAreaInsets();
   const {width: windowWidth} = useWindowDimensions();
   const contentWidth = Math.min(windowWidth - 40, 420);
+  const [tourOpened, setTourOpened] = useState(false);
   const logoWidth = Math.round(Math.min(contentWidth * 0.5, 190));
 
   return (
@@ -120,7 +130,7 @@ const ElevateVisionScreen = ({onClose}) => {
         />
 
         {ELEVATE_VISION_VIDEO_URL ? (
-          <PromoVideo uri={ELEVATE_VISION_VIDEO_URL} width={contentWidth} />
+          <PromoVideo uri={ELEVATE_VISION_VIDEO_URL} width={contentWidth} paused={tourOpened} />
         ) : null}
 
         <View style={[styles.textBlock, {width: contentWidth}]}>
@@ -131,6 +141,17 @@ const ElevateVisionScreen = ({onClose}) => {
             שלכם מטיילים בנכס מכל מקום ובכל שעה, מרגישים את החללים ומגיעים לפגישה
             כשהם כבר יודעים מה הם רוצים.
           </Text>
+        </View>
+
+        <View style={styles.tourBlock}>
+          <Text style={styles.title}>סיור לדוגמה</Text>
+          <StreamTour
+            url={SAMPLE_TOUR_URL}
+            cover={SAMPLE_TOUR_COVER}
+            title="סיור לדוגמה"
+            width={contentWidth}
+            onOpen={() => setTourOpened(true)}
+          />
         </View>
 
         <TouchableOpacity
@@ -166,6 +187,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.12)',
   },
   textBlock: {gap: 12},
+  tourBlock: {gap: 16, alignItems: 'center'},
   title: {
     fontSize: 22,
     fontFamily: 'Rubik-SemiBold',
