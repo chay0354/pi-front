@@ -8,11 +8,13 @@ export const ELEVATE_PHONE = '+972529116939';
 export const ELEVATE_PHONE_LABEL = '052-911-6939';
 export const ELEVATE_EMAIL = 'info@elevatevision.co.il';
 
-/** The promo lives on the pi-front `media-assets` branch; the commit is pinned so the CDN copy never goes stale. */
+/**
+ * The promo, "Three Towers" with Hebrew subtitles (website only; the app plays an older one).
+ * It lives on the pi-front `media-assets` branch; the commit is pinned so the CDN copy never goes stale.
+ */
 export const ELEVATE_VIDEO_SOURCES = [
-  'https://cdn.jsdelivr.net/gh/chay0354/pi-front@9df7fc15840e6ae6c703dd57653ef6f1f9b33653/elevatevision/promo-720.mp4',
-  'https://cdn.jsdelivr.net/gh/chay0354/pi-front@78a438546471f40ed0e8e5f9092c8d4d850edc8d/elevatevision/promo.mp4',
-  'https://raw.githubusercontent.com/chay0354/pi-front/media-assets/elevatevision/promo.mp4',
+  'https://cdn.jsdelivr.net/gh/chay0354/pi-front@dadcb4c7094463aa99b43311f3967c9f84cad519/elevatevision/three-towers-540.mp4',
+  'https://raw.githubusercontent.com/chay0354/pi-front/dadcb4c7094463aa99b43311f3967c9f84cad519/elevatevision/three-towers-540.mp4',
 ];
 
 /** Sample tour, "Three Towers": streamed live. Same link as the app's screens/ElevateVisionScreen.js. */
