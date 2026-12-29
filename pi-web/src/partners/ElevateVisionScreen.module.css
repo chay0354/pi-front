@@ -69,6 +69,12 @@
   padding: 20px;
 }
 
+/* While the tour has the keyboard, only the tour moves. The gutter keeps the width. */
+.mainLocked {
+  overflow-y: hidden;
+  scrollbar-gutter: stable;
+}
+
 .aside > *,
 .main > * {
   flex-shrink: 0;

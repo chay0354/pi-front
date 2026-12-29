@@ -109,6 +109,7 @@ function PhoneRow({onContact}) {
 export default function ElevateVisionScreen({onClose}) {
   const backRef = useRef(null);
   const promoRef = useRef(null);
+  const [tourActive, setTourActive] = useState(false);
   useEffect(() => {
     backRef.current?.focus({preventScroll: true});
     track('partner_ad_opened', {partner: 'elevate_vision'});
@@ -180,10 +181,10 @@ export default function ElevateVisionScreen({onClose}) {
             </a>
           </div>
         </aside>
-        <main className={styles.main}>
+        <main className={tourActive ? `${styles.main} ${styles.mainLocked}` : styles.main}>
           <PromoVideo videoRef={promoRef} />
           <h2 className={styles.tourTitle}>סיור לדוגמה</h2>
-          <StreamTour tour={ELEVATE_TOUR} title="סיור וירטואלי לדוגמה" onStart={onTourStart} />
+          <StreamTour tour={ELEVATE_TOUR} title="סיור וירטואלי לדוגמה" onStart={onTourStart} onActive={setTourActive} />
           <div className={styles.ctaRow}>
             <CreateTourLink place="under_tour" />
           </div>
