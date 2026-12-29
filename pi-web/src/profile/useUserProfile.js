@@ -574,7 +574,7 @@ export function useUserProfile(user) {
       const posterUri =
         muxThumbnailUri(videoUri, {time: 0, width: 720}) || resolveFeedVideoPosterUri(lastAd) || stills[0]?.uri || null;
       return [
-        {uri: videoUri, isVideo: true, posterUri},
+        {uri: videoUri, fallbackUri: String(lastAd.video_url || '').trim(), isVideo: true, posterUri},
         ...stills.filter(s => String(s.uri || '').trim() !== String(videoUri).trim()),
       ];
     }

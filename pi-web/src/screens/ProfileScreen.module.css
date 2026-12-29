@@ -1382,6 +1382,17 @@ button.contactRow {
   text-decoration: underline;
 }
 
+/* The Elevate Vision page's player, at this page's size. */
+.streamTour > :last-child {
+  border-radius: 12px;
+}
+
+.streamTour > button > span {
+  gap: 10px;
+  padding: 11px 22px;
+  font-size: 17px;
+}
+
 .constructionTitle {
   margin-bottom: 14px;
   font-size: 17px;

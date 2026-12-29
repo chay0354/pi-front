@@ -32,7 +32,8 @@ import {
   formatReviewDate,
 } from '../profile/ProfileSubviews';
 import {categoryImages} from '../profile/lib/constant';
-import {listingVirtualTourUrl, normalizeVirtualTourUrl, virtualTourEmbedUrl} from '../publish/lib/virtualTour';
+import {isStreamedTourUrl, listingVirtualTourUrl, normalizeVirtualTourUrl, virtualTourEmbedUrl} from '../publish/lib/virtualTour';
+import StreamTour from '../partners/StreamTour';
 import {
   HERO_NAV_BACK_XML,
   HERO_NAV_HEART_XML,
@@ -48,6 +49,7 @@ import {
   reviewHasStarRating,
 } from '../profile/lib/listingGridCardFigma';
 import {getPiReviewStarSource} from '../profile/lib/piRatingBadgeAssets';
+import {attachPlayback} from '../profile/lib/attachPlayback';
 import {isAdsListingRecord} from '../profile/lib/listingShape';
 import CompanyReportScreen from '../profile/CompanyReportScreen';
 import {listingAdProfilePayload, useProfileNav} from '../profile/navigation';
@@ -260,6 +262,9 @@ function playWithSound(video) {
 
 function HeroVideo({slide, active, muted}) {
   const ref = useRef(null);
+  // Mux streams need hls.js in browsers that can't play them; the uploaded file is the fallback.
+  useEffect(() => attachPlayback(ref.current, slide.uri, {fallback: slide.fallbackUri}), [slide.uri, slide.fallbackUri]);
+  const [loaded, setLoaded] = useState(0);
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
@@ -273,7 +278,7 @@ function HeroVideo({slide, active, muted}) {
       video.muted = true;
       video.play().catch(() => {});
     });
-  }, [active, muted, slide.uri]);
+  }, [active, muted, slide.uri, loaded]);
   return (
     <>
       {slide.posterUri ? (
@@ -282,7 +287,7 @@ function HeroVideo({slide, active, muted}) {
       <video
         ref={ref}
         className={styles.heroMedia}
-        src={slide.uri}
+        onLoadedData={() => setLoaded(n => n + 1)}
         poster={slide.posterUri || undefined}
         loop
         playsInline
@@ -367,6 +372,29 @@ function FeatureChips({features, keyPrefix}) {
 }
 
 /** Company project visualization / 3D tour (general_details.virtual_tour_url). */
+/** Stops everything around `el` from scrolling; returns the undo. */
+function lockScrollAround(el) {
+  const locked = [];
+  for (let node = el?.parentElement; node; node = node.parentElement) {
+    if (node !== document.documentElement && !/auto|scroll/.test(getComputedStyle(node).overflowY)) continue;
+    locked.push([node, node.style.overflow]);
+    node.style.overflow = 'hidden';
+  }
+  return () => locked.forEach(([node, value]) => (node.style.overflow = value));
+}
+
+function StreamedTour({url, cover, onStart}) {
+  const ref = useRef(null);
+  const [active, setActive] = useState(false);
+  useEffect(() => (active ? lockScrollAround(ref.current) : undefined), [active]);
+  return (
+    <div className={`${styles.tour} ${styles.streamTour}`} ref={ref}>
+      <p className={styles.constructionTitle}>סיור וירטואלי</p>
+      <StreamTour tour={{url, cover}} title="סיור וירטואלי" onStart={onStart} onActive={setActive} />
+    </div>
+  );
+}
+
 function VirtualTour({url}) {
   const frameRef = useRef(null);
   const tourUrl = normalizeVirtualTourUrl(url);
@@ -604,6 +632,9 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
   const mainRef = useRef(null);
   const [subview, setSubview] = useState(null);
   const [heroIndex, setHeroIndex] = useState(0);
+  // The ad's video stops when the tour starts; choosing a picture or video brings it back.
+  const [tourStarted, setTourStarted] = useState(false);
+  useEffect(() => setTourStarted(false), [heroIndex]);
   const [heroMuted, setHeroMuted] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(null);
   const [selectedRating, setSelectedRating] = useState(0);
@@ -934,7 +965,7 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
               {vm.lastAdImages.map((slide, i) => (
                 <div key={slide.isVideo ? `video-${i}` : `img-${i}-${slide.uri}`} className={styles.heroSlide}>
                   {slide.isVideo ? (
-                    <HeroVideo slide={slide} active={screenActive && i === heroIndex} muted={heroMuted} />
+                    <HeroVideo slide={slide} active={screenActive && !tourStarted && i === heroIndex} muted={heroMuted} />
                   ) : (
                     <>
                       <img className={styles.heroBlur} src={slide.uri} alt="" onError={hideBrokenImage} />
@@ -1170,7 +1201,16 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
       {vm.isCompany && listingVirtualTourUrl(lastAd) ? (
         <>
           <span className={styles.adDividerWide} />
-          <VirtualTour url={listingVirtualTourUrl(lastAd)} />
+          {isStreamedTourUrl(listingVirtualTourUrl(lastAd)) ? (
+            <StreamedTour
+              key={lastAd.id}
+              url={listingVirtualTourUrl(lastAd)}
+              cover={lastAd.main_image_url}
+              onStart={() => setTourStarted(true)}
+            />
+          ) : (
+            <VirtualTour url={listingVirtualTourUrl(lastAd)} />
+          )}
         </>
       ) : null}
     </>

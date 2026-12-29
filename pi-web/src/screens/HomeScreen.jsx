@@ -20,6 +20,7 @@ import StoryScreen from '../home/StoryScreen';
 import {directoryProfilePayload, featuredProjectProfilePayload, useProfileNav} from '../profile/navigation';
 import {AppDownloadQr} from '../promo/AppDownloadQr';
 import {FEATURED_AD_MS, FEATURED_APP_ADS} from '../promo/appDownload';
+import {listingVirtualTourUrl} from '../publish/lib/virtualTour';
 import {hasSeenPiPromo, markPiPromoSeen} from '../promo/piPromo';
 import {attachPlayback} from '../profile/lib/attachPlayback';
 import {isReduceMotion} from '../a11y/prefs';
@@ -405,7 +406,7 @@ function FeaturedProject({projects: featured, onOpen, onOpenProject, active, qrO
                 className={styles.projectLink}
                 onClick={() => (project ? onOpenProject(project) : onOpen())}
                 dir="rtl">
-                צפו בפרויקט
+                {listingVirtualTourUrl(project.raw) ? 'התנסו בסיור וירטואלי של הפרויקט' : 'צפו בפרויקט'}
               </button>
             </div>
           )}

@@ -80,3 +80,8 @@ export function withVirtualTourField(fields) {
   if (at < 0) return [...list, field];
   return [...list.slice(0, at), field, ...list.slice(at)];
 }
+
+/** Live-streamed tours: every open player holds a paid slot, so they start on a click only. */
+export function isStreamedTourUrl(input) {
+  return /^https:\/\/share\.streampixel\.io\//i.test(normalizeVirtualTourUrl(input) || '');
+}
