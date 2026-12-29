@@ -9,7 +9,7 @@ export const ELEVATE_PHONE_LABEL = '052-911-6939';
 export const ELEVATE_EMAIL = 'info@elevatevision.co.il';
 
 /**
- * The promo, "Three Towers" with Hebrew subtitles (website only; the app plays an older one).
+ * The promo, "Three Towers" with Hebrew subtitles. Same video as the app's utils/elevatePromo.js.
  * It lives on the pi-front `media-assets` branch; the commit is pinned so the CDN copy never goes stale.
  */
 export const ELEVATE_VIDEO_SOURCES = [
