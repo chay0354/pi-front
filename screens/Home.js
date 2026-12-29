@@ -50,7 +50,7 @@ import {
   isPiPromoListing,
   markPiPromoSeen,
 } from '../utils/piPromo';
-import {ELEVATE_HOME_AD, isElevateHomeAd} from '../utils/elevatePromo';
+import {listingVirtualTourUrl} from '../utils/virtualTour';
 import {
   cappedMuxUri,
   muxThumbnailUri,
@@ -104,8 +104,6 @@ const pickRandomCompanyProjectListing = (listings, excludeId = null) => {
   return pool[Math.floor(Math.random() * pool.length)] || null;
 };
 
-const ELEVATE_LOGO = require('../assets/elevatevision/logo_white.png');
-
 const filterCompanyVideoListings = listings =>
   (Array.isArray(listings) ? listings : []).filter(
     listing =>
@@ -117,7 +115,7 @@ const filterCompanyVideoListings = listings =>
 async function readFeatureAdRotationState() {
   try {
     const raw = await AsyncStorage.getItem(HOME_FEATURE_AD_STATE_KEY);
-    if (!raw) return {listingId: null, playCount: 0, elevateLast: false};
+    if (!raw) return {listingId: null, playCount: 0};
     const parsed = JSON.parse(raw);
     // Prefer playCount (video loops). Fall back to legacy viewCount.
     const playCount = Math.max(
@@ -128,10 +126,9 @@ async function readFeatureAdRotationState() {
       listingId:
         parsed?.listingId != null ? String(parsed.listingId) : null,
       playCount,
-      elevateLast: parsed?.elevateLast === true,
     };
   } catch {
-    return {listingId: null, playCount: 0, elevateLast: false};
+    return {listingId: null, playCount: 0};
   }
 }
 
@@ -142,7 +139,6 @@ async function writeFeatureAdRotationState(state) {
       JSON.stringify({
         listingId: state?.listingId != null ? String(state.listingId) : null,
         playCount: Math.max(0, Number(state?.playCount) || 0),
-        elevateLast: state?.elevateLast === true,
       }),
     );
   } catch {
@@ -152,7 +148,6 @@ async function writeFeatureAdRotationState(state) {
 
 const resolveFeatureProjectVideoMedia = listing => {
   if (!listing) return null;
-  if (isElevateHomeAd(listing)) return listing.media;
   const videoUri = firstVideoUrl(listing);
   if (!videoUri) return null;
   // Same Mux path as TikTok feed: capped HLS + first-frame poster. In the app
@@ -256,7 +251,6 @@ const Home = ({
   onOpenProfessionalsDirectory,
   onOpenUserProfile,
   onOpenFeatureListing,
-  onOpenElevateVision,
   onOpenStoryProfile,
   carouselCategoryId = DEFAULT_HOME_CAROUSEL_CATEGORY_ID,
   reopenAi = false,
@@ -387,38 +381,17 @@ const Home = ({
       const stored = await readFeatureAdRotationState();
       if (visitId !== featureAdVisitRef.current) return;
 
-      let listingId = stored.listingId;
-      const currentMissing =
-        listingId &&
-        !candidates.some(item => String(item.id) === String(listingId));
-      const shouldRotate = forceRotate || currentMissing;
-
+      // A different project on every visit. The last one shown is kept, so the
+      // next visit moves on even when its video was not watched to the end.
       let picked = promo;
-      if (picked) {
-        listingId = String(picked.id);
-      } else if (!shouldRotate && listingId) {
-        picked =
-          candidates.find(item => String(item.id) === String(listingId)) ||
-          null;
-      }
       if (!picked) {
-        picked = pickRandomCompanyProjectListing(
-          candidates,
-          shouldRotate ? listingId : null,
-        );
-        listingId = picked?.id != null ? String(picked.id) : null;
+        picked = pickRandomCompanyProjectListing(candidates, stored.listingId);
       }
-
-      // Elevate Vision's ad takes turns with the projects. Each visit changes
-      // the turn: its video is long, and few would stay to its end. The project
-      // picked above keeps its place for the next turn.
-      const elevateTurn = !promo && !stored.elevateLast;
-      if (elevateTurn) picked = ELEVATE_HOME_AD;
+      const listingId = picked?.id != null ? String(picked.id) : null;
 
       await writeFeatureAdRotationState({
         listingId,
         playCount: 0,
-        elevateLast: elevateTurn,
       });
       if (visitId !== featureAdVisitRef.current) return;
       if (promo) markPiPromoSeen();
@@ -442,10 +415,6 @@ const Home = ({
         ? String(featureListingRef.current.id)
         : null;
     if (!currentId) return;
-    if (isElevateHomeAd(featureListingRef.current)) {
-      loadFeatureAdListing();
-      return;
-    }
 
     const stored = await readFeatureAdRotationState();
     // Ignore stale completions after we've already rotated away.
@@ -497,7 +466,6 @@ const Home = ({
   const featureMedia = featureListing
     ? resolveFeatureProjectVideoMedia(featureListing)
     : null;
-  const isElevateAd = isElevateHomeAd(featureListing);
   const featureAvatarUrl = featureListing
     ? getListingFeedAvatarUrl(featureListing)
     : null;
@@ -526,13 +494,9 @@ const Home = ({
   }, []);
 
   const handleOpenFeatureListing = useCallback(() => {
-    if (isElevateHomeAd(featureListing)) {
-      onOpenElevateVision?.();
-      return;
-    }
     if (!featureListing || typeof onOpenFeatureListing !== 'function') return;
     onOpenFeatureListing(featureListing);
-  }, [featureListing, onOpenElevateVision, onOpenFeatureListing]);
+  }, [featureListing, onOpenFeatureListing]);
 
   const toggleFlip = useCallback(() => {
     if (flipAnimRef.current) flipAnimRef.current.stop();
@@ -789,11 +753,9 @@ const Home = ({
             style={styles.projectCardWrap}
             accessibilityRole="button"
             accessibilityLabel={
-              isElevateAd
-                ? 'פרסומת: סיור וירטואלי של Elevate Vision'
-                : isPiPromoListing(featureListing)
-                  ? 'הכירו את פאי'
-                  : 'פתח מודעת פרויקט'
+              isPiPromoListing(featureListing)
+                ? 'הכירו את פאי'
+                : 'פתח מודעת פרויקט'
             }>
             <View style={styles.videoContainer}>
               <FeatureHeroMedia
@@ -819,33 +781,20 @@ const Home = ({
                     <View
                       style={styles.projectCardOverlay}
                       pointerEvents="none">
-                      {isElevateAd ? (
-                        <Image
-                          source={ELEVATE_LOGO}
-                          style={styles.elevateLogo}
-                          resizeMode="contain"
-                        />
-                      ) : (
-                        <Text
-                          style={styles.projectCardTitle}
-                          numberOfLines={2}
-                          accessibilityRole="header">
-                          {getFeatureProjectName(featureListing) || 'פרויקט נבחר'}
-                        </Text>
-                      )}
+                      <Text
+                        style={styles.projectCardTitle}
+                        numberOfLines={2}
+                        accessibilityRole="header">
+                        {getFeatureProjectName(featureListing) || 'פרויקט נבחר'}
+                      </Text>
                       <Text style={styles.projectCardCta}>
-                        {isElevateAd ? 'לסיור הווירטואלי' : 'צפו בפרויקט'}
+                        {listingVirtualTourUrl(featureListing)
+                          ? 'התנסו בסיור וירטואלי של הפרויקט'
+                          : 'צפו בפרויקט'}
                       </Text>
                     </View>
                   ) : null}
-                  {isElevateAd ? (
-                    <View
-                      style={styles.featureAvatarLayer}
-                      pointerEvents="none">
-                      <Text style={styles.adLabel}>פרסומת</Text>
-                    </View>
-                  ) : null}
-                  {featureListing && !isElevateAd ? (
+                  {featureListing ? (
                     <View
                       style={styles.featureAvatarLayer}
                       pointerEvents="none">
@@ -910,13 +859,11 @@ const Home = ({
                 </>
               ) : null}
             </View>
-            {isElevateAd ? null : (
-              <Image
-                source={require('../assets/popular.png')}
-                style={styles.popularLogo}
-                resizeMode="contain"
-              />
-            )}
+            <Image
+              source={require('../assets/popular.png')}
+              style={styles.popularLogo}
+              resizeMode="contain"
+            />
           </TouchableOpacity>
           </View>
         </View>
@@ -1202,21 +1149,6 @@ const styles = StyleSheet.create({
     // Android (Yoga 3) put `left` on the physical right, under the POPULAR
     // ribbon. iOS unchanged.
     ...(Platform.OS === 'android' ? {right: 10} : {left: 10}),
-  },
-  elevateLogo: {width: 150, height: 52, marginBottom: 4},
-  adLabel: {
-    position: 'absolute',
-    top: 10,
-    // Same corner as the project's avatar.
-    ...(Platform.OS === 'android' ? {right: 10} : {left: 10}),
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 99,
-    overflow: 'hidden',
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontFamily: 'Rubik-Regular',
   },
   projectCardCta: {
     color: '#FFFFFF',

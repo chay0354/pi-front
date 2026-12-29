@@ -1956,6 +1956,8 @@ const UserProfileScreen = ({
   const [reviews, setReviews] = useState([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const [submitReviewLoading, setSubmitReviewLoading] = useState(false);
+  // The ad's video has sound; it must not play under a running tour.
+  const [tourOpen, setTourOpen] = useState(false);
   const [fullScreenImageModalVisible, setFullScreenImageModalVisible] =
     useState(false);
   const [fullScreenImageIndex, setFullScreenImageIndex] = useState(0);
@@ -3240,7 +3242,7 @@ const UserProfileScreen = ({
                   <FlatList
                     ref={lastAdCarouselRef}
                     data={lastAdImages}
-                    extraData={`${lastAdImageIndex}-${fullScreenImageModalVisible}`}
+                    extraData={`${lastAdImageIndex}-${fullScreenImageModalVisible}-${tourOpen}`}
                     horizontal
                     pagingEnabled
                     // iOS runs RTL natively (heroCarouselListStyle); offsets stay plain.
@@ -3266,7 +3268,8 @@ const UserProfileScreen = ({
                               fallbackUri={item.fallbackUri || null}
                               isActive={
                                 index === lastAdImageIndex &&
-                                !fullScreenImageModalVisible
+                                !fullScreenImageModalVisible &&
+                                !tourOpen
                               }
                               posterUri={item.posterUri}
                               width={lastAdCardWidth}
@@ -3812,6 +3815,9 @@ const UserProfileScreen = ({
                         <>
                           <VirtualTourEmbed
                             url={virtualTourUrl}
+                            coverUrl={lastAd?.main_image_url}
+                            onOpen={() => setTourOpen(true)}
+                            onClose={() => setTourOpen(false)}
                             containerStyle={styles.virtualTourContainer}
                           />
                           <View style={styles.lastAdDividerWhite} />

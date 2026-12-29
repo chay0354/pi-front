@@ -1699,9 +1699,6 @@ function App() {
                       },
                     });
                   }}
-                  onOpenElevateVision={() =>
-                    setCurrentScreen(screenName.elevateVision)
-                  }
                   onOpenStoryProfile={openUserProfileFromStoryRing}
                   reopenAi={piAiReopen}
                   aiSnapshot={piAiReopen ? piAiSnapshot : null}
