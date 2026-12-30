@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {track} from '../analytics/analytics';
 import {SvgImage} from '../profile/ProfileParts';
+import {attachPlayback} from '../profile/lib/attachPlayback';
 import {HERO_NAV_BACK_XML} from '../profile/lib/heroNavFigmaIcons';
 import logo from '../assets/elevatevision/logo_white.png';
 import poster from '../assets/elevatevision/promo-poster.webp';
@@ -14,7 +15,8 @@ import {
   ELEVATE_PHONE_LABEL,
   ELEVATE_SITE_URL,
   ELEVATE_TOUR,
-  ELEVATE_VIDEO_SOURCES,
+  ELEVATE_VIDEO_FILE_URL,
+  ELEVATE_VIDEO_HLS_URL,
 } from './elevateVision';
 import styles from './ElevateVisionScreen.module.css';
 
@@ -38,29 +40,34 @@ function LineIcon({name, size = 26}) {
 
 /** Opens with sound, like the app's screen; the browser may only allow it muted. */
 function PromoVideo({videoRef: ref}) {
-  const [source, setSource] = useState(0);
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
-    video.muted = false;
-    video.play().catch(err => {
-      if (err?.name !== 'NotAllowedError') return;
-      video.muted = true;
-      video.play().catch(() => {});
-    });
-  }, [ref, source]);
+    const start = () => {
+      video.muted = false;
+      video.play().catch(err => {
+        if (err?.name !== 'NotAllowedError') return;
+        video.muted = true;
+        video.play().catch(() => {});
+      });
+    };
+    video.addEventListener('loadedmetadata', start);
+    const detach = attachPlayback(video, ELEVATE_VIDEO_HLS_URL, {fallback: ELEVATE_VIDEO_FILE_URL});
+    return () => {
+      video.removeEventListener('loadedmetadata', start);
+      detach();
+    };
+  }, [ref]);
   return (
     <video
       ref={ref}
       className={styles.video}
-      src={ELEVATE_VIDEO_SOURCES[source]}
       poster={poster}
       controls
       loop
       playsInline
       preload="auto"
       aria-label="סרטון של Elevate Vision"
-      onError={() => setSource(i => Math.min(i + 1, ELEVATE_VIDEO_SOURCES.length - 1))}
     />
   );
 }
