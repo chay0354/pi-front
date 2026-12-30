@@ -407,17 +407,17 @@ function VirtualTour({url}) {
   };
   return (
     <div className={styles.tour}>
-      <p className={styles.constructionTitle}>הדמיית הפרויקט</p>
+      <p className={styles.constructionTitle}>סיור וירטואלי</p>
       <div className={styles.tourFrame} ref={frameRef}>
         <iframe
-          title="הדמיית הפרויקט"
+          title="סיור וירטואלי"
           src={embedUrl}
           loading="lazy"
           allow="autoplay; fullscreen; xr-spatial-tracking; gyroscope; accelerometer"
           allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
         />
-        <button type="button" className={styles.tourExpand} onClick={openFullScreen} aria-label="הדמיה במסך מלא">
+        <button type="button" className={styles.tourExpand} onClick={openFullScreen} aria-label="הסיור במסך מלא">
           <img src={asset('full_screen.png')} alt="" width={22} height={22} />
         </button>
       </div>
@@ -632,9 +632,12 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
   const mainRef = useRef(null);
   const [subview, setSubview] = useState(null);
   const [heroIndex, setHeroIndex] = useState(0);
-  // The ad's video stops when the tour starts; choosing a picture or video brings it back.
-  const [tourStarted, setTourStarted] = useState(false);
-  useEffect(() => setTourStarted(false), [heroIndex]);
+  // A click on the ad's video stops it, and so does starting the tour. Another click, or
+  // choosing a picture or video, plays it again.
+  const [heroPaused, setHeroPaused] = useState(false);
+  useEffect(() => setHeroPaused(false), [heroIndex]);
+  const heroIsVideo = Boolean(vm.lastAdImages[heroIndex]?.isVideo);
+  const onHeroClick = () => (heroIsVideo ? setHeroPaused(value => !value) : setViewerIndex(heroIndex));
   const [heroMuted, setHeroMuted] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(null);
   const [selectedRating, setSelectedRating] = useState(0);
@@ -954,18 +957,18 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
             dir="ltr"
             role="button"
             tabIndex={0}
-            aria-label="מסך מלא"
-            onClick={() => setViewerIndex(heroIndex)}
+            aria-label={heroIsVideo ? (heroPaused ? 'המשך הסרטון' : 'עצירת הסרטון') : 'מסך מלא'}
+            onClick={onHeroClick}
             onKeyDown={event => {
               if (event.key !== 'Enter' && event.key !== ' ') return;
               event.preventDefault();
-              setViewerIndex(heroIndex);
+              onHeroClick();
             }}>
             <div className={styles.heroTrack} style={{transform: `translateX(${-heroIndex * 100}%)`}}>
               {vm.lastAdImages.map((slide, i) => (
                 <div key={slide.isVideo ? `video-${i}` : `img-${i}-${slide.uri}`} className={styles.heroSlide}>
                   {slide.isVideo ? (
-                    <HeroVideo slide={slide} active={screenActive && !tourStarted && i === heroIndex} muted={heroMuted} />
+                    <HeroVideo slide={slide} active={screenActive && !heroPaused && i === heroIndex} muted={heroMuted} />
                   ) : (
                     <>
                       <img className={styles.heroBlur} src={slide.uri} alt="" onError={hideBrokenImage} />
@@ -1008,7 +1011,12 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
           <button type="button" className={styles.heroExpand} onClick={() => setViewerIndex(heroIndex)} aria-label="מסך מלא">
             <img src={asset('full_screen.png')} alt="" width={22} height={22} />
           </button>
-          {vm.lastAdImages[heroIndex]?.isVideo ? (
+          {heroIsVideo && heroPaused ? (
+            <span className={styles.heroPlay} aria-hidden>
+              <Icon name="play-circle" size={96} color="rgba(255,255,255,0.92)" />
+            </span>
+          ) : null}
+          {heroIsVideo ? (
             <button
               type="button"
               className={styles.heroMute}
@@ -1206,7 +1214,7 @@ export default function ProfileScreen({user, onClose, active = true, onOpenFollo
               key={lastAd.id}
               url={listingVirtualTourUrl(lastAd)}
               cover={lastAd.main_image_url}
-              onStart={() => setTourStarted(true)}
+              onStart={() => setHeroPaused(true)}
             />
           ) : (
             <VirtualTour url={listingVirtualTourUrl(lastAd)} />
