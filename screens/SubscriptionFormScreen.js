@@ -507,6 +507,7 @@ const SubscriptionFormScreen = ({
                 dealerNumber,
                 phone: phone1,
                 email,
+                companyWebsite: companyWebsite.trim(),
                 description,
                 specializations: selectedSpecializations,
                 activityRegions: selectedRegions,
@@ -521,6 +522,7 @@ const SubscriptionFormScreen = ({
                 phone2,
                 officePhone: phone2.trim() || undefined,
                 email,
+                companyWebsite: companyWebsite.trim(),
                 description,
                 types: selectedTypes,
                 specializations: selectedSpecializations,
@@ -1309,6 +1311,20 @@ const SubscriptionFormScreen = ({
               </View>
 
               <View style={styles.companyInputGroup}>
+                {renderCompanyLabel('כתובת אתר')}
+                <TextInput
+                  style={[styles.input, styles.companyInput]}
+                  placeholder="הזן כתובת אתר (אופציונלי)"
+                  placeholderTextColor="rgba(255,255,255,0.35)"
+                  value={companyWebsite}
+                  onChangeText={setCompanyWebsite}
+                  keyboardType="url"
+                  autoCapitalize="none"
+                  textAlign="right"
+                />
+              </View>
+
+              <View style={styles.companyInputGroup}>
                 {renderCompanyLabel('תיאור')}
                 <TextInput
                   style={[styles.companyTextArea]}
@@ -1403,6 +1419,20 @@ const SubscriptionFormScreen = ({
                   value={email}
                   onChangeText={setEmail}
                   keyboardType="email-address"
+                  autoCapitalize="none"
+                  textAlign="right"
+                />
+              </View>
+
+              <View style={styles.companyInputGroup}>
+                {renderCompanyLabel('כתובת אתר')}
+                <TextInput
+                  style={[styles.input, styles.companyInput]}
+                  placeholder="הזן כתובת אתר (אופציונלי)"
+                  placeholderTextColor="rgba(255,255,255,0.35)"
+                  value={companyWebsite}
+                  onChangeText={setCompanyWebsite}
+                  keyboardType="url"
                   autoCapitalize="none"
                   textAlign="right"
                 />
