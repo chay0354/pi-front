@@ -2241,7 +2241,10 @@ const UserProfileScreen = ({
   const isBrokerAccount = profileSubscriptionType === subscriptionTypes.broker;
   const isProfessional = profileSubscriptionType === 'professional';
   const showContactWebsite =
-    (isCompany || isProjectMarketerType(profileSubscriptionType)) &&
+    (isCompany ||
+      isBrokerAccount ||
+      isProfessional ||
+      isProjectMarketerType(profileSubscriptionType)) &&
     !!contactWebsite;
   const showContactAddress = (isCompany || Boolean(agencyContact)) && !!contactAddress;
   const showContactEmail = !!contactEmail;
