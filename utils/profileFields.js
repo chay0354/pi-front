@@ -254,6 +254,12 @@ export function getProfileEditFields(subscriptionType, user = null) {
       hidePrivatePhone,
       virtualPhone,
       {
+        key: 'company_website',
+        label: 'אתר אינטרנט',
+        placeholder: 'https://',
+        ...urlPad,
+      },
+      {
         ...about,
         label: 'תיאור',
         placeholder: 'כתוב תיאור כללי על השירות שלך',
@@ -379,6 +385,12 @@ export function getProfileEditFields(subscriptionType, user = null) {
       },
       hidePrivatePhone,
       virtualPhone,
+      {
+        key: 'company_website',
+        label: 'אתר אינטרנט',
+        placeholder: 'https://',
+        ...urlPad,
+      },
       {
         ...about,
         label: 'תיאור',
