@@ -1,0 +1,28 @@
+# Started by hand only (no "on:"): publishes this commit to the production channel.
+name: Publish ios update
+jobs:
+  publish:
+    type: update
+    environment: production
+    env:
+      EXPO_PUBLIC_API_URL: "https://pi-back.vercel.app"
+      EXPO_PUBLIC_SUPABASE_URL: "https://opxeruasowoaybceskyp.supabase.co"
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9weGVydWFzb3dvYXliY2Vza3lwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk1MDYyMzcsImV4cCI6MjA4NTA4MjIzN30.pJAaMued3jpnmS9D1pt6zmpNytcvzkhBVBk-TBQFs8w"
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: "965378472819-ldlt6e207oh67p0ugcbhi7i4afo1ck49.apps.googleusercontent.com"
+      EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: "965378472819-gjekb045h12jl9naea66mnpi8gqvtln4.apps.googleusercontent.com"
+      EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: "965378472819-nfjkaacsv3df931eviblavrkcr5hqoga.apps.googleusercontent.com"
+      EXPO_PUBLIC_SENTRY_DSN: "https://a9e66ac2fc4ac21dff621bcf29992ccd@o4512600470978560.ingest.us.sentry.io/4512600473862144"
+      SENTRY_DISABLE_AUTO_UPLOAD: "true"
+    params:
+      platform: ios
+      channel: production
+      message: "Website address field; virtual tour: tap for full screen"
+      upload_sentry_sourcemaps: false
+    hooks:
+      before_update:
+        - name: Check the live update and this bundle
+          run: |
+            set -e
+            npx --yes eas-cli@latest channel:view production --json --non-interactive > /tmp/channel.json
+            npx expo export --platform ios --output-dir /tmp/ota-check
+            node .eas/check-ota.js /tmp/channel.json /tmp/ota-check ios 4d80d29f-4caa-4d29-9da7-8871a58d2153
