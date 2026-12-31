@@ -249,6 +249,7 @@ export default function SubscriptionFormScreen({
                 dealerNumber,
                 phone: phone1,
                 email,
+                companyWebsite: companyWebsite.trim(),
                 description,
                 specializations: selectedSpecializations,
                 activityRegions: selectedRegions,
@@ -261,6 +262,7 @@ export default function SubscriptionFormScreen({
                 phone: phone1,
                 phone2,
                 email,
+                companyWebsite: companyWebsite.trim(),
                 description,
                 types: selectedTypes,
                 specializations: selectedSpecializations,
@@ -493,6 +495,7 @@ export default function SubscriptionFormScreen({
             {req('מספר- ח.פ/עוסק/פטור', dealerNumber, setDealerNumber, 'הזן מספר- ח.פ/עוסק/פטור (אופציונאלי)')}
             {req('מספר טלפון', phone1, setPhone1, 'הזן מספר טלפון', {required: true, type: 'tel'})}
             {req('כתובת מייל', email, setEmail, 'הזן כתובת מייל', {required: true, type: 'email', autoComplete: 'email'})}
+            {req('כתובת אתר', companyWebsite, setCompanyWebsite, 'הזן כתובת אתר (אופציונלי)', {type: 'url'})}
             <Field label="תיאור" starFirst>
               <TextArea value={description} onChange={e => setDescription(e.target.value)} placeholder="כתוב תיאור כללי על השירות שלך" />
             </Field>
@@ -505,6 +508,7 @@ export default function SubscriptionFormScreen({
             {req('מספר טלפון 1', phone1, setPhone1, 'הזן מספר טלפון', {required: true, type: 'tel'})}
             {req('מספר טלפון 2', phone2, setPhone2, 'הזן מספר טלפון (אופציונאלי)', {type: 'tel'})}
             {req('כתובת מייל', email, setEmail, 'הזן כתובת מייל', {required: true, type: 'email', autoComplete: 'email'})}
+            {req('כתובת אתר', companyWebsite, setCompanyWebsite, 'הזן כתובת אתר (אופציונלי)', {type: 'url'})}
             <Field label="תיאור" starFirst>
               <TextArea value={description} onChange={e => setDescription(e.target.value)} placeholder="כתוב תיאור כללי על השירות שלך" />
             </Field>

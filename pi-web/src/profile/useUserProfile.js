@@ -699,7 +699,7 @@ export function useUserProfile(user) {
   const isBroker = isBrokerLikeSubscriptionType(profileSubscriptionType);
   const isBrokerAccount = profileSubscriptionType === subscriptionTypes.broker;
   const isProfessional = profileSubscriptionType === 'professional';
-  const showContactWebsite = (isCompany || isProjectMarketer) && !!contactWebsite;
+  const showContactWebsite = (isCompany || isBrokerAccount || isProfessional || isProjectMarketer) && !!contactWebsite;
   const showContactAddress = (isCompany || Boolean(agencyContact)) && !!contactAddress;
   const showContactEmail = !!contactEmail;
   const isRegularUserAccount = !isCompany && !isBroker && !isProfessional;
