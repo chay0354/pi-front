@@ -184,9 +184,9 @@ export default function StreamTour({url, cover, title, width, onOpen, onClose}) 
                   onPress={() => setTurn(90)}
                   style={styles.hint}
                   accessibilityRole="button"
-                  accessibilityLabel="סובבו את הטלפון למסך מלא">
-                  <MaterialCommunityIcons name="phone-rotate-landscape" size={20} color="#FFDFA3" />
-                  <Text style={styles.hintText}>סובבו את הטלפון למסך מלא</Text>
+                  accessibilityLabel="לחצו למסך מלא">
+                  <MaterialCommunityIcons name="fullscreen" size={20} color="#FFDFA3" />
+                  <Text style={styles.hintText}>לחצו למסך מלא</Text>
                 </TouchableOpacity>
               </View>
             )}
