@@ -7,6 +7,7 @@ import React, {
   useMemo,
 } from 'react';
 import {
+  Linking,
   View,
   ScrollView,
   Image,
@@ -1322,6 +1323,13 @@ const UserProfileScreen = ({
     const trimmed = typeof raw === 'string' ? raw.trim() : '';
     return isPresentContactValue(trimmed) ? trimmed : '';
   })();
+  /** People type the address with or without https://, like the website handles it. */
+  const openContactWebsite = () => {
+    const url = /^https?:\/\//i.test(contactWebsite)
+      ? contactWebsite
+      : `https://${contactWebsite}`;
+    Linking.openURL(url).catch(() => {});
+  };
   const contactAddress = (() => {
     if (agencyContact) return agencyContact.address || '';
     const raw =
@@ -4232,7 +4240,8 @@ const UserProfileScreen = ({
                 {showContactWebsite ? (
                   <TouchableOpacity
                     style={styles.contactDetailsRow}
-                    onPress={() => {}}>
+                    accessibilityRole="link"
+                    onPress={openContactWebsite}>
                     <Image
                       source={require('../assets/web-icon.png')}
                       style={styles.contactDetailsIconImage}
